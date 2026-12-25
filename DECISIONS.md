@@ -50,3 +50,5 @@ Each entry: what was chosen, what was rejected, and what it costs.
 | 27 | TypeScript 6.0 | The lint tools did not support a newer major version when the project was set up |
 | 28 | A naive second scheduler in the tests | It shares no code with the kernel, so agreement on random workloads means something |
 | 29 | axe-core and Playwright as development tools only | Free, and not part of the shipped app |
+| 30 | All rights reserved instead of MIT, at the owner's request | MIT let anybody copy and sell the code. Price: no outside contributions or reuse without asking |
+| 31 | A strict Content-Security-Policy, and no obfuscation | The policy stops injected code. Obfuscation would slow the simulator down and only delay a copier |
