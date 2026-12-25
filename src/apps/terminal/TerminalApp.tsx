@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { closeWindow } from '../../desktop/controller';
 import type { AppProps } from '../../desktop/registry';
 import { call } from '../../stores/kernel';
@@ -29,7 +29,7 @@ export default function TerminalApp({ windowId, pid, act }: AppProps) {
     // Newer browsers return a promise here, which must not become the effect's clean-up.
     void end.current?.scrollIntoView({ block: 'end' });
   }, [lines]);
-  useEffect(() => input.current?.focus({ preventScroll: true }), []);
+  useLayoutEffect(() => input.current?.focus({ preventScroll: true }), []);
 
   const submit = async () => {
     const cmd = text;
