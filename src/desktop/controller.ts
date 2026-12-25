@@ -1,6 +1,6 @@
 import type { Instr } from '../kernel/core/types';
 import type { SavedRun } from '../kernel/debugging/Session';
-import { loadFiles, saveFiles } from '../storage/db';
+import { loadFiles, putRun, saveFiles } from '../storage/db';
 import { call, command, returnToLive, sendInput, useKernel } from '../stores/kernel';
 import { bootConfig, usePrefs } from '../stores/prefs';
 import { confirm, notify } from '../stores/ui';
@@ -164,7 +164,6 @@ export async function restoreRun(run: SavedRun): Promise<void> {
 
 export async function branchFrom(step: number): Promise<void> {
   const original = await call('save', { name: `before branching at step ${step}` });
-  const { putRun } = await import('../storage/db');
   await putRun(original);
   await persistFiles();
   ownsDisk = false;

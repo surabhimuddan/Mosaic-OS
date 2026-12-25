@@ -50,7 +50,7 @@ export default function CalculatorApp({ act }: AppProps) {
   };
   return (
     <div className="calc">
-      <div className="calc-tape mono small" aria-label="Previous results">
+      <div className="calc-tape mono small" role="group" aria-label="Previous results">
         {[...tape].reverse().map((t, i) => (
           <div key={tape.length - i}>{t}</div>
         ))}

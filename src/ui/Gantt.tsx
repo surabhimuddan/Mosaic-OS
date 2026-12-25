@@ -131,7 +131,7 @@ export function Gantt({
             ref={svg}
             width={left + plot + 14}
             height={h}
-            role="img"
+            role={onSelect ? 'group' : 'img'}
             aria-label={`Gantt chart, ${segments.filter((s) => s.kind === 'run').length} CPU intervals from ${start} to ${end} ms`}
           >
             {ticks.map((t) => (
@@ -177,7 +177,9 @@ export function Gantt({
                     strokeWidth={2}
                     tabIndex={onSelect && s.kind === 'run' ? 0 : undefined}
                     role={onSelect && s.kind === 'run' ? 'button' : undefined}
-                    aria-label={`${s.kind === 'run' ? s.name : s.kind}, ${s.start} to ${s.end} ms`}
+                    aria-label={
+                      onSelect && s.kind === 'run' ? `${s.name}, ${s.start} to ${s.end} ms` : undefined
+                    }
                     style={{ cursor: onSelect && s.kind === 'run' ? 'pointer' : undefined }}
                     onClick={() => s.kind === 'run' && onSelect?.(s)}
                     onKeyDown={(e) => e.key === 'Enter' && s.kind === 'run' && onSelect?.(s)}

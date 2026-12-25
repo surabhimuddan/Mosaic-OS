@@ -345,6 +345,10 @@ table.trace th button {
   border-color: var(--cell);
   opacity: 1;
 }
+.mem-map .used small,
+.blocks .used small {
+  color: var(--text);
+}
 .mem-map .used:hover:not(:disabled) {
   outline: 2px solid var(--text);
 }
