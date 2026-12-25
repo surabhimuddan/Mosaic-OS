@@ -1,4 +1,4 @@
-import { close, expect, open, start, test } from './desk';
+import { close, expect, open, skipBoot, start, test } from './desk';
 
 /** The path a new user takes through the whole system, in one browser session. */
 test('from first boot to a restored experiment', async ({ page }) => {
@@ -85,10 +85,7 @@ test('from first boot to a restored experiment', async ({ page }) => {
     }).toPass();
     await page.waitForTimeout(1200); // files are written back to IndexedDB 600 ms after a change
     await page.reload();
-    await page
-      .getByRole('button', { name: 'Skip' })
-      .click({ timeout: 2000 })
-      .catch(() => {});
+    await skipBoot(page);
     const f = await open(page, 'Files');
     await expect(f.getByRole('button', { name: /journey\.txt/ })).toBeVisible();
     await close(page, 'Files');

@@ -157,15 +157,14 @@ export class Session {
     };
   }
 
-  /** Re-run a saved journal from boot, up to `step` (default: where it was saved). */
-  static restore(run: SavedRun, step = run.step): Session {
+  /** Re-run a saved journal from boot to the step and time at which it was saved. */
+  static restore(run: SavedRun): Session {
     const s = new Session(run.config);
     for (const j of run.journal) {
-      if (j.step > step) break;
       s.runTo(j.step, j.time);
       s.dispatch(j.command);
     }
-    s.runTo(step, step === run.step ? run.time : s.kernel.s.now);
+    s.runTo(run.step, run.time);
     return s;
   }
 
@@ -174,12 +173,16 @@ export class Session {
     this.kernel.s.now = Math.max(this.kernel.s.now, time);
   }
 
-  /** A new, independent live session that starts from a past moment of this one. */
+  /** A new, independent live session that starts from a past moment of this one, at that moment's time. */
   branch(step: number): Session {
-    return Session.restore(
-      { ...this.save('branch'), journal: this.journal.filter((j) => j.step <= step), step },
-      Math.min(step, this.step),
-    );
+    const at = Math.max(0, Math.min(step, this.step));
+    const time = at === this.step ? this.kernel.s.now : this.stateAt(at).now;
+    return Session.restore({
+      ...this.save('branch'),
+      journal: structuredClone(this.journal.filter((j) => j.step <= at)),
+      step: at,
+      time,
+    });
   }
 }
 

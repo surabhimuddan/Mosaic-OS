@@ -24,7 +24,15 @@ test('a recorded run is saved, restored exactly and branched', async ({ page }) 
   await expect(page.getByText('Branched from the past').first()).toBeVisible();
   await k.getByRole('tab', { name: 'Invariants' }).click();
   await k.getByRole('button', { name: 'Check now' }).click();
-  await expect(k.getByRole('row').nth(5)).toBeVisible();
+  await expect(k.getByText(/all \d+ hold/)).toBeVisible();
+  // The branch is a machine of its own: it must be able to run on.
+  const clock = page.getByTitle(/^Virtual time/);
+  const before = await clock.textContent();
+  await page.getByRole('button', { name: 'Run the simulation' }).click();
+  await expect(clock).not.toHaveText(before!);
+  await page.getByRole('button', { name: 'Pause the simulation' }).click();
+  await k.getByRole('button', { name: 'Check now' }).click();
+  await expect(k.getByText(/all \d+ hold/)).toBeVisible();
 });
 
 test('a backup is exported, a damaged one is refused, and the good one brings everything back', async ({
@@ -172,3 +180,18 @@ for (const half of [0, 1])
     }
     expect(found).toEqual([]);
   });
+
+test('an early click on Skip is remembered', async ({ page }) => {
+  // Hold the kernel worker back, so that the click certainly comes first.
+  let release = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  await page.route(/kernel\.worker/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Skip' }).click();
+  release();
+  // Well before the animation of a first start would end by itself.
+  await expect(page.getByRole('main', { name: 'Desktop' })).toBeVisible({ timeout: 1200 });
+});

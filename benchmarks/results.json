@@ -5,39 +5,39 @@
   "results": {
     "engine, trace off": {
       "events": 166534,
-      "ms": 411.1269269999998,
-      "eventsPerSecond": 405067.1193327118
+      "ms": 452.9039040000001,
+      "eventsPerSecond": 367702.7257420151
     },
     "engine, trace essential": {
       "events": 166534,
-      "ms": 659.6119609999996,
-      "eventsPerSecond": 252472.68067657144
+      "ms": 619.1673979999996,
+      "eventsPerSecond": 268964.41986113763
     },
     "engine, trace full": {
       "events": 166534,
-      "ms": 719.6484660000006,
-      "eventsPerSecond": 231410.20632704283
+      "ms": 611.1610230000006,
+      "eventsPerSecond": 272487.92663926125
     },
     "session with snapshots": {
       "events": 166534,
-      "ms": 699.0820269999986,
-      "eventsPerSecond": 238218.11113447542,
+      "ms": 671.2640249999986,
+      "eventsPerSecond": 248090.16094673084,
       "snapshots": 21,
-      "snapshotMs": 0.14521400000012363,
+      "snapshotMs": 0.32076599999891187,
       "stateJsonBytes": 42862,
-      "viewMs": 0.16794500000105472,
-      "seekMs": 5.338923999999679
+      "viewMs": 0.39011199999913515,
+      "seekMs": 7.5287849999986065
     },
     "page replacement, 20000 references": {
-      "ms": 54.129376000000775
+      "ms": 69.1268600000003
     },
     "interleaving search": {
       "states": 1879,
-      "ms": 79.90371899999809
+      "ms": 85.35139199999867
     },
     "heap growth": {
       "events": 200000,
-      "mb": 0.28716278076171875,
+      "mb": 0.29032135009765625,
       "exact": true,
       "logKept": 4621,
       "logDropped": 552000
