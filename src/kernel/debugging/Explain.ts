@@ -234,12 +234,10 @@ export function explain(e: LogEvent, config: SystemConfig): Explanation {
         ...base,
         question: `Why was page ${d.page} evicted?`,
         algorithm: `${String(d.policy).toUpperCase()} replacement`,
-        state: cands
-          .slice(0, 12)
-          .map((c) => ({
-            label: `Frame ${c.frame}: P${c.pid} page ${c.page}${c.frame === d.frame ? ' (victim)' : ''}`,
-            value: metric(c),
-          })),
+        state: cands.slice(0, 12).map((c) => ({
+          label: `Frame ${c.frame}: P${c.pid} page ${c.page}${c.frame === d.frame ? ' (victim)' : ''}`,
+          value: metric(c),
+        })),
         reason: `Frame ${d.frame} was chosen because ${d.reason}.${d.wantedBy ? ` The frame was needed for page ${d.wantedPage} of ${d.wantedBy}.` : ''}`,
         consequence: d.dirty
           ? 'The page had been modified, so it must be written to disk before the frame can be reused: two disk operations instead of one.'
