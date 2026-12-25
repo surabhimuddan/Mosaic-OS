@@ -21,8 +21,7 @@ async function open(title: string) {
   await user.click(screen.getByRole('button', { name: 'Open the launcher' }));
   await user.type(screen.getByRole('textbox', { name: 'Search apps' }), `${title}{Enter}`);
   const w = await screen.findByRole('dialog', { name: title });
-  // Apps are compiled when they are first opened, which takes seconds on a busy computer.
-  await waitFor(() => expect(w).not.toHaveTextContent(/^.*Loading .*…$/), { timeout: 12_000 });
+  await waitFor(() => expect(w).not.toHaveTextContent(/^.*Loading .*…$/));
   return within(w);
 }
 const close = (title: string) => user.click(screen.getByRole('button', { name: `Close ${title}` }));
