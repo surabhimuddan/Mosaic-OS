@@ -151,13 +151,13 @@ A1-policies,I/O-bound,,Multilevel Queue,1001,contextSwitches,33
 A1-policies,I/O-bound,,Multilevel Queue,1001,utilization,0.602151
 A1-policies,I/O-bound,,Multilevel Queue,1001,overhead,0.354839
 A1-policies,I/O-bound,,Multilevel Queue,1001,urgentWaiting,47
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1001,avgWaiting,38.1
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1001,avgTurnaround,62.8
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1001,avgWaiting,36.3
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1001,avgTurnaround,61
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1001,avgResponse,5.5
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1001,maxWaiting,61
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1001,contextSwitches,36
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1001,utilization,0.595745
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1001,overhead,0.382979
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1001,maxWaiting,59
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1001,contextSwitches,34
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1001,utilization,0.608696
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1001,overhead,0.369565
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1001,urgentWaiting,25
 A1-policies,Mixed,,First Come First Served,1001,avgWaiting,99.7
 A1-policies,Mixed,,First Come First Served,1001,avgTurnaround,121.3
@@ -631,14 +631,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1002,contextSwitches,32
 A1-policies,I/O-bound,,Multilevel Queue,1002,utilization,0.522936
 A1-policies,I/O-bound,,Multilevel Queue,1002,overhead,0.293578
 A1-policies,I/O-bound,,Multilevel Queue,1002,urgentWaiting,38.2
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1002,avgWaiting,41.7
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1002,avgTurnaround,66.9
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1002,avgResponse,5.6
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1002,maxWaiting,57
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1002,contextSwitches,37
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1002,utilization,0.587629
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1002,overhead,0.381443
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1002,urgentWaiting,36
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1002,avgWaiting,37.3
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1002,avgTurnaround,62.5
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1002,avgResponse,5.4
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1002,maxWaiting,53
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1002,contextSwitches,34
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1002,utilization,0.606383
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1002,overhead,0.361702
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1002,urgentWaiting,33
 A1-policies,Mixed,,First Come First Served,1002,avgWaiting,103.2
 A1-policies,Mixed,,First Come First Served,1002,avgTurnaround,125.1
 A1-policies,Mixed,,First Come First Served,1002,avgResponse,63.7
@@ -1111,14 +1111,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1003,contextSwitches,35
 A1-policies,I/O-bound,,Multilevel Queue,1003,utilization,0.607843
 A1-policies,I/O-bound,,Multilevel Queue,1003,overhead,0.343137
 A1-policies,I/O-bound,,Multilevel Queue,1003,urgentWaiting,42.25
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1003,avgWaiting,47.6
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1003,avgTurnaround,75.5
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1003,avgWaiting,42.1
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1003,avgTurnaround,70
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1003,avgResponse,6.2
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1003,maxWaiting,66
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1003,contextSwitches,38
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1003,utilization,0.613861
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1003,overhead,0.376238
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1003,urgentWaiting,45.25
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1003,maxWaiting,61
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1003,contextSwitches,33
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1003,utilization,0.645833
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1003,overhead,0.34375
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1003,urgentWaiting,37.5
 A1-policies,Mixed,,First Come First Served,1003,avgWaiting,101.6
 A1-policies,Mixed,,First Come First Served,1003,avgTurnaround,123.2
 A1-policies,Mixed,,First Come First Served,1003,avgResponse,63.6
@@ -1591,14 +1591,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1004,contextSwitches,32
 A1-policies,I/O-bound,,Multilevel Queue,1004,utilization,0.618557
 A1-policies,I/O-bound,,Multilevel Queue,1004,overhead,0.329897
 A1-policies,I/O-bound,,Multilevel Queue,1004,urgentWaiting,20.4
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1004,avgWaiting,48.8
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1004,avgTurnaround,73.6
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1004,avgWaiting,44.8
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1004,avgTurnaround,69.6
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1004,avgResponse,6.9
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1004,maxWaiting,73
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1004,contextSwitches,40
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1004,utilization,0.582524
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1004,overhead,0.38835
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1004,urgentWaiting,46.4
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1004,maxWaiting,66
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1004,contextSwitches,36
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1004,utilization,0.612245
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1004,overhead,0.367347
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1004,urgentWaiting,41.2
 A1-policies,Mixed,,First Come First Served,1004,avgWaiting,62.8
 A1-policies,Mixed,,First Come First Served,1004,avgTurnaround,80.5
 A1-policies,Mixed,,First Come First Served,1004,avgResponse,38.7
@@ -2071,14 +2071,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1005,contextSwitches,32
 A1-policies,I/O-bound,,Multilevel Queue,1005,utilization,0.518868
 A1-policies,I/O-bound,,Multilevel Queue,1005,overhead,0.301887
 A1-policies,I/O-bound,,Multilevel Queue,1005,urgentWaiting,25.4
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1005,avgWaiting,36.9
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1005,avgTurnaround,62.5
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1005,avgWaiting,33.3
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1005,avgTurnaround,58.9
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1005,avgResponse,5.1
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1005,maxWaiting,46
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1005,contextSwitches,36
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1005,utilization,0.572917
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1005,overhead,0.375
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1005,urgentWaiting,34.4
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1005,maxWaiting,51
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1005,contextSwitches,34
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1005,utilization,0.597826
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1005,overhead,0.369565
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1005,urgentWaiting,31.8
 A1-policies,Mixed,,First Come First Served,1005,avgWaiting,70
 A1-policies,Mixed,,First Come First Served,1005,avgTurnaround,87.1
 A1-policies,Mixed,,First Come First Served,1005,avgResponse,43.3
@@ -2551,14 +2551,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1006,contextSwitches,34
 A1-policies,I/O-bound,,Multilevel Queue,1006,utilization,0.637255
 A1-policies,I/O-bound,,Multilevel Queue,1006,overhead,0.333333
 A1-policies,I/O-bound,,Multilevel Queue,1006,urgentWaiting,46.5
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1006,avgWaiting,48.5
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1006,avgTurnaround,74.9
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1006,avgWaiting,48.7
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1006,avgTurnaround,75.1
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1006,avgResponse,5.9
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1006,maxWaiting,71
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1006,maxWaiting,68
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1006,contextSwitches,38
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1006,utilization,0.625
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1006,overhead,0.365385
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1006,urgentWaiting,49.75
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1006,urgentWaiting,51.5
 A1-policies,Mixed,,First Come First Served,1006,avgWaiting,110.8
 A1-policies,Mixed,,First Come First Served,1006,avgTurnaround,134.9
 A1-policies,Mixed,,First Come First Served,1006,avgResponse,70.6
@@ -3031,14 +3031,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1007,contextSwitches,34
 A1-policies,I/O-bound,,Multilevel Queue,1007,utilization,0.545455
 A1-policies,I/O-bound,,Multilevel Queue,1007,overhead,0.309091
 A1-policies,I/O-bound,,Multilevel Queue,1007,urgentWaiting,6
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1007,avgWaiting,40.4
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1007,avgTurnaround,65
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1007,avgResponse,4.3
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1007,maxWaiting,72
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1007,contextSwitches,36
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1007,utilization,0.625
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1007,overhead,0.375
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1007,urgentWaiting,10
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1007,avgWaiting,39.8
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1007,avgTurnaround,64.4
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1007,avgResponse,3.9
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1007,maxWaiting,67
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1007,contextSwitches,31
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1007,utilization,0.659341
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1007,overhead,0.340659
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1007,urgentWaiting,41
 A1-policies,Mixed,,First Come First Served,1007,avgWaiting,90.5
 A1-policies,Mixed,,First Come First Served,1007,avgTurnaround,112.7
 A1-policies,Mixed,,First Come First Served,1007,avgResponse,50.5
@@ -3511,14 +3511,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1008,contextSwitches,31
 A1-policies,I/O-bound,,Multilevel Queue,1008,utilization,0.605263
 A1-policies,I/O-bound,,Multilevel Queue,1008,overhead,0.27193
 A1-policies,I/O-bound,,Multilevel Queue,1008,urgentWaiting,33.2
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1008,avgWaiting,48.3
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1008,avgTurnaround,76.2
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1008,avgWaiting,47.3
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1008,avgTurnaround,75.2
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1008,avgResponse,6.1
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1008,maxWaiting,71
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1008,contextSwitches,38
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1008,utilization,0.64486
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1008,overhead,0.35514
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1008,urgentWaiting,47.4
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1008,maxWaiting,70
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1008,contextSwitches,37
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1008,utilization,0.650943
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1008,overhead,0.349057
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1008,urgentWaiting,47.6
 A1-policies,Mixed,,First Come First Served,1008,avgWaiting,89.8
 A1-policies,Mixed,,First Come First Served,1008,avgTurnaround,111.3
 A1-policies,Mixed,,First Come First Served,1008,avgResponse,53.2
@@ -3991,14 +3991,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1009,contextSwitches,31
 A1-policies,I/O-bound,,Multilevel Queue,1009,utilization,0.596154
 A1-policies,I/O-bound,,Multilevel Queue,1009,overhead,0.298077
 A1-policies,I/O-bound,,Multilevel Queue,1009,urgentWaiting,21.6667
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1009,avgWaiting,46.2
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1009,avgTurnaround,71.9
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1009,avgWaiting,41
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1009,avgTurnaround,66.7
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1009,avgResponse,4.5
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1009,maxWaiting,79
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1009,contextSwitches,39
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1009,utilization,0.579439
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1009,overhead,0.364486
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1009,urgentWaiting,58.3333
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1009,maxWaiting,67
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1009,contextSwitches,34
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1009,utilization,0.639175
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1009,overhead,0.350515
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1009,urgentWaiting,51
 A1-policies,Mixed,,First Come First Served,1009,avgWaiting,87.6
 A1-policies,Mixed,,First Come First Served,1009,avgTurnaround,109.8
 A1-policies,Mixed,,First Come First Served,1009,avgResponse,48
@@ -4471,14 +4471,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1010,contextSwitches,34
 A1-policies,I/O-bound,,Multilevel Queue,1010,utilization,0.553398
 A1-policies,I/O-bound,,Multilevel Queue,1010,overhead,0.330097
 A1-policies,I/O-bound,,Multilevel Queue,1010,urgentWaiting,24.4
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1010,avgWaiting,39.1
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1010,avgTurnaround,66.6
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1010,avgWaiting,37.2
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1010,avgTurnaround,64.7
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1010,avgResponse,4.4
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1010,maxWaiting,62
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1010,contextSwitches,37
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1010,utilization,0.6
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1010,overhead,0.389474
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1010,urgentWaiting,40.6
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1010,maxWaiting,60
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1010,contextSwitches,35
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1010,utilization,0.612903
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1010,overhead,0.376344
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1010,urgentWaiting,38.2
 A1-policies,Mixed,,First Come First Served,1010,avgWaiting,93.2
 A1-policies,Mixed,,First Come First Served,1010,avgTurnaround,116.1
 A1-policies,Mixed,,First Come First Served,1010,avgResponse,53.2
@@ -4951,14 +4951,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1011,contextSwitches,34
 A1-policies,I/O-bound,,Multilevel Queue,1011,utilization,0.640777
 A1-policies,I/O-bound,,Multilevel Queue,1011,overhead,0.330097
 A1-policies,I/O-bound,,Multilevel Queue,1011,urgentWaiting,42
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1011,avgWaiting,46
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1011,avgTurnaround,73.6
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1011,avgWaiting,45.6
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1011,avgTurnaround,73.2
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1011,avgResponse,7.2
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1011,maxWaiting,60
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1011,contextSwitches,38
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1011,utilization,0.628571
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1011,overhead,0.361905
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1011,urgentWaiting,56
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1011,maxWaiting,57
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1011,contextSwitches,35
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1011,utilization,0.647059
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1011,overhead,0.343137
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1011,urgentWaiting,51.5
 A1-policies,Mixed,,First Come First Served,1011,avgWaiting,85.3
 A1-policies,Mixed,,First Come First Served,1011,avgTurnaround,106.9
 A1-policies,Mixed,,First Come First Served,1011,avgResponse,49.6
@@ -5431,14 +5431,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1012,contextSwitches,31
 A1-policies,I/O-bound,,Multilevel Queue,1012,utilization,0.575758
 A1-policies,I/O-bound,,Multilevel Queue,1012,overhead,0.313131
 A1-policies,I/O-bound,,Multilevel Queue,1012,urgentWaiting,20
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1012,avgWaiting,42.8
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1012,avgTurnaround,69.4
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1012,avgWaiting,44.2
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1012,avgTurnaround,70.8
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1012,avgResponse,5.4
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1012,maxWaiting,66
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1012,contextSwitches,38
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1012,utilization,0.548077
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1012,overhead,0.365385
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1012,urgentWaiting,37.3333
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1012,maxWaiting,63
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1012,contextSwitches,37
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1012,utilization,0.581633
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1012,overhead,0.377551
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1012,urgentWaiting,46.3333
 A1-policies,Mixed,,First Come First Served,1012,avgWaiting,62.1
 A1-policies,Mixed,,First Come First Served,1012,avgTurnaround,78.6
 A1-policies,Mixed,,First Come First Served,1012,avgResponse,36.9
@@ -5911,14 +5911,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1013,contextSwitches,35
 A1-policies,I/O-bound,,Multilevel Queue,1013,utilization,0.59
 A1-policies,I/O-bound,,Multilevel Queue,1013,overhead,0.35
 A1-policies,I/O-bound,,Multilevel Queue,1013,urgentWaiting,27.25
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1013,avgWaiting,39.7
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1013,avgTurnaround,64.4
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1013,avgResponse,6.8
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1013,maxWaiting,62
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1013,contextSwitches,36
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1013,utilization,0.602041
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1013,overhead,0.367347
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1013,urgentWaiting,37.5
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1013,avgWaiting,42.4
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1013,avgTurnaround,67.1
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1013,avgResponse,6.6
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1013,maxWaiting,59
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1013,contextSwitches,34
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1013,utilization,0.621053
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1013,overhead,0.357895
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1013,urgentWaiting,38.75
 A1-policies,Mixed,,First Come First Served,1013,avgWaiting,100
 A1-policies,Mixed,,First Come First Served,1013,avgTurnaround,121.8
 A1-policies,Mixed,,First Come First Served,1013,avgResponse,66.1
@@ -6391,14 +6391,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1014,contextSwitches,32
 A1-policies,I/O-bound,,Multilevel Queue,1014,utilization,0.592233
 A1-policies,I/O-bound,,Multilevel Queue,1014,overhead,0.31068
 A1-policies,I/O-bound,,Multilevel Queue,1014,urgentWaiting,26.3333
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1014,avgWaiting,50.3
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1014,avgTurnaround,76.3
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1014,avgWaiting,42.1
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1014,avgTurnaround,68.1
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1014,avgResponse,6.7
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1014,maxWaiting,69
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1014,contextSwitches,38
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1014,utilization,0.598039
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1014,overhead,0.372549
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1014,urgentWaiting,43.6667
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1014,maxWaiting,65
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1014,contextSwitches,32
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1014,utilization,0.635417
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1014,overhead,0.333333
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1014,urgentWaiting,40.6667
 A1-policies,Mixed,,First Come First Served,1014,avgWaiting,109.9
 A1-policies,Mixed,,First Come First Served,1014,avgTurnaround,133
 A1-policies,Mixed,,First Come First Served,1014,avgResponse,70.5
@@ -6871,14 +6871,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1015,contextSwitches,32
 A1-policies,I/O-bound,,Multilevel Queue,1015,utilization,0.5
 A1-policies,I/O-bound,,Multilevel Queue,1015,overhead,0.326531
 A1-policies,I/O-bound,,Multilevel Queue,1015,urgentWaiting,31.3333
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1015,avgWaiting,31.8
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1015,avgTurnaround,56.8
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1015,avgWaiting,30.9
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1015,avgTurnaround,55.9
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1015,avgResponse,4.3
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1015,maxWaiting,50
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1015,contextSwitches,35
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1015,utilization,0.515789
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1015,overhead,0.368421
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1015,urgentWaiting,30.6667
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1015,maxWaiting,46
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1015,contextSwitches,34
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1015,utilization,0.569767
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1015,overhead,0.395349
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1015,urgentWaiting,30.3333
 A1-policies,Mixed,,First Come First Served,1015,avgWaiting,96.4
 A1-policies,Mixed,,First Come First Served,1015,avgTurnaround,117.8
 A1-policies,Mixed,,First Come First Served,1015,avgResponse,59
@@ -7351,14 +7351,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1016,contextSwitches,33
 A1-policies,I/O-bound,,Multilevel Queue,1016,utilization,0.601942
 A1-policies,I/O-bound,,Multilevel Queue,1016,overhead,0.320388
 A1-policies,I/O-bound,,Multilevel Queue,1016,urgentWaiting,44.5
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1016,avgWaiting,40.1
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1016,avgTurnaround,67
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1016,avgWaiting,41.6
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1016,avgTurnaround,68.5
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1016,avgResponse,4.8
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1016,maxWaiting,62
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1016,contextSwitches,37
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1016,utilization,0.626263
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1016,overhead,0.373737
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1016,urgentWaiting,46
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1016,maxWaiting,60
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1016,contextSwitches,35
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1016,utilization,0.639175
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1016,overhead,0.360825
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1016,urgentWaiting,44
 A1-policies,Mixed,,First Come First Served,1016,avgWaiting,105.7
 A1-policies,Mixed,,First Come First Served,1016,avgTurnaround,130
 A1-policies,Mixed,,First Come First Served,1016,avgResponse,62.1
@@ -7831,13 +7831,13 @@ A1-policies,I/O-bound,,Multilevel Queue,1017,contextSwitches,27
 A1-policies,I/O-bound,,Multilevel Queue,1017,utilization,0.547826
 A1-policies,I/O-bound,,Multilevel Queue,1017,overhead,0.234783
 A1-policies,I/O-bound,,Multilevel Queue,1017,urgentWaiting,42.25
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1017,avgWaiting,40.9
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1017,avgTurnaround,67.4
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1017,avgWaiting,41.8
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1017,avgTurnaround,68.3
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1017,avgResponse,6.5
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1017,maxWaiting,62
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1017,contextSwitches,36
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1017,utilization,0.623762
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1017,overhead,0.356436
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1017,maxWaiting,73
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1017,contextSwitches,37
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1017,utilization,0.617647
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1017,overhead,0.362745
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1017,urgentWaiting,43.25
 A1-policies,Mixed,,First Come First Served,1017,avgWaiting,98.1
 A1-policies,Mixed,,First Come First Served,1017,avgTurnaround,120.5
@@ -8311,14 +8311,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1018,contextSwitches,34
 A1-policies,I/O-bound,,Multilevel Queue,1018,utilization,0.663366
 A1-policies,I/O-bound,,Multilevel Queue,1018,overhead,0.336634
 A1-policies,I/O-bound,,Multilevel Queue,1018,urgentWaiting,35
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1018,avgWaiting,52.9
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1018,avgTurnaround,78.9
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1018,avgResponse,5
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1018,maxWaiting,69
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1018,contextSwitches,39
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1018,utilization,0.632075
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1018,overhead,0.367925
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1018,urgentWaiting,52
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1018,avgWaiting,46.3
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1018,avgTurnaround,72.3
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1018,avgResponse,4.8
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1018,maxWaiting,64
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1018,contextSwitches,34
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1018,utilization,0.663366
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1018,overhead,0.336634
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1018,urgentWaiting,42.75
 A1-policies,Mixed,,First Come First Served,1018,avgWaiting,103.6
 A1-policies,Mixed,,First Come First Served,1018,avgTurnaround,126.4
 A1-policies,Mixed,,First Come First Served,1018,avgResponse,65
@@ -8791,14 +8791,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1019,contextSwitches,32
 A1-policies,I/O-bound,,Multilevel Queue,1019,utilization,0.523364
 A1-policies,I/O-bound,,Multilevel Queue,1019,overhead,0.299065
 A1-policies,I/O-bound,,Multilevel Queue,1019,urgentWaiting,29.2
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1019,avgWaiting,40.6
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1019,avgTurnaround,67
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1019,avgResponse,6.6
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1019,maxWaiting,64
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1019,contextSwitches,36
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1019,utilization,0.57732
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1019,overhead,0.371134
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1019,urgentWaiting,48.8
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1019,avgWaiting,40.8
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1019,avgTurnaround,67.2
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1019,avgResponse,6.4
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1019,maxWaiting,61
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1019,contextSwitches,33
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1019,utilization,0.595745
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1019,overhead,0.351064
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1019,urgentWaiting,43.6
 A1-policies,Mixed,,First Come First Served,1019,avgWaiting,78.3
 A1-policies,Mixed,,First Come First Served,1019,avgTurnaround,97.4
 A1-policies,Mixed,,First Come First Served,1019,avgResponse,50.4
@@ -9271,14 +9271,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1020,contextSwitches,35
 A1-policies,I/O-bound,,Multilevel Queue,1020,utilization,0.6
 A1-policies,I/O-bound,,Multilevel Queue,1020,overhead,0.304348
 A1-policies,I/O-bound,,Multilevel Queue,1020,urgentWaiting,26.5
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1020,avgWaiting,46.4
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1020,avgTurnaround,73.9
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1020,avgWaiting,44.7
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1020,avgTurnaround,72.2
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1020,avgResponse,6
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1020,maxWaiting,58
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1020,contextSwitches,37
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1020,utilization,0.638889
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1020,overhead,0.342593
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1020,urgentWaiting,47
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1020,maxWaiting,57
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1020,contextSwitches,36
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1020,utilization,0.64486
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1020,overhead,0.336449
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1020,urgentWaiting,42.5
 A1-policies,Mixed,,First Come First Served,1020,avgWaiting,105.5
 A1-policies,Mixed,,First Come First Served,1020,avgTurnaround,129.5
 A1-policies,Mixed,,First Come First Served,1020,avgResponse,63.2
@@ -9751,14 +9751,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1021,contextSwitches,35
 A1-policies,I/O-bound,,Multilevel Queue,1021,utilization,0.537736
 A1-policies,I/O-bound,,Multilevel Queue,1021,overhead,0.330189
 A1-policies,I/O-bound,,Multilevel Queue,1021,urgentWaiting,28
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1021,avgWaiting,38.1
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1021,avgTurnaround,66.3
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1021,avgWaiting,38.5
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1021,avgTurnaround,66.7
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1021,avgResponse,6.3
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1021,maxWaiting,54
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1021,maxWaiting,59
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1021,contextSwitches,37
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1021,utilization,0.564356
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1021,overhead,0.366337
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1021,urgentWaiting,49
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1021,utilization,0.57
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1021,overhead,0.37
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1021,urgentWaiting,59
 A1-policies,Mixed,,First Come First Served,1021,avgWaiting,101.8
 A1-policies,Mixed,,First Come First Served,1021,avgTurnaround,123.9
 A1-policies,Mixed,,First Come First Served,1021,avgResponse,61.6
@@ -10231,14 +10231,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1022,contextSwitches,33
 A1-policies,I/O-bound,,Multilevel Queue,1022,utilization,0.622449
 A1-policies,I/O-bound,,Multilevel Queue,1022,overhead,0.336735
 A1-policies,I/O-bound,,Multilevel Queue,1022,urgentWaiting,41.5
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1022,avgWaiting,41.8
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1022,avgTurnaround,69.6
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1022,avgWaiting,37.8
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1022,avgTurnaround,65.6
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1022,avgResponse,4.4
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1022,maxWaiting,67
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1022,contextSwitches,37
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1022,utilization,0.622449
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1022,overhead,0.377551
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1022,urgentWaiting,40
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1022,maxWaiting,63
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1022,contextSwitches,33
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1022,utilization,0.648936
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1022,overhead,0.351064
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1022,urgentWaiting,36.5
 A1-policies,Mixed,,First Come First Served,1022,avgWaiting,88.8
 A1-policies,Mixed,,First Come First Served,1022,avgTurnaround,109.1
 A1-policies,Mixed,,First Come First Served,1022,avgResponse,55.9
@@ -10711,14 +10711,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1023,contextSwitches,34
 A1-policies,I/O-bound,,Multilevel Queue,1023,utilization,0.522124
 A1-policies,I/O-bound,,Multilevel Queue,1023,overhead,0.300885
 A1-policies,I/O-bound,,Multilevel Queue,1023,urgentWaiting,15
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1023,avgWaiting,39.5
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1023,avgTurnaround,66.8
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1023,avgWaiting,39.4
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1023,avgTurnaround,66.7
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1023,avgResponse,5.8
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1023,maxWaiting,60
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1023,contextSwitches,37
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1023,utilization,0.59596
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1023,overhead,0.373737
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1023,urgentWaiting,28
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1023,maxWaiting,56
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1023,contextSwitches,36
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1023,utilization,0.602041
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1023,overhead,0.367347
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1023,urgentWaiting,42
 A1-policies,Mixed,,First Come First Served,1023,avgWaiting,88
 A1-policies,Mixed,,First Come First Served,1023,avgTurnaround,108.7
 A1-policies,Mixed,,First Come First Served,1023,avgResponse,57.6
@@ -11191,14 +11191,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1024,contextSwitches,32
 A1-policies,I/O-bound,,Multilevel Queue,1024,utilization,0.533981
 A1-policies,I/O-bound,,Multilevel Queue,1024,overhead,0.31068
 A1-policies,I/O-bound,,Multilevel Queue,1024,urgentWaiting,36.2857
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1024,avgWaiting,30.5
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1024,avgTurnaround,55.6
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1024,avgWaiting,35.7
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1024,avgTurnaround,60.8
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1024,avgResponse,4.8
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1024,maxWaiting,70
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1024,maxWaiting,61
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1024,contextSwitches,34
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1024,utilization,0.578947
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1024,overhead,0.357895
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1024,urgentWaiting,30.1429
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1024,utilization,0.611111
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1024,overhead,0.377778
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1024,urgentWaiting,38.1429
 A1-policies,Mixed,,First Come First Served,1024,avgWaiting,92.2
 A1-policies,Mixed,,First Come First Served,1024,avgTurnaround,112
 A1-policies,Mixed,,First Come First Served,1024,avgResponse,58.4
@@ -11671,14 +11671,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1025,contextSwitches,34
 A1-policies,I/O-bound,,Multilevel Queue,1025,utilization,0.595745
 A1-policies,I/O-bound,,Multilevel Queue,1025,overhead,0.361702
 A1-policies,I/O-bound,,Multilevel Queue,1025,urgentWaiting,26
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1025,avgWaiting,44.3
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1025,avgTurnaround,68.9
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1025,avgWaiting,42.3
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1025,avgTurnaround,66.9
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1025,avgResponse,5.1
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1025,maxWaiting,66
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1025,contextSwitches,37
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1025,utilization,0.583333
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1025,overhead,0.385417
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1025,urgentWaiting,50.2
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1025,maxWaiting,63
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1025,contextSwitches,34
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1025,utilization,0.602151
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1025,overhead,0.365591
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1025,urgentWaiting,47.2
 A1-policies,Mixed,,First Come First Served,1025,avgWaiting,65.6
 A1-policies,Mixed,,First Come First Served,1025,avgTurnaround,83.2
 A1-policies,Mixed,,First Come First Served,1025,avgResponse,37.9
@@ -12151,14 +12151,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1026,contextSwitches,36
 A1-policies,I/O-bound,,Multilevel Queue,1026,utilization,0.525253
 A1-policies,I/O-bound,,Multilevel Queue,1026,overhead,0.363636
 A1-policies,I/O-bound,,Multilevel Queue,1026,urgentWaiting,25.2
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1026,avgWaiting,33.3
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1026,avgTurnaround,57.8
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1026,avgWaiting,30.2
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1026,avgTurnaround,54.7
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1026,avgResponse,5.7
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1026,maxWaiting,57
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1026,contextSwitches,36
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1026,utilization,0.553191
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1026,overhead,0.382979
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1026,urgentWaiting,26.8
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1026,maxWaiting,52
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1026,contextSwitches,32
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1026,utilization,0.58427
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1026,overhead,0.359551
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1026,urgentWaiting,24.6
 A1-policies,Mixed,,First Come First Served,1026,avgWaiting,78.2
 A1-policies,Mixed,,First Come First Served,1026,avgTurnaround,97.5
 A1-policies,Mixed,,First Come First Served,1026,avgResponse,46
@@ -12631,14 +12631,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1027,contextSwitches,31
 A1-policies,I/O-bound,,Multilevel Queue,1027,utilization,0.606383
 A1-policies,I/O-bound,,Multilevel Queue,1027,overhead,0.329787
 A1-policies,I/O-bound,,Multilevel Queue,1027,urgentWaiting,27
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1027,avgWaiting,47.7
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1027,avgTurnaround,72.6
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1027,avgWaiting,43.5
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1027,avgTurnaround,68.4
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1027,avgResponse,5.8
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1027,maxWaiting,67
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1027,contextSwitches,39
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1027,utilization,0.575758
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1027,overhead,0.393939
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1027,urgentWaiting,46.25
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1027,maxWaiting,59
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1027,contextSwitches,36
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1027,utilization,0.59375
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1027,overhead,0.375
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1027,urgentWaiting,44.5
 A1-policies,Mixed,,First Come First Served,1027,avgWaiting,98
 A1-policies,Mixed,,First Come First Served,1027,avgTurnaround,121.4
 A1-policies,Mixed,,First Come First Served,1027,avgResponse,60.8
@@ -13111,14 +13111,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1028,contextSwitches,34
 A1-policies,I/O-bound,,Multilevel Queue,1028,utilization,0.55
 A1-policies,I/O-bound,,Multilevel Queue,1028,overhead,0.34
 A1-policies,I/O-bound,,Multilevel Queue,1028,urgentWaiting,12.8
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1028,avgWaiting,37.2
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1028,avgTurnaround,62.9
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1028,avgResponse,5.6
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1028,maxWaiting,54
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1028,contextSwitches,36
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1028,utilization,0.585106
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1028,overhead,0.382979
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1028,urgentWaiting,42.4
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1028,avgWaiting,42.3
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1028,avgTurnaround,68
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1028,avgResponse,5.2
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1028,maxWaiting,64
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1028,contextSwitches,37
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1028,utilization,0.578947
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1028,overhead,0.389474
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1028,urgentWaiting,44
 A1-policies,Mixed,,First Come First Served,1028,avgWaiting,80.6
 A1-policies,Mixed,,First Come First Served,1028,avgTurnaround,100.9
 A1-policies,Mixed,,First Come First Served,1028,avgResponse,50.5
@@ -13591,14 +13591,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1029,contextSwitches,33
 A1-policies,I/O-bound,,Multilevel Queue,1029,utilization,0.606061
 A1-policies,I/O-bound,,Multilevel Queue,1029,overhead,0.333333
 A1-policies,I/O-bound,,Multilevel Queue,1029,urgentWaiting,23.5
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1029,avgWaiting,45.3
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1029,avgTurnaround,71.2
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1029,avgWaiting,41.7
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1029,avgTurnaround,67.6
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1029,avgResponse,7.9
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1029,maxWaiting,65
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1029,contextSwitches,39
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1029,utilization,0.588235
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1029,overhead,0.382353
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1029,urgentWaiting,44.8333
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1029,maxWaiting,62
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1029,contextSwitches,34
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1029,utilization,0.618557
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1029,overhead,0.350515
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1029,urgentWaiting,45
 A1-policies,Mixed,,First Come First Served,1029,avgWaiting,85.7
 A1-policies,Mixed,,First Come First Served,1029,avgTurnaround,104.9
 A1-policies,Mixed,,First Come First Served,1029,avgResponse,53.5
@@ -14071,14 +14071,14 @@ A1-policies,I/O-bound,,Multilevel Queue,1030,contextSwitches,32
 A1-policies,I/O-bound,,Multilevel Queue,1030,utilization,0.530973
 A1-policies,I/O-bound,,Multilevel Queue,1030,overhead,0.283186
 A1-policies,I/O-bound,,Multilevel Queue,1030,urgentWaiting,24.6667
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1030,avgWaiting,41
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1030,avgTurnaround,67.3
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1030,avgWaiting,40.8
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1030,avgTurnaround,67.1
 A1-policies,I/O-bound,,Multilevel Feedback Queue,1030,avgResponse,6
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1030,maxWaiting,81
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1030,contextSwitches,37
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1030,utilization,0.576923
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1030,overhead,0.355769
-A1-policies,I/O-bound,,Multilevel Feedback Queue,1030,urgentWaiting,29.6667
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1030,maxWaiting,73
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1030,contextSwitches,34
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1030,utilization,0.625
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1030,overhead,0.354167
+A1-policies,I/O-bound,,Multilevel Feedback Queue,1030,urgentWaiting,32.3333
 A1-policies,Mixed,,First Come First Served,1030,avgWaiting,86
 A1-policies,Mixed,,First Come First Served,1030,avgTurnaround,104.9
 A1-policies,Mixed,,First Come First Served,1030,avgResponse,59.2
@@ -34687,13 +34687,13 @@ F5-io-and-scheduling,Three number crunchers and three processes that use the dis
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Shortest Remaining Time First,1002,avgTurnaround,432.167
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Shortest Remaining Time First,1002,throughputPerSecond,9.41915
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Shortest Remaining Time First,1002,switchOverhead,0.150706
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1002,makespan,644
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1002,cpuUtilization,0.745342
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1002,makespan,664
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1002,cpuUtilization,0.722892
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1002,faultRate,0.179592
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1002,pageFaults,44
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1002,avgTurnaround,563.5
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1002,throughputPerSecond,9.31677
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1002,switchOverhead,0.141304
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1002,avgTurnaround,572.833
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1002,throughputPerSecond,9.03614
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1002,switchOverhead,0.13253
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,First Come First Served,1003,makespan,630
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,First Come First Served,1003,cpuUtilization,0.761905
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,First Come First Served,1003,faultRate,0.17284
@@ -34715,13 +34715,13 @@ F5-io-and-scheduling,Three number crunchers and three processes that use the dis
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Shortest Remaining Time First,1003,avgTurnaround,415.5
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Shortest Remaining Time First,1003,throughputPerSecond,9.52381
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Shortest Remaining Time First,1003,switchOverhead,0.153968
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1003,makespan,635
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1003,cpuUtilization,0.755906
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1003,makespan,633
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1003,cpuUtilization,0.758294
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1003,faultRate,0.17284
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1003,pageFaults,42
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1003,avgTurnaround,528.833
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1003,throughputPerSecond,9.44882
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1003,switchOverhead,0.129134
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1003,avgTurnaround,526.833
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1003,throughputPerSecond,9.47867
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1003,switchOverhead,0.126382
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,First Come First Served,1004,makespan,610
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,First Come First Served,1004,cpuUtilization,0.786885
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,First Come First Served,1004,faultRate,0.168675
@@ -34743,13 +34743,13 @@ F5-io-and-scheduling,Three number crunchers and three processes that use the dis
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Shortest Remaining Time First,1004,avgTurnaround,411.5
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Shortest Remaining Time First,1004,throughputPerSecond,9.77199
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Shortest Remaining Time First,1004,switchOverhead,0.167752
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1004,makespan,620
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1004,cpuUtilization,0.774194
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1004,makespan,617
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1004,cpuUtilization,0.777958
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1004,faultRate,0.168675
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1004,pageFaults,42
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1004,avgTurnaround,529.667
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1004,throughputPerSecond,9.67742
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1004,switchOverhead,0.162903
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1004,avgTurnaround,525.667
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1004,throughputPerSecond,9.72447
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1004,switchOverhead,0.153971
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,First Come First Served,1005,makespan,642
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,First Come First Served,1005,cpuUtilization,0.747664
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,First Come First Served,1005,faultRate,0.170732
@@ -34799,13 +34799,13 @@ F5-io-and-scheduling,Three number crunchers and three processes that use the dis
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Shortest Remaining Time First,1006,avgTurnaround,414.333
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Shortest Remaining Time First,1006,throughputPerSecond,9.69305
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Shortest Remaining Time First,1006,switchOverhead,0.164782
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1006,makespan,628
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1006,cpuUtilization,0.764331
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1006,makespan,629
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1006,cpuUtilization,0.763116
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1006,faultRate,0.176471
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1006,pageFaults,42
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1006,avgTurnaround,524.667
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1006,throughputPerSecond,9.55414
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1006,switchOverhead,0.132166
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1006,avgTurnaround,537.667
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1006,throughputPerSecond,9.53895
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1006,switchOverhead,0.133545
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,First Come First Served,1007,makespan,579
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,First Come First Served,1007,cpuUtilization,0.829016
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,First Come First Served,1007,faultRate,0.176471
@@ -34855,13 +34855,13 @@ F5-io-and-scheduling,Three number crunchers and three processes that use the dis
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Shortest Remaining Time First,1008,avgTurnaround,429
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Shortest Remaining Time First,1008,throughputPerSecond,9.38967
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Shortest Remaining Time First,1008,switchOverhead,0.158059
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1008,makespan,637
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1008,cpuUtilization,0.753532
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1008,makespan,634
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1008,cpuUtilization,0.757098
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1008,faultRate,0.17004
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1008,pageFaults,42
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1008,avgTurnaround,551.167
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1008,throughputPerSecond,9.41915
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1008,switchOverhead,0.145997
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1008,avgTurnaround,546.5
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1008,throughputPerSecond,9.46372
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1008,switchOverhead,0.130915
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,First Come First Served,1009,makespan,652
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,First Come First Served,1009,cpuUtilization,0.736196
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,First Come First Served,1009,faultRate,0.170124
@@ -34883,13 +34883,13 @@ F5-io-and-scheduling,Three number crunchers and three processes that use the dis
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Shortest Remaining Time First,1009,avgTurnaround,426.5
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Shortest Remaining Time First,1009,throughputPerSecond,9.30233
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Shortest Remaining Time First,1009,switchOverhead,0.155039
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1009,makespan,648
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1009,cpuUtilization,0.740741
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1009,makespan,645
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1009,cpuUtilization,0.744186
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1009,faultRate,0.170124
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1009,pageFaults,41
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1009,avgTurnaround,547.667
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1009,throughputPerSecond,9.25926
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1009,switchOverhead,0.138889
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1009,avgTurnaround,539.5
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1009,throughputPerSecond,9.30233
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1009,switchOverhead,0.127132
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,First Come First Served,1010,makespan,624
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,First Come First Served,1010,cpuUtilization,0.769231
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,First Come First Served,1010,faultRate,0.181818
@@ -34911,13 +34911,13 @@ F5-io-and-scheduling,Three number crunchers and three processes that use the dis
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Shortest Remaining Time First,1010,avgTurnaround,430.667
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Shortest Remaining Time First,1010,throughputPerSecond,9.36037
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Shortest Remaining Time First,1010,switchOverhead,0.140406
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1010,makespan,632
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1010,cpuUtilization,0.759494
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1010,makespan,633
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1010,cpuUtilization,0.758294
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1010,faultRate,0.181818
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1010,pageFaults,42
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1010,avgTurnaround,542
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1010,throughputPerSecond,9.49367
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1010,switchOverhead,0.147152
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1010,avgTurnaround,534.833
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1010,throughputPerSecond,9.47867
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1010,switchOverhead,0.14218
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,First Come First Served,1011,makespan,605
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,First Come First Served,1011,cpuUtilization,0.793388
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,First Come First Served,1011,faultRate,0.174274
@@ -34943,9 +34943,9 @@ F5-io-and-scheduling,Three number crunchers and three processes that use the dis
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1011,cpuUtilization,0.777958
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1011,faultRate,0.174274
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1011,pageFaults,42
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1011,avgTurnaround,559.833
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1011,avgTurnaround,557.5
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1011,throughputPerSecond,9.72447
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1011,switchOverhead,0.149109
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1011,switchOverhead,0.136143
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,First Come First Served,1012,makespan,601
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,First Come First Served,1012,cpuUtilization,0.798669
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,First Come First Served,1012,faultRate,0.169643
@@ -34967,10 +34967,10 @@ F5-io-and-scheduling,Three number crunchers and three processes that use the dis
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Shortest Remaining Time First,1012,avgTurnaround,388.667
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Shortest Remaining Time First,1012,throughputPerSecond,9.96678
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Shortest Remaining Time First,1012,switchOverhead,0.156146
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1012,makespan,593
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1012,cpuUtilization,0.809444
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1012,makespan,600
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1012,cpuUtilization,0.8
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1012,faultRate,0.169643
 F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1012,pageFaults,38
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1012,avgTurnaround,513.167
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1012,throughputPerSecond,10.118
-F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1012,switchOverhead,0.139966
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1012,avgTurnaround,513
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1012,throughputPerSecond,10
+F5-io-and-scheduling,Three number crunchers and three processes that use the disk every 4 ms,,Multilevel Feedback Queue,1012,switchOverhead,0.133333

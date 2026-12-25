@@ -37,7 +37,7 @@ The observations are produced by code from the same numbers, in `src/features/ex
 | I/O-bound | Priority with aging | 30.57 (3.72) | 56.70 (4.30) | 9.40 (2.83) | 62.90 (7.26) | 34.53 (1.87) | 57.3% (3.7%) | 33.4% (2.4%) | 7.65 (4.01) |
 | I/O-bound | Highest Response Ratio Next | 31.37 (3.30) | 57.50 (3.78) | 6.00 (1.54) | 42.90 (4.72) | 29 | 65.2% (2.8%) | 31.9% (1.5%) | 31.68 (7.72) |
 | I/O-bound | Multilevel Queue | 29.07 (2.75) | 55.20 (3.03) | 11.27 (2.84) | 61.63 (8.02) | 32.90 (1.79) | 57.6% (4.3%) | 31.9% (2.8%) | 29.64 (10.26) |
-| I/O-bound | Multilevel Feedback Queue | 42.19 (5.48) | 68.32 (5.88) | 5.71 (0.93) | 64.03 (7.85) | 37.13 (1.33) | 59.5% (3.0%) | 37.2% (1.2%) | 40.75 (10.46) |
+| I/O-bound | Multilevel Feedback Queue | 40.68 (4.46) | 66.81 (4.96) | 5.65 (0.95) | 61.30 (6.17) | 34.67 (1.73) | 61.7% (2.7%) | 36.0% (1.5%) | 41.16 (7.73) |
 | Mixed | First Come First Served | 90.63 (13.47) | 111.68 (15.41) | 55.96 (9.33) | 147.60 (20.69) | 14 | 91.3% (1.3%) | 8.1% (1.0%) | 89.28 (29.69) |
 | Mixed | Shortest Job First | 49.79 (8.38) | 70.83 (10.08) | 42.89 (7.20) | 122.53 (17.30) | 14 | 91.3% (1.3%) | 8.1% (1.0%) | 45.75 (25.62) |
 | Mixed | Shortest Remaining Time First | 37.62 (4.24) | 58.67 (6.19) | 25.51 (6.73) | 128.67 (18.05) | 18.67 (1.21) | 88.9% (1.8%) | 10.5% (1.6%) | 40.14 (28.44) |
@@ -84,7 +84,7 @@ The observations are produced by code from the same numbers, in `src/features/ex
 - Lowest average waiting time: Shortest Remaining Time First on CPU-bound (98.6 ms); Shortest Job First on I/O-bound (24.6 ms); Shortest Remaining Time First on Mixed (37.6 ms); Shortest Job First on Simultaneous (43.3 ms); Shortest Remaining Time First on Staggered (13.4 ms); Shortest Remaining Time First on One long, many short (15.2 ms).
 - The convoy effect is visible: with one long job ahead of nine short ones, FCFS waits 67.5 ms on average, Round Robin 20.5 ms and SRTF 15.2 ms.
 - Round Robin gives a quick first response on CPU-bound work (20.5 ms against 113.5 ms for FCFS) but pays with waiting time (247.8 ms against 113.5 ms).
-- On I/O-bound work the policies are close: average waiting runs from 24.6 to 42.2 ms, because few processes are ready at once.
+- On I/O-bound work the policies are close: average waiting runs from 24.6 to 40.7 ms, because few processes are ready at once.
 - Priorities do what they promise for urgent work: on CPU-bound jobs, processes with priority 1–3 wait 33.0 ms under preemptive priority and 116.0 ms under FCFS.
 
 **Limitations.** SJF, SRTF and HRRN are given exact burst lengths, which a real scheduler must estimate. Only ten processes per run.
@@ -517,11 +517,11 @@ The observations are produced by code from the same numbers, in `src/features/ex
 | First Come First Served | 623.50 (21.48) | 77.1% (2.7%) | 17.4% (0.4%) | 41.67 (1.37) | 515.49 (14.14) | 9.63 (0.34) | 11.1% (0.6%) |
 | Round Robin | 665 (11.98) | 72.2% (1.3%) | 17.4% (0.4%) | 41.67 (1.37) | 560.88 (10.26) | 9.03 (0.16) | 23.0% (0.6%) |
 | Shortest Remaining Time First | 627.17 (13.02) | 76.6% (1.6%) | 17.4% (0.4%) | 41.67 (1.37) | 416.90 (13.58) | 9.57 (0.20) | 15.6% (0.7%) |
-| Multilevel Feedback Queue | 626.75 (17.72) | 76.6% (2.2%) | 17.4% (0.4%) | 41.67 (1.37) | 540.89 (15.21) | 9.58 (0.28) | 14.3% (0.9%) |
+| Multilevel Feedback Queue | 628.25 (18.96) | 76.5% (2.3%) | 17.4% (0.4%) | 41.67 (1.37) | 540.38 (15.95) | 9.56 (0.29) | 13.7% (0.9%) |
 
 **Observations.**
 
-- Average turnaround is 515.5 ms (First Come First Served), 560.9 ms (Round Robin), 416.9 ms (Shortest Remaining Time First), 540.9 ms (Multilevel Feedback Queue). Shortest Remaining Time First is lowest.
-- The whole batch takes 623.5 ms (First Come First Served), 665.0 ms (Round Robin), 627.2 ms (Shortest Remaining Time First), 626.8 ms (Multilevel Feedback Queue).
+- Average turnaround is 515.5 ms (First Come First Served), 560.9 ms (Round Robin), 416.9 ms (Shortest Remaining Time First), 540.4 ms (Multilevel Feedback Queue). Shortest Remaining Time First is lowest.
+- The whole batch takes 623.5 ms (First Come First Served), 665.0 ms (Round Robin), 627.2 ms (Shortest Remaining Time First), 628.3 ms (Multilevel Feedback Queue).
 
 **Limitations.** SRTF compares the CPU time left before the next I/O, not the remaining total, and is told it exactly.

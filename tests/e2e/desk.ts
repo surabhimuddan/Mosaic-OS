@@ -15,13 +15,18 @@ export const test = base.extend<{ quiet: void }>({
 });
 export { expect };
 
-export async function start(page: Page): Promise<void> {
-  await page.goto('/');
-  // The boot screen may finish before the click lands.
+/** Leave the boot screen, which may finish before the click lands, and wait for the desktop. */
+export async function skipBoot(page: Page): Promise<void> {
   await page
     .getByRole('button', { name: 'Skip' })
     .click({ timeout: 1500 })
     .catch(() => {});
+  await expect(page.getByRole('main', { name: 'Desktop' })).toBeVisible();
+}
+
+export async function start(page: Page): Promise<void> {
+  await page.goto('/');
+  await skipBoot(page);
   await page.getByRole('button', { name: 'Explore on my own' }).click();
 }
 

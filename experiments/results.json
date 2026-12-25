@@ -48,7 +48,7 @@
    "Lowest average waiting time: Shortest Remaining Time First on CPU-bound (98.6 ms); Shortest Job First on I/O-bound (24.6 ms); Shortest Remaining Time First on Mixed (37.6 ms); Shortest Job First on Simultaneous (43.3 ms); Shortest Remaining Time First on Staggered (13.4 ms); Shortest Remaining Time First on One long, many short (15.2 ms).",
    "The convoy effect is visible: with one long job ahead of nine short ones, FCFS waits 67.5 ms on average, Round Robin 20.5 ms and SRTF 15.2 ms.",
    "Round Robin gives a quick first response on CPU-bound work (20.5 ms against 113.5 ms for FCFS) but pays with waiting time (247.8 ms against 113.5 ms).",
-   "On I/O-bound work the policies are close: average waiting runs from 24.6 to 42.2 ms, because few processes are ready at once.",
+   "On I/O-bound work the policies are close: average waiting runs from 24.6 to 40.7 ms, because few processes are ready at once.",
    "Priorities do what they promise for urgent work: on CPU-bound jobs, processes with priority 1–3 wait 33.0 ms under preemptive priority and 116.0 ms under FCFS."
   ],
   "limitations": "SJF, SRTF and HRRN are given exact burst lengths, which a real scheduler must estimate. Only ten processes per run.",
@@ -553,24 +553,24 @@
     "algorithm": "Multilevel Feedback Queue",
     "runs": 30,
     "mean": {
-     "avgWaiting": 42.1933,
-     "avgTurnaround": 68.32,
-     "avgResponse": 5.70667,
-     "maxWaiting": 64.0333,
-     "contextSwitches": 37.1333,
-     "utilization": 0.594735,
-     "overhead": 0.371996,
-     "urgentWaiting": 40.7548
+     "avgWaiting": 40.68,
+     "avgTurnaround": 66.8067,
+     "avgResponse": 5.65333,
+     "maxWaiting": 61.3,
+     "contextSwitches": 34.6667,
+     "utilization": 0.616961,
+     "overhead": 0.360312,
+     "urgentWaiting": 41.1587
     },
     "sd": {
-     "avgWaiting": 5.47817,
-     "avgTurnaround": 5.88408,
-     "avgResponse": 0.926965,
-     "maxWaiting": 7.84542,
-     "contextSwitches": 1.33218,
-     "utilization": 0.0295721,
-     "overhead": 0.0118154,
-     "urgentWaiting": 10.4591
+     "avgWaiting": 4.4561,
+     "avgTurnaround": 4.95886,
+     "avgResponse": 0.947859,
+     "maxWaiting": 6.17084,
+     "contextSwitches": 1.72873,
+     "utilization": 0.0265003,
+     "overhead": 0.0154542,
+     "urgentWaiting": 7.73434
     }
    },
    {
@@ -5418,8 +5418,8 @@
   },
   "workload": "Three number crunchers and three processes that use the disk every 4 ms. 120 ms of CPU work per cruncher and 40 ms per disk user, one memory reference about every 2 ms.",
   "observations": [
-   "Average turnaround is 515.5 ms (First Come First Served), 560.9 ms (Round Robin), 416.9 ms (Shortest Remaining Time First), 540.9 ms (Multilevel Feedback Queue). Shortest Remaining Time First is lowest.",
-   "The whole batch takes 623.5 ms (First Come First Served), 665.0 ms (Round Robin), 627.2 ms (Shortest Remaining Time First), 626.8 ms (Multilevel Feedback Queue)."
+   "Average turnaround is 515.5 ms (First Come First Served), 560.9 ms (Round Robin), 416.9 ms (Shortest Remaining Time First), 540.4 ms (Multilevel Feedback Queue). Shortest Remaining Time First is lowest.",
+   "The whole batch takes 623.5 ms (First Come First Served), 665.0 ms (Round Robin), 627.2 ms (Shortest Remaining Time First), 628.3 ms (Multilevel Feedback Queue)."
   ],
   "limitations": "SRTF compares the CPU time left before the next I/O, not the remaining total, and is told it exactly.",
   "summary": [
@@ -5501,22 +5501,22 @@
     "algorithm": "Multilevel Feedback Queue",
     "runs": 12,
     "mean": {
-     "makespan": 626.75,
-     "cpuUtilization": 0.766429,
+     "makespan": 628.25,
+     "cpuUtilization": 0.764667,
      "faultRate": 0.173701,
      "pageFaults": 41.6667,
-     "avgTurnaround": 540.889,
-     "throughputPerSecond": 9.58036,
-     "switchOverhead": 0.142894
+     "avgTurnaround": 540.375,
+     "throughputPerSecond": 9.55833,
+     "switchOverhead": 0.13702
     },
     "sd": {
-     "makespan": 17.7156,
-     "cpuUtilization": 0.0221316,
+     "makespan": 18.9647,
+     "cpuUtilization": 0.0231331,
      "faultRate": 0.00419678,
      "pageFaults": 1.37069,
-     "avgTurnaround": 15.2112,
-     "throughputPerSecond": 0.276645,
-     "switchOverhead": 0.00933122
+     "avgTurnaround": 15.9545,
+     "throughputPerSecond": 0.289164,
+     "switchOverhead": 0.00886794
     }
    }
   ]

@@ -273,14 +273,7 @@ export class CpuManager {
     const q = policy.quantum?.(t.level, ctx) ?? 0;
     const name = this.k.procs.tlabel(t);
     t.sliceUsed = 0;
-    if (policy.id === 'mlfq' && t.level < s.config.levelQuanta.length - 1) {
-      t.level++;
-      this.k.emit('QUEUE_LEVEL_CHANGED', `${name} used its whole allotment and drops to level ${t.level}`, {
-        pid: t.pid,
-        tid: t.tid,
-        data: { level: t.level, quantum: q },
-      });
-    }
+    if (policy.id === 'mlfq') this.demote(t, q);
     const me = this.candidate(t);
     const rival = s.ready
       .map((x) => this.candidate(this.k.thread(x)))
@@ -323,6 +316,16 @@ export class CpuManager {
     this.makeReady(t, 'quantum expired');
   }
 
+  private demote(t: Thread, quantum: number): void {
+    if (t.level >= this.k.s.config.levelQuanta.length - 1) return;
+    t.level++;
+    this.k.emit(
+      'QUEUE_LEVEL_CHANGED',
+      `${this.k.procs.tlabel(t)} used its whole allotment and drops to level ${t.level}`,
+      { pid: t.pid, tid: t.tid, data: { level: t.level, quantum } },
+    );
+  }
+
   /** Add the open interval to the CPU's and thread's accumulators. Idempotent at a given instant. */
   settle(cpu: Cpu): void {
     const { now } = this.k.s;
@@ -342,9 +345,17 @@ export class CpuManager {
   }
 
   /** Release the CPU and cancel every event that assumed the thread would keep it. */
-  leaveCpu(cpu: Cpu, why: string): void {
+  leaveCpu(cpu: Cpu, why: string, finished = false): void {
     this.settle(cpu);
     const t = this.k.thread(cpu.tid!);
+    if (this.policy.id === 'mlfq' && !finished) {
+      // Blocking exactly at the end of the allotment still uses it up. Its timer will never fire.
+      const q = this.policy.quantum?.(t.level, this.ctx) ?? null;
+      if (q !== null && t.sliceUsed >= q) {
+        t.sliceUsed = 0;
+        this.demote(t, q);
+      }
+    }
     this.k.queue.cancel(cpu.burstEvent);
     this.k.queue.cancel(cpu.quantumEvent);
     this.k.queue.cancel(cpu.switchEvent);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SCHEDULERS, type SchedulerId } from '../../src/kernel/core/SystemConfig';
 import { createRng, nextInt } from '../../src/kernel/core/RandomGenerator';
 import { runCpuLab, type JobSpec } from '../../src/kernel/scheduling/CpuLab';
-import { bruteForce } from './reference-scheduler';
+import { bruteForce, bruteForceIo } from './reference-scheduler';
 
 const jobs = (...rows: [arrival: number, burst: number, priority?: number][]): JobSpec[] =>
   rows.map(([arrival, burst, priority], i) => ({ name: `P${i + 1}`, arrival, bursts: [burst], priority }));
@@ -164,6 +164,26 @@ describe('differential test against an independent tick-by-tick simulator', () =
       const got = runCpuLab(w, { scheduler, quantum }).processes.map((p) => p.completion);
       expect(got, `seed ${seed}, q=${quantum}, ${JSON.stringify(w)}`).toEqual(
         bruteForce(w, scheduler, quantum),
+      );
+    }
+  });
+
+  const withIo = ['fcfs', 'rr', 'srtf', 'mlq', 'mlfq'] as const;
+  it.each(withIo)('%s agrees on 300 random workloads with I/O and queue classes', (scheduler) => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const r = createRng(seed * 31);
+      const w: JobSpec[] = Array.from({ length: nextInt(r, 1, 6) }, (_, i) => ({
+        name: `P${i}`,
+        arrival: nextInt(r, 0, 10),
+        bursts: Array.from({ length: 2 * nextInt(r, 0, 3) + 1 }, () => nextInt(r, 1, 9)),
+        queueClass: nextInt(r, 0, 2),
+      }));
+      const quanta = [nextInt(r, 1, 5), nextInt(r, 4, 9), 0];
+      const got = runCpuLab(w, { scheduler, quantum: quanta[0], levelQuanta: quanta }).processes.map(
+        (p) => p.completion,
+      );
+      expect(got, `seed ${seed}, quanta ${quanta}, ${JSON.stringify(w)}`).toEqual(
+        bruteForceIo(w, scheduler, quanta),
       );
     }
   });
