@@ -200,3 +200,18 @@ test('an early click on Skip is remembered', async ({ page }) => {
   // Well before the animation of a first start would end by itself.
   await expect(page.getByRole('main', { name: 'Desktop' })).toBeVisible({ timeout: 1200 });
 });
+
+test('the desktop listens to the keyboard from its first moment on screen', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Press the shortcut as soon as the desktop is in the page, earlier than any person could.
+  await page.addInitScript(() => {
+    const watch = new MutationObserver(() => {
+      if (!document.querySelector('main[aria-label="Desktop"]')) return;
+      watch.disconnect();
+      window.dispatchEvent(new KeyboardEvent('keydown', { ctrlKey: true, code: 'Space' }));
+    });
+    watch.observe(document, { childList: true, subtree: true });
+  });
+  await page.goto('/');
+  await expect(page.getByRole('textbox', { name: 'Search apps' })).toBeFocused({ timeout: 5000 });
+});
