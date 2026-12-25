@@ -8,7 +8,7 @@ Run on 2026-12-25 in a Linux container: Node 22.24, Chromium through Playwright 
 | --- | --- |
 | `npm run lint` | No errors, no warnings |
 | `npm run typecheck` | No errors |
-| `npm test` | 17 files, **353 tests passed**, 0 failed, 0 skipped |
+| `npm test` | 18 files, **356 tests passed**, 0 failed, 0 skipped |
 | `npm run build` | Passes. Main script 612 KB (194 KB compressed), kernel worker 175 KB; apps load on demand |
 | `npm run test:e2e` | **14 of 14 passed** against the production build, under the security headers of the deployed site, and 42 of 42 with eight browsers at once on four processors |
 | `npm run experiments` | 15 experiments, 34,975 measurements |

@@ -36,6 +36,14 @@ The output is in `dist`. Opening `dist/index.html` directly from the file system
 
 What this cannot do: every browser that runs the app has a copy of its built code, so that code can be read and copied. The build is minified and has no source maps. Keep the repository private to keep the readable source private, and never put a secret in this code. If you add a service such as Supabase later, its access rules must hold on the server.
 
+## Bug reports
+
+The *Report a Bug* app sends people to a Google Form. It stays hidden until `REPORT_FORM` in `src/apps/report/form.ts` holds the address of a form:
+
+1. Create a form with a paragraph question for technical details. Allow answers without signing in.
+2. In the form's menu choose *Pre-fill form*, type `DETAILS` into that question and copy the link.
+3. Put the link into `REPORT_FORM`. The app replaces `DETAILS` with its version, the browser and the names of the open apps.
+
 ## GitHub Pages (free for public repositories)
 
 A public repository shows the whole source to everybody, and Pages cannot send the headers above. Prefer Vercel if either matters.
