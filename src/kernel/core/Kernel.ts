@@ -252,7 +252,7 @@ export class Kernel {
         const p = this.procs.live(cmd.pid);
         const t = this.thread(p.threads[0]);
         if (cmd.work.length > 500) throw new Error('too much work in one input event');
-        t.program.push(...cmd.work.map((i) => ({ ...i })), { op: 'WAIT_INPUT' });
+        t.program = [...t.program, ...cmd.work.map((i) => ({ ...i })), { op: 'WAIT_INPUT' }];
         s.counters.interrupts++;
         this.emit(
           'INTERRUPT_RAISED',

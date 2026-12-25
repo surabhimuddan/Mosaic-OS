@@ -1,0 +1,46 @@
+{
+  "node": "v22.24.0",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "platform": "linux",
+  "results": {
+    "engine, trace off": {
+      "events": 166534,
+      "ms": 409.1780120000001,
+      "eventsPerSecond": 406996.4541496427
+    },
+    "engine, trace essential": {
+      "events": 166534,
+      "ms": 606.2844320000004,
+      "eventsPerSecond": 274679.65728666424
+    },
+    "engine, trace full": {
+      "events": 166534,
+      "ms": 611.7797950000004,
+      "eventsPerSecond": 272212.32437073195
+    },
+    "session with snapshots": {
+      "events": 166534,
+      "ms": 719.6174920000012,
+      "eventsPerSecond": 231420.16675714674,
+      "snapshots": 21,
+      "snapshotMs": 0.36316899999837915,
+      "stateJsonBytes": 2039110,
+      "viewMs": 0.4694739999995363,
+      "seekMs": 8.594420999999784
+    },
+    "page replacement, 20000 references": {
+      "ms": 57.19659800000045
+    },
+    "interleaving search": {
+      "states": 1879,
+      "ms": 79.91418800000065
+    },
+    "heap growth": {
+      "events": 200000,
+      "mb": -7.844749450683594,
+      "exact": true,
+      "logKept": 4621,
+      "logDropped": 552000
+    }
+  }
+}

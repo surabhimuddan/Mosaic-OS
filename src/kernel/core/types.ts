@@ -73,7 +73,7 @@ export interface Thread {
   pid: Pid;
   name: string;
   state: ProcessState;
-  program: Instr[];
+  program: readonly Instr[];
   /** Simulated program counter: an index into `program`. */
   pc: number;
   regs: Record<string, number | string>;

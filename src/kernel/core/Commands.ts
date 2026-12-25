@@ -6,7 +6,7 @@ export interface SpawnSpec {
   name: string;
   /** Absolute virtual arrival time; defaults to now. */
   arrival?: Time;
-  program: Instr[];
+  program: readonly Instr[];
   /** Programs of additional threads sharing the process's memory and variables. */
   threads?: Instr[][];
   priority?: number;
