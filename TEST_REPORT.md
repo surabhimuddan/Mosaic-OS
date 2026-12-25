@@ -8,7 +8,7 @@ Run on 2026-12-25 in a Linux container: Node 22.24, Chromium through Playwright 
 | --- | --- |
 | `npm run lint` | No errors, no warnings |
 | `npm run typecheck` | No errors |
-| `npm test` | 17 files, **352 tests passed**, 0 failed, 0 skipped |
+| `npm test` | 17 files, **353 tests passed**, 0 failed, 0 skipped |
 | `npm run build` | Passes. Main script 612 KB (194 KB compressed), kernel worker 175 KB; apps load on demand |
 | `npm run test:e2e` | **10 of 10 passed** against the production build. The long journey also passed six times in a row |
 | `npm run experiments` | 15 experiments, 34,975 measurements |
@@ -38,6 +38,7 @@ One "test" often covers hundreds of cases:
 | **Continuing a branch made from the past could stop the machine** ("time ran backwards"): the branch started with the clock of the live run | Random clicking through the interface. Every test had stopped right after branching | `Session.branch` uses the time of that moment. Three tests in `tests/scenarios/fuzz.test.ts` and `tests/integration/host.test.ts`, and the browser test now runs the branch |
 | **MLFQ did not demote a burst that ended exactly on its allotment** | Comparing with an independent scheduler that has I/O | `CpuManager.leaveCpu`; `tests/algorithms/scheduling.test.ts`. Experiments were run again |
 | A click on *Skip* before the machine was ready was ignored | One browser test failed once in three runs | The click is remembered (`src/desktop/Os.tsx`), with a browser test that fails without the fix. The test itself also pressed a key before the desktop existed; it now waits |
+| **A restored backup could be overwritten by the old page** in the moment before the reload; deleted data could come back the same way | A browser test failed on a slower CI machine after the merge | Writing is blocked from the restore until the reload (`src/storage/db.ts`). A test in `tests/integration/storage.test.ts`, and the browser test now holds the reload open for 2.5 s: 3 of 3 failures before, 6 of 6 passes after |
 | Choosing the placeholder of an example menu raised an error (only possible by script) | Random clicking | Ignored now |
 
 Afterwards, one-off checks that are not part of the repository: 1,768 random clicks and inputs over all 18 apps without an error, and 120,000 random actions on the kernel host without a violated invariant.

@@ -45,35 +45,57 @@ async function safely<T>(work: () => Promise<T>, fallback: T): Promise<T> {
   }
 }
 
+/**
+ * After a restore or a wipe the page reloads, but until then its timers still run and hold old data.
+ * While frozen, nothing they save reaches the disk.
+ */
+let frozen = false;
+const write = (work: () => Promise<unknown>): Promise<boolean> =>
+  safely(async () => {
+    if (frozen) return false;
+    await work();
+    return true;
+  }, false);
+
+async function replaceAll(work: () => Promise<unknown>): Promise<void> {
+  frozen = true;
+  try {
+    await db.transaction('rw', db.kv, db.experiments, db.progress, db.runs, work);
+  } catch (e) {
+    frozen = false;
+    throw e;
+  }
+}
+
+/** Only a fresh page may write again. Tests use this in place of a reload. */
+export const thaw = () => void (frozen = false);
+
 export const loadPrefs = (): Promise<Prefs> =>
   safely(async () => {
     const r = prefsSchema.safeParse((await db.kv.get('prefs'))?.value ?? {});
     return r.success ? r.data : prefsSchema.parse({});
   }, prefsSchema.parse({}));
-export const savePrefs = (p: Prefs) =>
-  safely(() => db.kv.put({ key: 'prefs', value: p }).then(() => true), false);
+export const savePrefs = (p: Prefs) => write(() => db.kv.put({ key: 'prefs', value: p }));
 
 export const loadFiles = (): Promise<FsImage | null> =>
   safely(async () => {
     const r = fsImageSchema.safeParse((await db.kv.get('files'))?.value);
     return r.success ? r.data : null;
   }, null);
-export const saveFiles = (image: FsImage) =>
-  safely(() => db.kv.put({ key: 'files', value: image }).then(() => true), false);
+export const saveFiles = (image: FsImage) => write(() => db.kv.put({ key: 'files', value: image }));
 
 export const listExperiments = (kind: Experiment['kind']) =>
   safely(() => db.experiments.where('kind').equals(kind).reverse().sortBy('createdAt'), []);
-export const putExperiment = (e: Experiment) => safely(() => db.experiments.put(e).then(() => true), false);
-export const deleteExperiment = (id: string) =>
-  safely(() => db.experiments.delete(id).then(() => true), false);
+export const putExperiment = (e: Experiment) => write(() => db.experiments.put(e));
+export const deleteExperiment = (id: string) => write(() => db.experiments.delete(id));
 
 export const listProgress = () => safely(() => db.progress.toArray(), []);
-export const putProgress = (p: Progress) => safely(() => db.progress.put(p).then(() => true), false);
+export const putProgress = (p: Progress) => write(() => db.progress.put(p));
 
 export const listRuns = () => safely(() => db.runs.orderBy('savedAt').reverse().toArray(), []);
 export const putRun = (run: SavedRun) =>
-  safely(() => db.runs.put({ ...run, id: crypto.randomUUID(), savedAt: Date.now() }).then(() => true), false);
-export const deleteRun = (id: string) => safely(() => db.runs.delete(id).then(() => true), false);
+  write(() => db.runs.put({ ...run, id: crypto.randomUUID(), savedAt: Date.now() }));
+export const deleteRun = (id: string) => write(() => db.runs.delete(id));
 
 export async function exportBackup(files: FsImage): Promise<Backup> {
   return {
@@ -88,10 +110,10 @@ export async function exportBackup(files: FsImage): Promise<Backup> {
   };
 }
 
-/** Replace all stored data. One transaction: a failure leaves the old data intact. */
+/** Replace all stored data. One transaction: a failure leaves the old data intact. Reload afterwards. */
 export async function restoreBackup(input: Backup): Promise<void> {
   const b = backupSchema.parse(input);
-  await db.transaction('rw', db.kv, db.experiments, db.progress, db.runs, async () => {
+  await replaceAll(async () => {
     await Promise.all([db.kv.clear(), db.experiments.clear(), db.progress.clear(), db.runs.clear()]);
     await db.kv.bulkPut([
       { key: 'prefs', value: b.prefs },
@@ -103,8 +125,9 @@ export async function restoreBackup(input: Backup): Promise<void> {
   });
 }
 
+/** Delete all stored data. Reload afterwards. */
 export async function clearAll(): Promise<void> {
-  await db.transaction('rw', db.kv, db.experiments, db.progress, db.runs, () =>
+  await replaceAll(() =>
     Promise.all([db.kv.clear(), db.experiments.clear(), db.progress.clear(), db.runs.clear()]),
   );
 }
