@@ -71,7 +71,7 @@ npm run preview
 
 ## 10. Tests
 
-**353 of 353** unit, algorithm, integration, scenario and component tests, and **13 of 13** browser tests pass. The final review found and fixed two engine bugs, and CI exposed two timing bugs in the interface, also fixed. See [TEST_REPORT.md](TEST_REPORT.md).
+**353 of 353** unit, algorithm, integration, scenario and component tests, and **14 of 14** browser tests pass. The final review found and fixed two engine bugs, and later test runs exposed three timing bugs in the interface, also fixed. See [TEST_REPORT.md](TEST_REPORT.md).
 
 ## 11. Benchmarks
 

@@ -1,7 +1,6 @@
 import { Maximize2, Minimize2, Minus, X } from 'lucide-react';
 import {
   Component,
-  Suspense,
   memo,
   useCallback,
   useEffect,
@@ -64,9 +63,7 @@ const AppHost = memo(function AppHost({
   const onAct = useCallback((label: string, work: Instr[]) => act(id, label, work), [id]);
   return (
     <AppBoundary title={def.title}>
-      <Suspense fallback={<div className="empty">Loading {def.title}…</div>}>
-        <App windowId={id} pid={pid} params={params} act={onAct} />
-      </Suspense>
+      <App windowId={id} pid={pid} params={params} act={onAct} />
     </AppBoundary>
   );
 });
