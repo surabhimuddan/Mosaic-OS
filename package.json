@@ -19,6 +19,7 @@
     "lint": "eslint .",
     "format": "prettier --write \"{src,tests,scripts,benchmarks}/**/*.{ts,tsx,css}\"",
     "benchmark": "tsx benchmarks/run.ts",
+    "benchmark:browser": "tsx benchmarks/browser.ts",
     "experiments": "tsx scripts/run-experiments.ts",
     "experiments:smoke": "tsx scripts/run-experiments.ts --smoke"
   },
@@ -34,6 +35,7 @@
     "zustand": "^5.1.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
     "@testing-library/jest-dom": "^8.0.0",

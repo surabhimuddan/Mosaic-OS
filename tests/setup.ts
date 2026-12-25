@@ -14,6 +14,7 @@ if (typeof window !== 'undefined') {
     unobserve() {}
     disconnect() {}
   } as never;
+  Element.prototype.scrollIntoView ??= () => {};
   HTMLCanvasElement.prototype.getContext = (() => null) as never;
 }
 export {};
