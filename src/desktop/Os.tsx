@@ -19,7 +19,12 @@ export function Os() {
   const failure = useKernel((s) => s.failure);
   const [steps, setSteps] = useState<BootStep[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [ready, setReady] = useState(false);
+  const [finished, setFinished] = useState(false);
+  /** The machine and its files are there; what remains is fonts and the animation. */
+  const [usable, setUsable] = useState(false);
+  /** Remembered, so that an early click on Skip counts as soon as there is something to show. */
+  const [skipped, setSkipped] = useState(false);
+  const ready = finished || (skipped && usable);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -53,13 +58,14 @@ export function Os() {
         const { live } = useKernel.getState();
         return live ? `${live.fs.usedBlocks} of ${live.fs.totalBlocks} blocks in use` : undefined;
       });
+      setUsable(true);
       await step('Load fonts', async () => void (await Promise.race([document.fonts?.ready, wait(1500)])));
       const hold = prefersReducedMotion(usePrefs.getState().motion) ? 0 : first ? 2100 : 600;
       await wait(Math.max(0, hold - (performance.now() - started)));
       if (first) setPrefs({ booted: true });
     };
     booting ??= run();
-    booting.then(() => alive && setReady(true)).catch((e: Error) => alive && setError(e.message));
+    booting.then(() => alive && setFinished(true)).catch((e: Error) => alive && setError(e.message));
     return () => {
       alive = false;
     };
@@ -81,9 +87,5 @@ export function Os() {
         </Button>
       </main>
     );
-  return ready ? (
-    <Desktop />
-  ) : (
-    <BootScreen steps={steps} onSkip={() => useKernel.getState().live && setReady(true)} />
-  );
+  return ready ? <Desktop /> : <BootScreen steps={steps} onSkip={() => setSkipped(true)} />;
 }

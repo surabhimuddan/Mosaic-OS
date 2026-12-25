@@ -222,6 +222,7 @@ export default function SchedulerApp({ act, params }: Pick<AppProps, 'act' | 'pa
                 value=""
                 onChange={(e) => {
                   const p = PRESETS[e.target.value];
+                  if (!p) return;
                   setRows(p.rows);
                   if (p.scheduler) setScheduler(p.scheduler);
                 }}

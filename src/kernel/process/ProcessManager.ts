@@ -251,7 +251,7 @@ export class ProcessManager {
   /** End one thread. The process ends with its last thread. */
   exitThread(t: Thread, reason: string): void {
     const cpu = this.k.sched.cpuOf(t.tid);
-    if (cpu) this.k.sched.leaveCpu(cpu, reason);
+    if (cpu) this.k.sched.leaveCpu(cpu, reason, true);
     this.k.sched.removeFromReady(t.tid);
     this.setState(t, 'TERMINATED');
     t.finishedAt = this.k.s.now;

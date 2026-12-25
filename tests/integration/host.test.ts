@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { createRng, nextInt, pick } from '../../src/kernel/core/RandomGenerator';
 import type { Instr } from '../../src/kernel/core/types';
 import { deadlockPair } from '../../src/kernel/shell/Shell';
 import { savedRunSchema } from '../../src/storage/schemas';
@@ -121,6 +122,10 @@ describe('the kernel host', () => {
     h.call('branch', { step: 3 });
     expect(h.last()).toMatchObject({ epoch: epoch + 1, reset: true, playing: false });
     expect(h.last().view.step).toBe(3);
+    h.call('play', { playing: true });
+    h.pass(1000);
+    expect(h.last()).toMatchObject({ panic: null, playing: true });
+    expect(h.last().view.step).toBeGreaterThan(3);
   });
 
   it('runs terminal lines, reads files and reports errors as answers', () => {
@@ -139,5 +144,62 @@ describe('the kernel host', () => {
     expect(() => h.call('boot', { config: { frames: -5 } })).toThrow();
     h.call('stepEvent', {});
     expect(h.last().epoch).toBe(epoch);
+  });
+
+  it('survives random use: running, stepping, time travel, branches, saves, restores and reboots', () => {
+    const lines = [
+      'spawn a --burst 30 --memory 4 --count 2',
+      'spawn d --burst 20 --disk',
+      'fork 2',
+      'kill 3',
+      'suspend 2',
+      'resume 2',
+      'scheduler mlfq',
+      'scheduler srtf',
+      'quantum 2',
+      'frames 9',
+      'write /a.txt some text',
+      'cat /a.txt',
+      'rm /a.txt',
+      'deadlock create',
+      'deadlock recover',
+      'pages policy clock',
+      'disk sstf',
+      'reap',
+    ];
+    const seen = new Map<string, number>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const r = createRng(seed);
+      const m = rig();
+      const done: string[] = [];
+      const step = () => nextInt(r, 0, m.last().view.step);
+      m.call('boot', { config: { seed, frames: 12, init: true, cores: nextInt(r, 1, 2) } });
+      const actions = {
+        shell: () => m.call('shell', { term: 't', pid: 1, line: pick(r, lines), date: 'today' }),
+        play: () => m.call('play', { playing: nextInt(r, 0, 3) > 0 }),
+        pass: () => m.pass(nextInt(r, 1, 30) * 50),
+        speed: () => m.call('speed', { speed: pick(r, [1, 5, 20]) }),
+        stepEvent: () => m.call('stepEvent', {}),
+        stepInstruction: () => m.call('stepInstruction', {}),
+        peek: () => m.call('peek', { step: step() }),
+        branch: () => m.call('branch', { step: step() }),
+        replay: () => expect(m.call('restore', { run: m.call('save', { name: 'x' }) }).exact).toBe(true),
+      };
+      const names = Object.keys(actions) as (keyof typeof actions)[];
+      for (let i = 0; i < 60; i++) {
+        const name = pick(r, [...names, 'pass', 'shell'] as const);
+        done.push(name);
+        seen.set(name, (seen.get(name) ?? 0) + 1);
+        const where = `seed ${seed}: ${done.join(' ')}`;
+        try {
+          actions[name]();
+          expect(m.last().panic).toBeNull();
+          expect(m.call('invariants', {}).filter((x) => x.violations.length)).toEqual([]);
+        } catch (e) {
+          throw new Error(`${where}: ${(e as Error).message}`, { cause: e });
+        }
+      }
+    }
+    expect(seen.size).toBe(9);
   });
 });

@@ -8,7 +8,7 @@ import {
   SCHEDULERS,
   makeConfig,
 } from '../../src/kernel/core/SystemConfig';
-import { fuzzSpec } from '../../src/kernel/core/Workloads';
+import { fuzzSpec, makeProgram } from '../../src/kernel/core/Workloads';
 import { assertInvariants } from '../../src/kernel/debugging/Invariants';
 import { Session, fingerprint } from '../../src/kernel/debugging/Session';
 
@@ -127,6 +127,35 @@ describe('whole-kernel fuzzing', () => {
       const run = fuzz(seed, () => {}).save('x');
       const back = Session.restore(JSON.parse(JSON.stringify(run)));
       expect(fingerprint(back.kernel.s), `seed ${seed}`).toBe(run.fingerprint);
+    }
+  });
+
+  it('a branch starts at its own moment in time and can run on', () => {
+    for (let seed = 800; seed < 820; seed++) {
+      const ses = fuzz(seed, () => {});
+      for (const step of [0, 0.2, 0.5, 0.9, 1].map((x) => Math.floor(x * ses.step))) {
+        const b = ses.branch(step);
+        const want = step === ses.step ? ses.kernel.s : ses.stateAt(step);
+        expect(fingerprint(b.kernel.s), `seed ${seed} step ${step}`).toBe(fingerprint(want));
+        b.run(400);
+        assertInvariants(b.kernel.s);
+      }
+    }
+  });
+
+  it('an undisturbed branch relives the original run', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const ses = new Session({ seed, frames: 6, contextSwitchCost: 1 });
+      const r = createRng(seed);
+      for (let i = 0; i < 4; i++)
+        ses.dispatch({
+          type: 'spawn',
+          spec: { name: `p${i}`, pages: 4, program: makeProgram(r, { burst: 30, pages: 4, pageSize: 1024 }) },
+        });
+      ses.run();
+      const b = ses.branch(Math.floor(ses.step / 3));
+      b.run();
+      expect(fingerprint(b.kernel.s), `seed ${seed}`).toBe(fingerprint(ses.kernel.s));
     }
   });
 });
