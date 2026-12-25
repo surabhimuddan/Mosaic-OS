@@ -80,7 +80,11 @@ export class Session {
   stepInstruction(limit = 10_000): number {
     const before = this.kernel.s.counters.instructions;
     let n = 0;
-    while (n < limit && this.kernel.s.counters.instructions === before && this.kernel.queue.hasForegroundWork()) {
+    while (
+      n < limit &&
+      this.kernel.s.counters.instructions === before &&
+      this.kernel.queue.hasForegroundWork()
+    ) {
       this.stepEvent();
       n++;
     }
@@ -113,7 +117,11 @@ export class Session {
   }
 
   private snapshot(): void {
-    this.snapshots.push({ step: this.kernel.s.step, journalIndex: this.journal.length, state: structuredClone(this.kernel.s) });
+    this.snapshots.push({
+      step: this.kernel.s.step,
+      journalIndex: this.journal.length,
+      state: structuredClone(this.kernel.s),
+    });
     if (this.snapshots.length > MAX_SNAPSHOTS) {
       this.snapshots = this.snapshots.filter((_, i) => i % 2 === 0);
       this.interval *= 2;
@@ -168,7 +176,10 @@ export class Session {
 
   /** A new, independent live session that starts from a past moment of this one. */
   branch(step: number): Session {
-    return Session.restore({ ...this.save('branch'), journal: this.journal.filter((j) => j.step <= step), step }, Math.min(step, this.step));
+    return Session.restore(
+      { ...this.save('branch'), journal: this.journal.filter((j) => j.step <= step), step },
+      Math.min(step, this.step),
+    );
   }
 }
 
@@ -197,7 +208,9 @@ function replay(state: KernelState, journal: JournalEntry[], target: number): Ke
  * left out because it may still hold cancelled entries; `pending` lists the events that matter.
  */
 export function fingerprint(s: KernelState): string {
-  const text = JSON.stringify(s, (key, v: unknown) => (key === 'heap' ? undefined : v instanceof Map ? [...v.entries()] : v));
+  const text = JSON.stringify(s, (key, v: unknown) =>
+    key === 'heap' ? undefined : v instanceof Map ? [...v.entries()] : v,
+  );
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
   return (h >>> 0).toString(16).padStart(8, '0');

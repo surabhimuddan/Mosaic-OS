@@ -1,3 +1,4 @@
+import { plural } from '../core/text';
 import type { Kernel } from '../core/Kernel';
 import type { Cpu, Thread, Tid } from '../core/types';
 import { POLICIES } from './index';
@@ -89,7 +90,10 @@ export class CpuManager {
     this.armHousekeeping();
     for (const cpu of s.cpus)
       if (cpu.phase === 'idle' && cpu.since === s.now && cpu.segmentStart === s.now)
-        this.k.emit('CPU_IDLE', `CPU ${cpu.id} is idle: ${this.idleReason()}`, { resource: cpu.id, data: { reason: this.idleReason() } });
+        this.k.emit('CPU_IDLE', `CPU ${cpu.id} is idle: ${this.idleReason()}`, {
+          resource: cpu.id,
+          data: { reason: this.idleReason() },
+        });
   }
 
   idleReason(): string {
@@ -132,7 +136,10 @@ export class CpuManager {
       if (cpu?.phase === 'run') this.armQuantum(cpu, t);
       moved++;
     }
-    if (moved) this.k.emit('QUEUE_LEVEL_CHANGED', `Priority boost: ${moved} thread(s) returned to level 0`, { data: { moved, boost: true } });
+    if (moved)
+      this.k.emit('QUEUE_LEVEL_CHANGED', `Priority boost: ${plural(moved, 'thread')} returned to level 0`, {
+        data: { moved, boost: true },
+      });
     this.requestSchedule();
   }
 
@@ -166,21 +173,25 @@ export class CpuManager {
     this.settle(cpu);
     this.closeSegment(cpu, 'a process became ready');
     const switching = cpu.lastTid !== null && cpu.lastTid !== chosen.tid;
-    cpu.decision = this.k.emit('PROCESS_DISPATCHED', `${policy.short} selected ${chosen.name} on CPU ${cpu.id}`, {
-      pid: t.pid,
-      tid: t.tid,
-      resource: cpu.id,
-      data: {
-        policy: policy.name,
-        policyId: policy.id,
-        criterion: policy.criterion,
-        chosen: { ...chosen, detail: policy.describe(chosen, ctx) },
-        eligible: eligible.map((c) => ({ ...c, detail: policy.describe(c, ctx) })),
-        displaced: displaced ? { ...displaced, detail: policy.describe(displaced, ctx) } : null,
-        contextSwitch: switching,
-        quantum: policy.quantum?.(t.level, ctx) ?? null,
+    cpu.decision = this.k.emit(
+      'PROCESS_DISPATCHED',
+      `${policy.short} selected ${chosen.name} on CPU ${cpu.id}`,
+      {
+        pid: t.pid,
+        tid: t.tid,
+        resource: cpu.id,
+        data: {
+          policy: policy.name,
+          policyId: policy.id,
+          criterion: policy.criterion,
+          chosen: { ...chosen, detail: policy.describe(chosen, ctx) },
+          eligible: eligible.map((c) => ({ ...c, detail: policy.describe(c, ctx) })),
+          displaced: displaced ? { ...displaced, detail: policy.describe(displaced, ctx) } : null,
+          contextSwitch: switching,
+          quantum: policy.quantum?.(t.level, ctx) ?? null,
+        },
       },
-    });
+    );
     cpu.tid = chosen.tid;
     if (switching) {
       s.counters.contextSwitches++;
@@ -191,13 +202,20 @@ export class CpuManager {
       const from = s.threads.get(cpu.lastTid!);
       cpu.phase = 'switch';
       cpu.mode = 'kernel';
-      this.k.emit('CONTEXT_SWITCH_STARTED', `Saving ${from ? this.k.procs.tlabel(from) : 'previous context'}, loading ${chosen.name}`, {
-        pid: t.pid,
+      this.k.emit(
+        'CONTEXT_SWITCH_STARTED',
+        `Saving ${from ? this.k.procs.tlabel(from) : 'previous context'}, loading ${chosen.name}`,
+        {
+          pid: t.pid,
+          tid: t.tid,
+          resource: cpu.id,
+          data: { cost: s.config.contextSwitchCost, from: from?.pid ?? null, to: t.pid },
+        },
+      );
+      cpu.switchEvent = this.k.queue.push('CONTEXT_SWITCH_COMPLETED', s.now + s.config.contextSwitchCost, {
         tid: t.tid,
         resource: cpu.id,
-        data: { cost: s.config.contextSwitchCost, from: from?.pid ?? null, to: t.pid },
       });
-      cpu.switchEvent = this.k.queue.push('CONTEXT_SWITCH_COMPLETED', s.now + s.config.contextSwitchCost, { tid: t.tid, resource: cpu.id });
     } else this.begin(cpu, t);
   }
 
@@ -207,7 +225,11 @@ export class CpuManager {
     this.settle(cpu);
     const t = this.k.thread(cpu.tid!);
     this.closeSegment(cpu, 'context switch finished');
-    this.k.emit('CONTEXT_SWITCH_COMPLETED', `${this.k.procs.tlabel(t)} restored on CPU ${cpu.id}`, { pid: t.pid, tid: t.tid, resource: cpu.id });
+    this.k.emit('CONTEXT_SWITCH_COMPLETED', `${this.k.procs.tlabel(t)} restored on CPU ${cpu.id}`, {
+      pid: t.pid,
+      tid: t.tid,
+      resource: cpu.id,
+    });
     this.begin(cpu, t);
     // Something better may have become ready during the switch.
     if (this.policy.preemptive && this.k.s.ready.length) this.requestSchedule();
@@ -233,7 +255,11 @@ export class CpuManager {
     if (q === null) return;
     // Only MLFQ remembers a partly used slice; elsewhere every dispatch gets a fresh one.
     if (this.policy.id !== 'mlfq') t.sliceUsed = 0;
-    cpu.quantumEvent = this.k.queue.push('TIME_QUANTUM_EXPIRED', this.k.s.now + Math.max(1, q - t.sliceUsed), { tid: t.tid, resource: cpu.id });
+    cpu.quantumEvent = this.k.queue.push(
+      'TIME_QUANTUM_EXPIRED',
+      this.k.s.now + Math.max(1, q - t.sliceUsed),
+      { tid: t.tid, resource: cpu.id },
+    );
   }
 
   onQuantum(cpuId: number): void {
@@ -256,15 +282,24 @@ export class CpuManager {
       });
     }
     const me = this.candidate(t);
-    const rival = s.ready.map((x) => this.candidate(this.k.thread(x))).find((c) => {
-      if (policy.id === 'mlfq') return c.level <= me.level;
-      if (policy.id === 'mlq') return c.queueClass <= me.queueClass;
-      return true;
-    });
+    const rival = s.ready
+      .map((x) => this.candidate(this.k.thread(x)))
+      .find((c) => {
+        if (policy.id === 'mlfq') return c.level <= me.level;
+        if (policy.id === 'mlq') return c.queueClass <= me.queueClass;
+        return true;
+      });
     this.k.emit(
       'TIME_QUANTUM_EXPIRED',
-      rival ? `Quantum of ${q} ms expired for ${name}` : `Quantum expired for ${name}, but nobody else is eligible, so it continues`,
-      { pid: t.pid, tid: t.tid, resource: cpu.id, data: { quantum: q, remaining: me.remaining, preempted: Boolean(rival), queueLength: s.ready.length } },
+      rival
+        ? `Quantum of ${q} ms expired for ${name}`
+        : `Quantum expired for ${name}, but nobody else is eligible, so it continues`,
+      {
+        pid: t.pid,
+        tid: t.tid,
+        resource: cpu.id,
+        data: { quantum: q, remaining: me.remaining, preempted: Boolean(rival), queueLength: s.ready.length },
+      },
     );
     if (!rival) {
       this.armQuantum(cpu, t);
@@ -276,7 +311,13 @@ export class CpuManager {
       pid: t.pid,
       tid: t.tid,
       resource: cpu.id,
-      data: { cause: 'quantum', quantum: q, policy: policy.name, remaining: me.remaining, queueLength: s.ready.length },
+      data: {
+        cause: 'quantum',
+        quantum: q,
+        policy: policy.name,
+        remaining: me.remaining,
+        queueLength: s.ready.length,
+      },
     });
     this.leaveCpu(cpu, `quantum of ${q} ms expired`);
     this.makeReady(t, 'quantum expired');

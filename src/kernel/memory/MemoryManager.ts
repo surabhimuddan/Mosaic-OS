@@ -1,3 +1,4 @@
+import { plural } from '../core/text';
 import type { Kernel } from '../core/Kernel';
 import type { Frame, PageLoad, PageTableEntry, Pid, Thread, Tid } from '../core/types';
 import { chooseVictim } from './ReplacementPolicy';
@@ -43,7 +44,10 @@ export class MemoryManager {
   /** Throws unless the backing store can hold `pages` more pages. */
   reserve(pages: number): void {
     if (!Number.isInteger(pages) || pages < 0) throw new Error('page count must be a non-negative integer');
-    if (pages > this.slotsLeft()) throw new Error(`not enough virtual memory: ${pages} pages requested, ${this.slotsLeft()} left in the backing store`);
+    if (pages > this.slotsLeft())
+      throw new Error(
+        `not enough virtual memory: ${pages} pages requested, ${this.slotsLeft()} left in the backing store`,
+      );
   }
 
   createSpace(pid: Pid, pages: number): void {
@@ -65,7 +69,11 @@ export class MemoryManager {
     const p = this.k.proc(pid);
     p.pages = table.length;
     p.peakPages = Math.max(p.peakPages, p.pages);
-    this.k.emit('MEMORY_ALLOCATED', `${this.k.procs.label(pid)} gained ${pages} virtual page(s); frames are assigned on first use`, { pid, data: { pages, total: table.length } });
+    this.k.emit(
+      'MEMORY_ALLOCATED',
+      `${this.k.procs.label(pid)} gained ${plural(pages, 'virtual page')}; frames are assigned on first use`,
+      { pid, data: { pages, total: table.length } },
+    );
     return first * this.k.s.config.pageSize;
   }
 
@@ -83,7 +91,10 @@ export class MemoryManager {
       n++;
     }
     this.k.proc(pid).pages = table.length;
-    this.k.emit('MEMORY_RELEASED', `${this.k.procs.label(pid)} released ${n} page(s)`, { pid, data: { pages: n } });
+    this.k.emit('MEMORY_RELEASED', `${this.k.procs.label(pid)} released ${plural(n, 'page')}`, {
+      pid,
+      data: { pages: n },
+    });
     this.serveFrameWaiters();
     return n;
   }
@@ -103,7 +114,12 @@ export class MemoryManager {
     this.m.tables.delete(pid);
     this.m.tlb = this.m.tlb.filter((x) => x.pid !== pid);
     for (const l of [...this.m.loads]) if (l.pid === pid) this.abandon(l);
-    if (table.length) this.k.emit('MEMORY_RELEASED', `${this.k.procs.label(pid)} returned ${frames} frame(s) and ${table.length} page(s)`, { pid, data: { frames, pages: table.length } });
+    if (table.length)
+      this.k.emit(
+        'MEMORY_RELEASED',
+        `${this.k.procs.label(pid)} returned ${plural(frames, 'frame')} and ${plural(table.length, 'page')}`,
+        { pid, data: { frames, pages: table.length } },
+      );
     this.serveFrameWaiters();
     return frames;
   }
@@ -147,11 +163,24 @@ export class MemoryManager {
     const who = this.k.procs.tlabel(t);
     const base = { pid: t.pid, tid: t.tid, resource: page };
     if (addr < 0 || page >= table.length) {
-      this.k.emit('SEGMENTATION_FAULT', `${who} referenced address ${addr}, outside its ${table.length} page(s)`, { ...base, data: { addr, page, pages: table.length } });
+      this.k.emit(
+        'SEGMENTATION_FAULT',
+        `${who} referenced address ${addr}, outside its ${plural(table.length, 'page')}`,
+        { ...base, data: { addr, page, pages: table.length } },
+      );
       this.k.procs.terminate(t.pid, `segmentation fault at address ${addr}`, 139);
       return 'killed';
     }
-    if (!t.faulting) this.k.emit('PAGE_REQUESTED', `${who} ${write ? 'writes' : 'reads'} address ${addr}: page ${page}, offset ${offset}`, { ...base, data: { addr, page, offset, write } });
+    // Counted on the first attempt only: the retry after a fault is the same reference.
+    if (!t.faulting) {
+      s.counters.memoryRefs++;
+      this.k.proc(t.pid).memoryRefs++;
+      this.k.emit(
+        'PAGE_REQUESTED',
+        `${who} ${write ? 'writes' : 'reads'} address ${addr}: page ${page}, offset ${offset}`,
+        { ...base, data: { addr, page, offset, write } },
+      );
+    }
 
     const entry = table[page];
     let frameId: number;
@@ -161,7 +190,10 @@ export class MemoryManager {
       s.counters.accessNs += tlbNs + memoryNs;
       cached.lastUsed = this.tick();
       frameId = cached.frame;
-      this.k.emit('TLB_HIT', `TLB hit: page ${page} → frame ${frameId}`, { ...base, data: { frame: frameId } });
+      this.k.emit('TLB_HIT', `TLB hit: page ${page} → frame ${frameId}`, {
+        ...base,
+        data: { frame: frameId },
+      });
     } else {
       if (tlbEntries > 0) {
         s.counters.tlbMisses++;
@@ -192,8 +224,6 @@ export class MemoryManager {
     f.frequency++;
     entry.referenced = true;
     if (write) f.dirty = entry.dirty = true;
-    s.counters.memoryRefs++;
-    this.k.proc(t.pid).memoryRefs++;
     t.faulting = false;
     if (f.pinnedBy === t.tid) {
       f.pinnedBy = null;
@@ -209,12 +239,16 @@ export class MemoryManager {
       this.k.proc(t.pid).pageFaults++;
       t.faulting = true;
     }
-    this.k.emit('PAGE_FAULT', `Page fault: ${this.k.procs.tlabel(t)} needs page ${page}, which is not in memory`, {
-      pid: t.pid,
-      tid: t.tid,
-      resource: page,
-      data: { page, slot: this.m.tables.get(t.pid)![page].slot, freeFrames: this.freeFrames().length },
-    });
+    this.k.emit(
+      'PAGE_FAULT',
+      `Page fault: ${this.k.procs.tlabel(t)} needs page ${page}, which is not in memory`,
+      {
+        pid: t.pid,
+        tid: t.tid,
+        resource: page,
+        data: { page, slot: this.m.tables.get(t.pid)![page].slot, freeFrames: this.freeFrames().length },
+      },
+    );
     this.resolve(t, page);
   }
 
@@ -237,23 +271,50 @@ export class MemoryManager {
     let f = this.freeFrames()[0];
     let writeBack: { pid: Pid; page: number; slot: number } | null = null;
     if (!f) {
-      const candidates = this.m.frames.filter((x) => !x.kernel && !x.busy && x.pinnedBy === null && x.pid !== null);
+      const candidates = this.m.frames.filter(
+        (x) => !x.kernel && !x.busy && x.pinnedBy === null && x.pid !== null,
+      );
       if (!candidates.length) {
         this.m.frameWaiters.push({ tid: t.tid, page });
         park('free-frame', 'every frame is pinned or has I/O in flight');
         return;
       }
-      const before = candidates.map((x) => ({ frame: x.id, pid: x.pid, page: x.page, loadedAt: x.loadedAt, lastUsed: x.lastUsed, frequency: x.frequency, referenced: x.referenced }));
+      const before = candidates.map((x) => ({
+        frame: x.id,
+        pid: x.pid,
+        page: x.page,
+        loadedAt: x.loadedAt,
+        lastUsed: x.lastUsed,
+        frequency: x.frequency,
+        referenced: x.referenced,
+      }));
       const { replacement } = this.k.s.config;
-      const choice = chooseVictim(replacement, candidates, { hand: this.m.clockHand, frameCount: this.m.frames.length, rng: this.k.s.rng, tick: () => this.tick() });
+      const choice = chooseVictim(replacement, candidates, {
+        hand: this.m.clockHand,
+        frameCount: this.m.frames.length,
+        rng: this.k.s.rng,
+        tick: () => this.tick(),
+      });
       this.m.clockHand = choice.hand;
       f = this.m.frames[choice.frame];
-      writeBack = this.evict(f, { policy: replacement, reason: choice.reason, candidates: before, wantedBy: this.k.procs.tlabel(t), wantedPage: page });
+      writeBack = this.evict(f, {
+        policy: replacement,
+        reason: choice.reason,
+        candidates: before,
+        wantedBy: this.k.procs.tlabel(t),
+        wantedPage: page,
+      });
     }
     f.pid = t.pid;
     f.page = page;
     f.busy = true;
-    const load: PageLoad = { frame: f.id, pid: t.pid, page, waiters: [t.tid], stage: writeBack ? 'write-back' : 'page-in' };
+    const load: PageLoad = {
+      frame: f.id,
+      pid: t.pid,
+      page,
+      waiters: [t.tid],
+      stage: writeBack ? 'write-back' : 'page-in',
+    };
     this.m.loads.push(load);
     park('page-fault', `waiting for page ${page} to be read into frame ${f.id}`);
     if (writeBack) this.k.io.pageOut(writeBack.pid, writeBack.page, writeBack.slot, f.id);
@@ -261,7 +322,10 @@ export class MemoryManager {
   }
 
   /** Unmap a resident page. Returns its identity when it must be written back. */
-  private evict(f: Frame, why: Record<string, unknown> & { reason: string }): { pid: Pid; page: number; slot: number } | null {
+  private evict(
+    f: Frame,
+    why: Record<string, unknown> & { reason: string },
+  ): { pid: Pid; page: number; slot: number } | null {
     const pid = f.pid!;
     const page = f.page!;
     const e = this.m.tables.get(pid)![page];
@@ -274,10 +338,18 @@ export class MemoryManager {
     this.k.s.counters.evictions++;
     if (dirty) this.k.s.counters.dirtyEvictions++;
     this.m.lastEviction = { page, pid, frame: f.id, time: this.k.s.now };
-    this.k.emit('PAGE_EVICTED', `Page ${page} of ${this.k.procs.label(pid)} evicted from frame ${f.id}: ${why.reason}`, { pid, resource: page, data: { ...why, page, frame: f.id, dirty } });
+    this.k.emit(
+      'PAGE_EVICTED',
+      `Page ${page} of ${this.k.procs.label(pid)} evicted from frame ${f.id}: ${why.reason}`,
+      { pid, resource: page, data: { ...why, page, frame: f.id, dirty } },
+    );
     this.releaseFrame(f);
     if (!dirty) return null;
-    this.k.emit('PAGE_WRITEBACK', `Page ${page} of ${this.k.procs.label(pid)} is dirty and must be written to slot ${e.slot}`, { pid, resource: page, data: { slot: e.slot } });
+    this.k.emit(
+      'PAGE_WRITEBACK',
+      `Page ${page} of ${this.k.procs.label(pid)} is dirty and must be written to slot ${e.slot}`,
+      { pid, resource: page, data: { slot: e.slot } },
+    );
     return { pid, page, slot: e.slot };
   }
 
@@ -317,7 +389,11 @@ export class MemoryManager {
     e.frame = frame;
     // Pin for the first live waiter so its retry is guaranteed to find the page.
     f.pinnedBy = load.waiters.find((w) => this.k.s.threads.get(w)?.state === 'WAITING') ?? null;
-    this.k.emit('PAGE_LOADED', `Page ${load.page} of ${this.k.procs.label(load.pid)} loaded into frame ${frame}`, { pid: load.pid, resource: load.page, data: { frame, page: load.page } });
+    this.k.emit(
+      'PAGE_LOADED',
+      `Page ${load.page} of ${this.k.procs.label(load.pid)} loaded into frame ${frame}`,
+      { pid: load.pid, resource: load.page, data: { frame, page: load.page } },
+    );
     for (const w of load.waiters) this.k.procs.wake(w, `page ${load.page} is now resident`);
     if (f.pinnedBy === null) this.serveFrameWaiters();
   }
@@ -360,16 +436,19 @@ export class MemoryManager {
   /** Grow or shrink physical memory while running. */
   resize(frames: number): void {
     const { s } = this.k;
-    if (!Number.isInteger(frames) || frames <= s.config.kernelFrames || frames > 256) throw new Error(`frames must be between ${s.config.kernelFrames + 1} and 256`);
+    if (!Number.isInteger(frames) || frames <= s.config.kernelFrames || frames > 256)
+      throw new Error(`frames must be between ${s.config.kernelFrames + 1} and 256`);
     const doomed = this.m.frames.slice(frames);
-    if (doomed.some((f) => f.busy || f.pinnedBy !== null)) throw new Error('a frame that would be removed has I/O in flight; try again in a moment');
+    if (doomed.some((f) => f.busy || f.pinnedBy !== null))
+      throw new Error('a frame that would be removed has I/O in flight; try again in a moment');
     for (const f of doomed) {
       if (f.pid === null) continue;
       const wb = this.evict(f, { reason: 'physical memory was reduced', policy: 'resize' });
       if (wb) this.k.io.flushPage(wb.pid, wb.slot);
     }
     this.m.frames.length = Math.min(this.m.frames.length, frames);
-    while (this.m.frames.length < frames) this.m.frames.push(MemoryManager.frame(this.m.frames.length, false));
+    while (this.m.frames.length < frames)
+      this.m.frames.push(MemoryManager.frame(this.m.frames.length, false));
     this.m.clockHand %= frames;
     s.config.frames = frames;
     this.serveFrameWaiters();

@@ -72,7 +72,10 @@ export class Interpreter {
       t.remaining ??= this.cost(ins);
       cpu.mode = isSyscall(ins) ? 'kernel' : 'user';
       if (t.remaining > 0) {
-        cpu.burstEvent = this.k.queue.push('CPU_BURST_COMPLETE', s.now + t.remaining, { tid: t.tid, resource: cpu.id });
+        cpu.burstEvent = this.k.queue.push('CPU_BURST_COMPLETE', s.now + t.remaining, {
+          tid: t.tid,
+          resource: cpu.id,
+        });
         return;
       }
       if (this.apply(t, ins) === 'off-cpu') return;
@@ -86,7 +89,11 @@ export class Interpreter {
     const t = this.k.thread(cpu.tid!);
     const ins = t.program[t.pc];
     if (ins.op === 'COMPUTE')
-      this.k.emit('CPU_BURST_COMPLETE', `${this.k.procs.tlabel(t)} finished ${ins.ms} ms of computation`, { pid: t.pid, tid: t.tid, resource: cpu.id });
+      this.k.emit('CPU_BURST_COMPLETE', `${this.k.procs.tlabel(t)} finished ${ins.ms} ms of computation`, {
+        pid: t.pid,
+        tid: t.tid,
+        resource: cpu.id,
+      });
     this.execute(cpu);
   }
 
@@ -119,16 +126,32 @@ export class Interpreter {
 
       case 'IO': {
         const device = ins.device ?? 'io';
-        this.syscall(t, ins, `${device}, ${ins.ms} ms`, `queue a ${device} request and block the caller`, 'pending');
+        this.syscall(
+          t,
+          ins,
+          `${device}, ${ins.ms} ms`,
+          `queue a ${device} request and block the caller`,
+          'pending',
+        );
         k.procs.advance(t);
         k.io.request(t, device, ins.ms);
         return 'off-cpu';
       }
 
       case 'DISK':
-        this.syscall(t, ins, `disk, cylinder ${ins.cylinder}`, 'queue a disk request and block the caller', 'pending');
+        this.syscall(
+          t,
+          ins,
+          `disk, cylinder ${ins.cylinder}`,
+          'queue a disk request and block the caller',
+          'pending',
+        );
         k.procs.advance(t);
-        k.io.diskRequest(t, [{ cylinder: ins.cylinder, write: ins.write ?? false }], `cylinder ${ins.cylinder}`);
+        k.io.diskRequest(
+          t,
+          [{ cylinder: ins.cylinder, write: ins.write ?? false }],
+          `cylinder ${ins.cylinder}`,
+        );
         return 'off-cpu';
 
       case 'SLEEP':
@@ -140,14 +163,24 @@ export class Interpreter {
       case 'READ_SHARED': {
         const v = s.shared.get(ins.name) ?? 0;
         t.regs[ins.reg] = v;
-        k.emit('SHARED_READ', `${k.procs.tlabel(t)} read ${ins.name} = ${v} into ${ins.reg}`, { pid: t.pid, tid: t.tid, resource: ins.name, data: { value: v } });
+        k.emit('SHARED_READ', `${k.procs.tlabel(t)} read ${ins.name} = ${v} into ${ins.reg}`, {
+          pid: t.pid,
+          tid: t.tid,
+          resource: ins.name,
+          data: { value: v },
+        });
         return next();
       }
       case 'WRITE_SHARED': {
         const v = Number(t.regs[ins.reg] ?? 0);
         const old = s.shared.get(ins.name) ?? 0;
         s.shared.set(ins.name, v);
-        k.emit('SHARED_WRITE', `${k.procs.tlabel(t)} wrote ${ins.name} = ${v} (was ${old})`, { pid: t.pid, tid: t.tid, resource: ins.name, data: { value: v, old } });
+        k.emit('SHARED_WRITE', `${k.procs.tlabel(t)} wrote ${ins.name} = ${v} (was ${old})`, {
+          pid: t.pid,
+          tid: t.tid,
+          resource: ins.name,
+          data: { value: v, old },
+        });
         return next();
       }
       case 'ADD':
@@ -176,7 +209,13 @@ export class Interpreter {
       case 'ALLOCATE': {
         const base = k.mem.grow(t.pid, ins.pages);
         t.regs.alloc = base;
-        this.syscall(t, ins, `${ins.pages} pages`, base < 0 ? 'refused: backing store full' : 'extend the address space', String(base));
+        this.syscall(
+          t,
+          ins,
+          `${ins.pages} pages`,
+          base < 0 ? 'refused: backing store full' : 'extend the address space',
+          String(base),
+        );
         return next();
       }
       case 'FREE': {
@@ -241,11 +280,23 @@ export class Interpreter {
       }
 
       case 'SEND':
-        this.syscall(t, ins, `${ins.channel}, "${ins.data}"`, 'copy the message into the channel', ins.nonblocking ? 'non-blocking' : '0');
+        this.syscall(
+          t,
+          ins,
+          `${ins.channel}, "${ins.data}"`,
+          'copy the message into the channel',
+          ins.nonblocking ? 'non-blocking' : '0',
+        );
         k.procs.advance(t);
         return k.ipc.send(t, ins.channel, ins.data, ins.nonblocking ?? false) ? 'next' : 'off-cpu';
       case 'RECV':
-        this.syscall(t, ins, ins.channel, 'copy the oldest message to the caller', ins.nonblocking ? 'non-blocking' : '0');
+        this.syscall(
+          t,
+          ins,
+          ins.channel,
+          'copy the oldest message to the caller',
+          ins.nonblocking ? 'non-blocking' : '0',
+        );
         k.procs.advance(t);
         return k.ipc.receive(t, ins.channel, ins.nonblocking ?? false) ? 'next' : 'off-cpu';
 
@@ -260,11 +311,22 @@ export class Interpreter {
         this.syscall(t, ins, `fd ${t.regs.fd ?? '?'}`, r.action, r.message);
         k.procs.advance(t);
         if (!r.blocks.length) return 'next';
-        k.io.diskRequest(t, r.blocks.map((b) => ({ cylinder: k.files.cylinderOf(b), write: ins.op === 'WRITE' })), r.action, 'file');
+        k.io.diskRequest(
+          t,
+          r.blocks.map((b) => ({ cylinder: k.files.cylinderOf(b), write: ins.op === 'WRITE' })),
+          r.action,
+          'file',
+        );
         return 'off-cpu';
       }
       case 'CLOSE':
-        this.syscall(t, ins, `fd ${t.regs.fd ?? '?'}`, 'drop the open-file entry', k.files.close(t) ? '0' : '-1');
+        this.syscall(
+          t,
+          ins,
+          `fd ${t.regs.fd ?? '?'}`,
+          'drop the open-file entry',
+          k.files.close(t) ? '0' : '-1',
+        );
         return next();
 
       case 'YIELD': {

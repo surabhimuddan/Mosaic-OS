@@ -1,3 +1,4 @@
+import { plural } from '../core/text';
 import type { Kernel } from '../core/Kernel';
 import type { SpawnSpec } from '../core/Commands';
 import type { Instr, Pid, Process, ProcessState, Thread, Tid, WaitInfo } from '../core/types';
@@ -38,13 +39,15 @@ export class ProcessManager {
   spawn(spec: SpawnSpec): Process {
     const { s } = this.k;
     const live = [...s.processes.values()].filter((p) => p.completedAt === null).length;
-    if (live >= MAX_LIVE_PROCESSES) throw new Error(`process table full (${MAX_LIVE_PROCESSES} live processes)`);
+    if (live >= MAX_LIVE_PROCESSES)
+      throw new Error(`process table full (${MAX_LIVE_PROCESSES} live processes)`);
     const pages = spec.pages ?? 0;
     const programs = [spec.program, ...(spec.threads ?? [])];
     if (programs.some((p) => p.length > MAX_PROGRAM_LENGTH)) throw new Error('program too long');
     const arrival = Math.max(s.now, spec.arrival ?? s.now);
     const parent = spec.parent !== undefined ? s.processes.get(spec.parent) : undefined;
-    if (spec.parent && (!parent || parent.completedAt !== null)) throw new Error(`no live parent process ${spec.parent}`);
+    if (spec.parent && (!parent || parent.completedAt !== null))
+      throw new Error(`no live parent process ${spec.parent}`);
     this.k.mem.reserve(pages); // throws when the backing store cannot hold it
 
     const pid = s.nextPid++;
@@ -77,10 +80,21 @@ export class ProcessManager {
     s.processes.get(proc.ppid)?.children.push(pid);
     programs.forEach((program, i) => this.addThread(proc, program, i === 0 ? 'main' : `thread ${i + 1}`));
     proc.burstTotal = programs.reduce((a, p) => a + p.reduce((x, ins) => x + this.k.interp.cost(ins), 0), 0);
-    this.k.emit('PROCESS_CREATED', `${this.label(pid)} created by ${proc.ppid ? this.label(proc.ppid) : 'the boot loader'}`, {
-      pid,
-      data: { ppid: proc.ppid, priority: proc.priority, pages, threads: proc.threads.length, arrival, burst: proc.burstTotal },
-    });
+    this.k.emit(
+      'PROCESS_CREATED',
+      `${this.label(pid)} created by ${proc.ppid ? this.label(proc.ppid) : 'the boot loader'}`,
+      {
+        pid,
+        data: {
+          ppid: proc.ppid,
+          priority: proc.priority,
+          pages,
+          threads: proc.threads.length,
+          arrival,
+          burst: proc.burstTotal,
+        },
+      },
+    );
     this.k.mem.createSpace(pid, pages);
     this.k.queue.push('PROCESS_ARRIVAL', arrival, { pid });
     return proc;
@@ -187,7 +201,8 @@ export class ProcessManager {
 
   suspend(pid: Pid): void {
     const p = this.live(pid);
-    if (p.kind === 'system') throw new Error(`${this.label(pid)} is a system process and cannot be suspended`);
+    if (p.kind === 'system')
+      throw new Error(`${this.label(pid)} is a system process and cannot be suspended`);
     let changed = false;
     for (const tid of p.threads) {
       const t = this.k.thread(tid);
@@ -209,7 +224,11 @@ export class ProcessManager {
     }
     if (!changed) throw new Error(`${this.label(pid)} has no thread that can be suspended`);
     const frames = this.k.mem.swapOut(pid);
-    this.k.emit('PROCESS_SUSPENDED', `${this.label(pid)} suspended; ${frames} resident page(s) swapped out`, { pid, data: { frames } });
+    this.k.emit(
+      'PROCESS_SUSPENDED',
+      `${this.label(pid)} suspended; ${plural(frames, 'resident page')} swapped out`,
+      { pid, data: { frames } },
+    );
   }
 
   resume(pid: Pid): void {
@@ -242,8 +261,10 @@ export class ProcessManager {
     this.k.io.forget(t.tid);
     this.k.mem.unpin(t.tid);
     const p = this.k.proc(t.pid);
-    if (p.threads.length > 1) this.k.emit('THREAD_EXITED', `${this.tlabel(t)} exited`, { pid: t.pid, tid: t.tid });
-    if (p.completedAt === null && p.threads.every((x) => this.k.thread(x).state === 'TERMINATED')) this.finish(p, 0, reason);
+    if (p.threads.length > 1)
+      this.k.emit('THREAD_EXITED', `${this.tlabel(t)} exited`, { pid: t.pid, tid: t.tid });
+    if (p.completedAt === null && p.threads.every((x) => this.k.thread(x).state === 'TERMINATED'))
+      this.finish(p, 0, reason);
   }
 
   /** Terminate a process and everything it owns. */
@@ -265,7 +286,8 @@ export class ProcessManager {
     p.exitCode ??= code;
     p.terminationReason ??= reason;
     s.counters.completed++;
-    for (const f of p.openFiles) this.k.emit('FILE_CLOSED', `${this.label(p.pid)} closed ${f.path} (process exit)`, { pid: p.pid });
+    for (const f of p.openFiles)
+      this.k.emit('FILE_CLOSED', `${this.label(p.pid)} closed ${f.path} (process exit)`, { pid: p.pid });
     p.openFiles = [];
     const released = this.k.mem.destroySpace(p.pid);
     // Orphans are adopted by init when it exists.

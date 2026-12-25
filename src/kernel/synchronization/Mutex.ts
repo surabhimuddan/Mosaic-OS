@@ -37,7 +37,8 @@ export function mutexAcquire(m: MutexState, id: number): AcquireResult {
 
 /** Returns the new owner that must be woken, or null. Releasing a mutex you do not own is an error. */
 export function mutexRelease(m: MutexState, id: number): number | null {
-  if (m.owner !== id) throw new Error(`thread ${id} released mutex "${m.name}" owned by ${m.owner ?? 'nobody'}`);
+  if (m.owner !== id)
+    throw new Error(`thread ${id} released mutex "${m.name}" owned by ${m.owner ?? 'nobody'}`);
   const next = m.waiters.shift() ?? null;
   m.owner = next;
   if (next !== null) m.acquisitions++;

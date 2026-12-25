@@ -60,15 +60,18 @@ export function simulateReplacement(
   if (!Number.isInteger(frameCount) || frameCount < 1) throw new Error('At least one frame is required');
   const costs = opts.costs ?? DEFAULT_COSTS;
   const rng = createRng(opts.seed ?? 1);
-  const meta: (FrameMeta & { page: number | null; dirty: boolean })[] = Array.from({ length: frameCount }, (_, id) => ({
-    id,
-    loadedAt: 0,
-    lastUsed: 0,
-    referenced: false,
-    frequency: 0,
-    page: null,
-    dirty: false,
-  }));
+  const meta: (FrameMeta & { page: number | null; dirty: boolean })[] = Array.from(
+    { length: frameCount },
+    (_, id) => ({
+      id,
+      loadedAt: 0,
+      lastUsed: 0,
+      referenced: false,
+      frequency: 0,
+      page: null,
+      dirty: false,
+    }),
+  );
   let clock = 0;
   const tick = () => ++clock;
   let hand = 0;

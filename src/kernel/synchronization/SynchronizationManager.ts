@@ -35,7 +35,11 @@ export class SynchronizationManager {
     }
     this.k.s.counters.lockContentions++;
     const ownerThread = this.k.s.threads.get(owner!);
-    this.k.procs.block(t, { reason: 'mutex', target: name }, `${name} is held by ${ownerThread ? this.k.procs.tlabel(ownerThread) : owner}`);
+    this.k.procs.block(
+      t,
+      { reason: 'mutex', target: name },
+      `${name} is held by ${ownerThread ? this.k.procs.tlabel(ownerThread) : owner}`,
+    );
     if (this.k.s.config.detectDeadlock) {
       const cycle = this.findDeadlock(t.tid);
       if (cycle) this.reportDeadlock(cycle);
@@ -47,7 +51,11 @@ export class SynchronizationManager {
   release(t: Thread, name: string): boolean {
     const m = this.mutex(name);
     if (m.owner !== t.tid) {
-      this.k.emit('SYSTEM_ERROR', `${this.k.procs.tlabel(t)} tried to release ${name}, which it does not own`, { pid: t.pid, tid: t.tid });
+      this.k.emit(
+        'SYSTEM_ERROR',
+        `${this.k.procs.tlabel(t)} tried to release ${name}, which it does not own`,
+        { pid: t.pid, tid: t.tid },
+      );
       this.k.procs.terminate(t.pid, `released mutex ${name} without owning it`);
       return false;
     }
@@ -57,10 +65,18 @@ export class SynchronizationManager {
 
   private handOff(m: MutexState, t: Thread): void {
     const next = mutexRelease(m, t.tid);
-    this.k.emit('LOCK_RELEASED', `${this.k.procs.tlabel(t)} released ${m.name}`, { pid: t.pid, tid: t.tid, resource: m.name });
+    this.k.emit('LOCK_RELEASED', `${this.k.procs.tlabel(t)} released ${m.name}`, {
+      pid: t.pid,
+      tid: t.tid,
+      resource: m.name,
+    });
     if (next !== null) {
       const n = this.k.thread(next);
-      this.k.emit('LOCK_ACQUIRED', `${this.k.procs.tlabel(n)} acquired ${m.name} (handed over)`, { pid: n.pid, tid: next, resource: m.name });
+      this.k.emit('LOCK_ACQUIRED', `${this.k.procs.tlabel(n)} acquired ${m.name} (handed over)`, {
+        pid: n.pid,
+        tid: next,
+        resource: m.name,
+      });
       this.k.procs.wake(next, `acquired ${m.name}`);
     }
   }
@@ -69,12 +85,16 @@ export class SynchronizationManager {
     const x = this.semaphore(name);
     const before = x.value;
     const ok = semWait(x, t.tid) === 'acquired';
-    this.k.emit('SEMAPHORE_WAIT', `${this.k.procs.tlabel(t)} wait(${name}): ${ok ? `${before} → ${x.value}` : 'value is 0, blocks'}`, {
-      pid: t.pid,
-      tid: t.tid,
-      resource: name,
-      data: { before, after: x.value },
-    });
+    this.k.emit(
+      'SEMAPHORE_WAIT',
+      `${this.k.procs.tlabel(t)} wait(${name}): ${ok ? `${before} → ${x.value}` : 'value is 0, blocks'}`,
+      {
+        pid: t.pid,
+        tid: t.tid,
+        resource: name,
+        data: { before, after: x.value },
+      },
+    );
     if (!ok) this.k.procs.block(t, { reason: 'semaphore', target: name }, `semaphore ${name} is 0`);
     return ok;
   }
@@ -83,12 +103,16 @@ export class SynchronizationManager {
     const x = this.semaphore(name);
     const before = x.value;
     const woken = semSignal(x);
-    this.k.emit('SEMAPHORE_SIGNAL', `${this.k.procs.tlabel(t)} signal(${name}): ${woken === null ? `${before} → ${x.value}` : 'permit handed to a waiter'}`, {
-      pid: t.pid,
-      tid: t.tid,
-      resource: name,
-      data: { before, after: x.value, woken },
-    });
+    this.k.emit(
+      'SEMAPHORE_SIGNAL',
+      `${this.k.procs.tlabel(t)} signal(${name}): ${woken === null ? `${before} → ${x.value}` : 'permit handed to a waiter'}`,
+      {
+        pid: t.pid,
+        tid: t.tid,
+        resource: name,
+        data: { before, after: x.value, woken },
+      },
+    );
     if (woken !== null) this.k.procs.wake(woken, `semaphore ${name} was signalled`);
   }
 
@@ -97,7 +121,11 @@ export class SynchronizationManager {
     for (const m of this.k.s.mutexes.values()) {
       m.waiters = m.waiters.filter((w) => w !== t.tid);
       if (m.owner === t.tid) {
-        this.k.emit('RESOURCE_RELEASED', `${m.name} released because ${this.k.procs.tlabel(t)} exited`, { pid: t.pid, tid: t.tid, resource: m.name });
+        this.k.emit('RESOURCE_RELEASED', `${m.name} released because ${this.k.procs.tlabel(t)} exited`, {
+          pid: t.pid,
+          tid: t.tid,
+          resource: m.name,
+        });
         this.handOff(m, t);
       }
     }
@@ -122,7 +150,14 @@ export class SynchronizationManager {
     const edges = this.waitEdges().filter((e) => cycle.includes(e.from) && cycle.includes(e.to));
     const names = cycle.map((c) => this.k.procs.tlabel(this.k.thread(c)));
     this.k.emit('DEADLOCK_DETECTED', `Deadlock: ${[...names, names[0]].join(' → ')}`, {
-      data: { cycle: names, edges: edges.map((e) => ({ from: this.k.procs.tlabel(this.k.thread(e.from)), to: this.k.procs.tlabel(this.k.thread(e.to)), resource: e.resource })) },
+      data: {
+        cycle: names,
+        edges: edges.map((e) => ({
+          from: this.k.procs.tlabel(this.k.thread(e.from)),
+          to: this.k.procs.tlabel(this.k.thread(e.to)),
+          resource: e.resource,
+        })),
+      },
     });
   }
 
@@ -133,10 +168,14 @@ export class SynchronizationManager {
     const victim = cycle
       .map((c) => this.k.thread(c))
       .reduce((a, b) => (b.cpuTime < a.cpuTime || (b.cpuTime === a.cpuTime && b.pid > a.pid) ? b : a));
-    this.k.emit('DEADLOCK_RESOLVED', `Recovery: terminating ${this.k.procs.label(victim.pid)}, which has the least CPU time to lose (${victim.cpuTime} ms)`, {
-      pid: victim.pid,
-      data: { cpuTime: victim.cpuTime },
-    });
+    this.k.emit(
+      'DEADLOCK_RESOLVED',
+      `Recovery: terminating ${this.k.procs.label(victim.pid)}, which has the least CPU time to lose (${victim.cpuTime} ms)`,
+      {
+        pid: victim.pid,
+        data: { cpuTime: victim.cpuTime },
+      },
+    );
     this.k.procs.terminate(victim.pid, 'killed to break a deadlock');
     return victim.pid;
   }

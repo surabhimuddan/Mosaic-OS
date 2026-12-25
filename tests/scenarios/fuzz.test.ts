@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { Kernel } from '../../src/kernel/core/Kernel';
 import { createRng, nextFloat, nextInt, pick } from '../../src/kernel/core/RandomGenerator';
-import { DISK_ALGORITHMS, FILE_ALLOCATIONS, ONLINE_REPLACEMENT, SCHEDULERS, makeConfig } from '../../src/kernel/core/SystemConfig';
+import {
+  DISK_ALGORITHMS,
+  FILE_ALLOCATIONS,
+  ONLINE_REPLACEMENT,
+  SCHEDULERS,
+  makeConfig,
+} from '../../src/kernel/core/SystemConfig';
 import { fuzzSpec } from '../../src/kernel/core/Workloads';
 import { assertInvariants } from '../../src/kernel/debugging/Invariants';
 import { Session, fingerprint } from '../../src/kernel/debugging/Session';
@@ -42,14 +48,35 @@ function fuzz(seed: number, onStep: (s: Session) => void): Session {
       const pids = [...k.s.processes.keys()];
       const pid = pids.length ? pick(r, pids) : 1;
       switch (nextInt(r, 0, 9)) {
-        case 0: ses.dispatch({ type: 'kill', pid }); break;
-        case 1: case 2: ses.dispatch({ type: 'suspend', pid }); break;
-        case 3: case 4: ses.dispatch({ type: 'resume', pid }); break;
-        case 5: ses.dispatch({ type: 'nice', pid, priority: nextInt(r, 0, 9) }); break;
-        case 6: ses.dispatch({ type: 'configure', patch: { scheduler: pick(r, SCHEDULERS), quantum: nextInt(r, 1, 6) } }); break;
-        case 7: ses.dispatch({ type: 'resizeFrames', frames: nextInt(r, 2, 14) }); break;
-        case 8: ses.dispatch({ type: 'recoverDeadlock' }); break;
-        case 9: ses.dispatch({ type: 'reap' }); break;
+        case 0:
+          ses.dispatch({ type: 'kill', pid });
+          break;
+        case 1:
+        case 2:
+          ses.dispatch({ type: 'suspend', pid });
+          break;
+        case 3:
+        case 4:
+          ses.dispatch({ type: 'resume', pid });
+          break;
+        case 5:
+          ses.dispatch({ type: 'nice', pid, priority: nextInt(r, 0, 9) });
+          break;
+        case 6:
+          ses.dispatch({
+            type: 'configure',
+            patch: { scheduler: pick(r, SCHEDULERS), quantum: nextInt(r, 1, 6) },
+          });
+          break;
+        case 7:
+          ses.dispatch({ type: 'resizeFrames', frames: nextInt(r, 2, 14) });
+          break;
+        case 8:
+          ses.dispatch({ type: 'recoverDeadlock' });
+          break;
+        case 9:
+          ses.dispatch({ type: 'reap' });
+          break;
       }
       onStep(ses);
     }
@@ -106,9 +133,24 @@ describe('whole-kernel fuzzing', () => {
 
 it('a kernel runs a plain FCFS + I/O workload to completion with no interface attached', () => {
   const k = new Kernel({ scheduler: 'fcfs' });
-  for (const [name, a, io, b] of [['A', 4, 6, 2], ['B', 3, 0, 0], ['C', 2, 4, 1]] as const)
-    k.dispatch({ type: 'spawn', spec: { name, program: [{ op: 'COMPUTE', ms: a }, ...(io ? [{ op: 'IO', ms: io } as const, { op: 'COMPUTE', ms: b } as const] : [])] } });
+  for (const [name, a, io, b] of [
+    ['A', 4, 6, 2],
+    ['B', 3, 0, 0],
+    ['C', 2, 4, 1],
+  ] as const)
+    k.dispatch({
+      type: 'spawn',
+      spec: {
+        name,
+        program: [
+          { op: 'COMPUTE', ms: a },
+          ...(io ? [{ op: 'IO', ms: io } as const, { op: 'COMPUTE', ms: b } as const] : []),
+        ],
+      },
+    });
   k.run();
   expect([...k.s.processes.values()].every((p) => p.completedAt !== null)).toBe(true);
-  expect(k.rec.gantt.items.filter((g) => g.kind === 'run').map((g) => `${g.name}:${g.start}-${g.end}`)).toEqual(['A:0-4', 'B:4-7', 'C:7-9', 'A:10-12', 'C:13-14']);
+  expect(
+    k.rec.gantt.items.filter((g) => g.kind === 'run').map((g) => `${g.name}:${g.start}-${g.end}`),
+  ).toEqual(['A:0-4', 'B:4-7', 'C:7-9', 'A:10-12', 'C:13-14']);
 });

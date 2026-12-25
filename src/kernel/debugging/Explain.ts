@@ -1,3 +1,4 @@
+import { plural } from '../core/text';
 import type { LogEvent, LogType } from '../core/EventTypes';
 import type { SystemConfig } from '../core/SystemConfig';
 
@@ -76,13 +77,26 @@ export function explain(e: LogEvent, config: SystemConfig): Explanation {
         ...base,
         question: `Why was ${chosen.name} selected?`,
         algorithm: `${d.policy}. It compares ${d.criterion}.`,
-        state: eligible.map((c) => ({ label: c.name + (c.tid === chosen.tid ? ' (selected)' : ''), value: c.detail })),
-        calculation: rest.length ? `${chosen.detail}  versus  ${rest.map((c) => `${c.name}: ${c.detail}`).join('; ')}` : undefined,
+        state: eligible.map((c) => ({
+          label: c.name + (c.tid === chosen.tid ? ' (selected)' : ''),
+          value: c.detail,
+        })),
+        calculation: rest.length
+          ? `${chosen.detail}  versus  ${rest.map((c) => `${c.name}: ${c.detail}`).join('; ')}`
+          : undefined,
         reason: rest.length
           ? `Among ${eligible.length} eligible threads, ${chosen.name} ranks first on ${d.criterion} (${chosen.detail}). Ties go to ${['fcfs', 'rr', 'mlq', 'mlfq'].includes(d.policyId) ? 'whoever entered the queue first' : 'the earlier arrival'}.`
           : `${chosen.name} was the only eligible thread, so any policy would have selected it.`,
-        consequence: (d.contextSwitch ? `The CPU last ran a different thread, so this is a context switch (${config.contextSwitchCost} ms).` : 'No context switch was needed.') + (d.quantum ? ` It may run for ${d.quantum} ms before the timer interrupts.` : ' It runs until it blocks, exits or is preempted by the policy.'),
-        experiment: rest.length ? 'Load this workload in Algorithm Battle and see which policies would have chosen someone else.' : 'Spawn two more processes and look at the next decision.',
+        consequence:
+          (d.contextSwitch
+            ? `The CPU last ran a different thread, so this is a context switch (${config.contextSwitchCost} ms).`
+            : 'No context switch was needed.') +
+          (d.quantum
+            ? ` It may run for ${d.quantum} ms before the timer interrupts.`
+            : ' It runs until it blocks, exits or is preempted by the policy.'),
+        experiment: rest.length
+          ? 'Load this workload in Algorithm Battle and see which policies would have chosen someone else.'
+          : 'Spawn two more processes and look at the next decision.',
       };
     }
     case 'PROCESS_PREEMPTED':
@@ -96,7 +110,8 @@ export function explain(e: LogEvent, config: SystemConfig): Explanation {
               { label: 'Others waiting', value: String(d.queueLength) },
             ],
             reason: `It used its whole ${d.quantum} ms slice, still needed ${d.remaining} ms, and other threads were ready.`,
-            consequence: 'It goes to the back of the ready queue, behind anything that arrived at this same instant.',
+            consequence:
+              'It goes to the back of the ready queue, behind anything that arrived at this same instant.',
             experiment: 'Double the quantum: context switches fall, response time rises.',
           }
         : {
@@ -109,7 +124,8 @@ export function explain(e: LogEvent, config: SystemConfig): Explanation {
             ],
             calculation: `${d.ready}  beats  ${d.running}`,
             reason: `${d.by} became ready and ranks strictly better on ${d.criterion}. A tie would not have preempted.`,
-            consequence: 'The preempted process returns to the ready queue and its waiting time starts growing again.',
+            consequence:
+              'The preempted process returns to the ready queue and its waiting time starts growing again.',
             experiment: 'Switch to the non-preemptive version of this policy and compare response times.',
           };
     case 'TIME_QUANTUM_EXPIRED':
@@ -119,11 +135,16 @@ export function explain(e: LogEvent, config: SystemConfig): Explanation {
         algorithm: `Time slicing, quantum ${d.quantum} ms`,
         state: [
           { label: 'Remaining burst', value: `${d.remaining} ms` },
-          { label: 'Ready queue', value: `${d.queueLength} thread(s)` },
+          { label: 'Ready queue', value: `${plural(d.queueLength, 'thread')}` },
         ],
-        reason: d.preempted ? 'Another eligible thread was waiting, so the running one had to give way.' : 'The timer fired but nobody else was eligible, so switching would only have cost time.',
-        consequence: d.preempted ? 'A context switch follows.' : 'The same thread starts a fresh quantum without a context switch.',
-        experiment: 'Run a single long process under Round Robin: the timer fires, yet the Gantt chart shows one unbroken bar.',
+        reason: d.preempted
+          ? 'Another eligible thread was waiting, so the running one had to give way.'
+          : 'The timer fired but nobody else was eligible, so switching would only have cost time.',
+        consequence: d.preempted
+          ? 'A context switch follows.'
+          : 'The same thread starts a fresh quantum without a context switch.',
+        experiment:
+          'Run a single long process under Round Robin: the timer fires, yet the Gantt chart shows one unbroken bar.',
       };
     case 'CPU_IDLE':
       return {
@@ -133,7 +154,8 @@ export function explain(e: LogEvent, config: SystemConfig): Explanation {
         state: [{ label: 'Blocked threads', value: String(d.reason) }],
         reason: `There is nothing to run: ${d.reason}.`,
         consequence: 'Idle time lowers utilisation until an interrupt or an arrival makes a thread ready.',
-        experiment: 'Raise the degree of multiprogramming: spawn a CPU-bound process next to the I/O-bound ones.',
+        experiment:
+          'Raise the degree of multiprogramming: spawn a CPU-bound process next to the I/O-bound ones.',
       };
     case 'PROCESS_BLOCKED':
       return {
@@ -141,10 +163,14 @@ export function explain(e: LogEvent, config: SystemConfig): Explanation {
         question: 'Why is this process blocked?',
         algorithm: 'Blocking system call or page fault',
         state: [
-          { label: 'Waiting for', value: String(d.reason) + (d.target !== undefined ? ` (${d.target})` : '') },
+          {
+            label: 'Waiting for',
+            value: String(d.reason) + (d.target !== undefined ? ` (${d.target})` : ''),
+          },
         ],
         reason: `It cannot continue: ${d.why}. Keeping it on the CPU would waste time that another process can use.`,
-        consequence: 'It leaves the CPU. The time from now until it wakes counts as blocked time, not as waiting time.',
+        consequence:
+          'It leaves the CPU. The time from now until it wakes counts as blocked time, not as waiting time.',
         experiment: WAIT_ADVICE[d.reason as string] ?? 'Watch the event that wakes it.',
       };
     case 'PROCESS_READY':
@@ -163,9 +189,11 @@ export function explain(e: LogEvent, config: SystemConfig): Explanation {
         question: 'Why does a context switch take time?',
         algorithm: 'Dispatcher',
         state: [{ label: 'Cost', value: `${d.cost} ms` }],
-        reason: 'The CPU changes to a different thread, so registers and the program counter are saved in one control block and loaded from another.',
+        reason:
+          'The CPU changes to a different thread, so registers and the program counter are saved in one control block and loaded from another.',
         consequence: `${d.cost} ms pass in which no user work is done${config.tlbAsid ? '' : ', and the TLB is flushed because its entries belong to the old address space'}.`,
-        experiment: 'Set the context switch cost to 0, then to 5, and compare CPU utilisation under Round Robin.',
+        experiment:
+          'Set the context switch cost to 0, then to 5, and compare CPU utilisation under Round Robin.',
       };
     case 'PAGE_FAULT':
       return {
@@ -178,21 +206,46 @@ export function explain(e: LogEvent, config: SystemConfig): Explanation {
           { label: 'Free frames', value: String(d.freeFrames) },
         ],
         reason: `The present bit of page ${d.page} is 0: it was never loaded, or it was evicted.`,
-        consequence: Number(d.freeFrames) > 0 ? 'A free frame exists, so only one disk read is needed. The instruction is retried afterwards.' : 'No frame is free, so the replacement policy must choose a victim first.',
+        consequence:
+          Number(d.freeFrames) > 0
+            ? 'A free frame exists, so only one disk read is needed. The instruction is retried afterwards.'
+            : 'No frame is free, so the replacement policy must choose a victim first.',
         experiment: 'Replay the reference string in the Memory Lab with one more frame.',
       };
     case 'PAGE_EVICTED': {
-      const cands = (d.candidates ?? []) as { frame: number; pid: number; page: number; loadedAt: number; lastUsed: number; frequency: number; referenced: boolean }[];
+      const cands = (d.candidates ?? []) as {
+        frame: number;
+        pid: number;
+        page: number;
+        loadedAt: number;
+        lastUsed: number;
+        frequency: number;
+        referenced: boolean;
+      }[];
       const metric = (c: (typeof cands)[number]) =>
-        d.policy === 'lru' ? `last used at tick ${c.lastUsed}` : d.policy === 'lfu' ? `${c.frequency} reference(s)` : d.policy === 'clock' ? `reference bit ${c.referenced ? 1 : 0}` : `loaded at tick ${c.loadedAt}`;
+        d.policy === 'lru'
+          ? `last used at tick ${c.lastUsed}`
+          : d.policy === 'lfu'
+            ? `${plural(c.frequency, 'reference')}`
+            : d.policy === 'clock'
+              ? `reference bit ${c.referenced ? 1 : 0}`
+              : `loaded at tick ${c.loadedAt}`;
       return {
         ...base,
         question: `Why was page ${d.page} evicted?`,
         algorithm: `${String(d.policy).toUpperCase()} replacement`,
-        state: cands.slice(0, 12).map((c) => ({ label: `Frame ${c.frame}: P${c.pid} page ${c.page}${c.frame === d.frame ? ' (victim)' : ''}`, value: metric(c) })),
+        state: cands
+          .slice(0, 12)
+          .map((c) => ({
+            label: `Frame ${c.frame}: P${c.pid} page ${c.page}${c.frame === d.frame ? ' (victim)' : ''}`,
+            value: metric(c),
+          })),
         reason: `Frame ${d.frame} was chosen because ${d.reason}.${d.wantedBy ? ` The frame was needed for page ${d.wantedPage} of ${d.wantedBy}.` : ''}`,
-        consequence: d.dirty ? 'The page had been modified, so it must be written to disk before the frame can be reused: two disk operations instead of one.' : 'The page was clean, so the copy on disk is current and the frame can be reused at once.',
-        experiment: 'Switch the replacement policy in Settings and compare the fault rate in the System Monitor.',
+        consequence: d.dirty
+          ? 'The page had been modified, so it must be written to disk before the frame can be reused: two disk operations instead of one.'
+          : 'The page was clean, so the copy on disk is current and the frame can be reused at once.',
+        experiment:
+          'Switch the replacement policy in Settings and compare the fault rate in the System Monitor.',
       };
     }
     case 'PAGE_WRITEBACK':
@@ -212,7 +265,8 @@ export function explain(e: LogEvent, config: SystemConfig): Explanation {
         algorithm: 'Demand paging',
         state: [{ label: 'Frame', value: String(d.frame) }],
         reason: 'The disk finished, so the page table entry is marked present.',
-        consequence: 'The process becomes ready and will retry the same instruction. The frame is pinned until then.',
+        consequence:
+          'The process becomes ready and will retry the same instruction. The frame is pinned until then.',
         experiment: 'Step instruction by instruction: the program counter does not move across the fault.',
       };
     case 'TLB_MISS':
@@ -220,8 +274,14 @@ export function explain(e: LogEvent, config: SystemConfig): Explanation {
         ...base,
         question: 'Why was this a TLB miss?',
         algorithm: `${config.tlbEntries}-entry TLB, ${config.tlbPolicy.toUpperCase()} replacement`,
-        state: [{ label: 'Address-space tags', value: config.tlbAsid ? 'yes' : 'no: flushed on every process switch' }],
-        reason: 'The translation is not cached: first use, evicted by newer entries, or flushed by a context switch.',
+        state: [
+          {
+            label: 'Address-space tags',
+            value: config.tlbAsid ? 'yes' : 'no: flushed on every process switch',
+          },
+        ],
+        reason:
+          'The translation is not cached: first use, evicted by newer entries, or flushed by a context switch.',
         consequence: `One extra memory access (${config.memoryNs} ns) reads the page table.`,
         experiment: 'Turn on address-space tags in Settings and compare the TLB hit rate.',
       };
@@ -250,9 +310,11 @@ export function explain(e: LogEvent, config: SystemConfig): Explanation {
         question: 'Why is this a deadlock?',
         algorithm: 'Cycle detection in the wait-for graph',
         state: edges.map((x) => ({ label: `${x.from} waits for`, value: `${x.resource}, held by ${x.to}` })),
-        reason: 'Each process holds a mutex the next one needs. A mutex has one instance, so this cycle proves that none of them can ever run again.',
+        reason:
+          'Each process holds a mutex the next one needs. A mutex has one instance, so this cycle proves that none of them can ever run again.',
         consequence: 'They stay blocked forever unless the system intervenes. Everybody else keeps running.',
-        experiment: 'Use Recover to terminate a victim, or make both processes take the locks in the same order.',
+        experiment:
+          'Use Recover to terminate a victim, or make both processes take the locks in the same order.',
       };
     }
     case 'DEADLOCK_RESOLVED':
@@ -261,7 +323,8 @@ export function explain(e: LogEvent, config: SystemConfig): Explanation {
         question: 'Why was this process the victim?',
         algorithm: 'Recovery by process termination',
         state: [{ label: 'CPU time lost', value: `${d.cpuTime} ms` }],
-        reason: 'It had used the least CPU time of the processes in the cycle, so the least work is thrown away.',
+        reason:
+          'It had used the least CPU time of the processes in the cycle, so the least work is thrown away.',
         consequence: 'Its locks are released and the next waiter proceeds.',
         experiment: 'Prevent the deadlock instead: order the lock requests.',
       };
@@ -276,7 +339,8 @@ export function explain(e: LogEvent, config: SystemConfig): Explanation {
           { label: 'Frames returned', value: String(d.framesReleased) },
         ],
         reason: String(d.reason),
-        consequence: 'Its frames, backing-store slots, locks and files are released, and a waiting parent is woken.',
+        consequence:
+          'Its frames, backing-store slots, locks and files are released, and a waiting parent is woken.',
         experiment: 'Watch the memory map while you terminate a process from the Task Manager.',
       };
     case 'SYSTEM_CALL':
@@ -289,7 +353,10 @@ export function explain(e: LogEvent, config: SystemConfig): Explanation {
           { label: 'Returned', value: String(d.ret) },
         ],
         reason: `User code cannot do this directly. The CPU switched to kernel mode, and the kernel did the following: ${d.action}.`,
-        consequence: d.ret === 'pending' ? 'The caller blocks; the call returns when the operation completes.' : 'Control returns to user mode straight away.',
+        consequence:
+          d.ret === 'pending'
+            ? 'The caller blocks; the call returns when the operation completes.'
+            : 'Control returns to user mode straight away.',
         experiment: `Raise the system call cost in Settings (now ${config.syscallCost} ms) and compare utilisation.`,
       };
     case 'QUEUE_LEVEL_CHANGED':
@@ -298,9 +365,14 @@ export function explain(e: LogEvent, config: SystemConfig): Explanation {
         question: 'Why did the queue level change?',
         algorithm: 'Multilevel feedback queue',
         state: [{ label: 'New level', value: d.boost ? '0' : String(d.level) }],
-        reason: d.boost ? 'The periodic boost returns everything to the top level so that long jobs cannot starve.' : `It consumed the full ${d.quantum} ms allotment of its level, which marks it as CPU-bound.`,
-        consequence: d.boost ? 'All threads compete equally again.' : 'It now yields to every thread at a higher level, but gets a longer slice when it does run.',
-        experiment: 'Run an interactive and a CPU-bound process together under MLFQ and compare their response times.',
+        reason: d.boost
+          ? 'The periodic boost returns everything to the top level so that long jobs cannot starve.'
+          : `It consumed the full ${d.quantum} ms allotment of its level, which marks it as CPU-bound.`,
+        consequence: d.boost
+          ? 'All threads compete equally again.'
+          : 'It now yields to every thread at a higher level, but gets a longer slice when it does run.',
+        experiment:
+          'Run an interactive and a CPU-bound process together under MLFQ and compare their response times.',
       };
     case 'SEGMENTATION_FAULT':
       return {
@@ -312,7 +384,8 @@ export function explain(e: LogEvent, config: SystemConfig): Explanation {
           { label: 'Legal pages', value: Number(d.pages) > 0 ? `0–${Number(d.pages) - 1}` : 'none' },
         ],
         calculation: `page = ⌊${d.addr} / ${config.pageSize}⌋ = ${d.page}`,
-        reason: 'The page number lies outside the page table, so this is a protection violation rather than a page fault.',
+        reason:
+          'The page number lies outside the page table, so this is a protection violation rather than a page fault.',
         consequence: 'The kernel terminates the process and reclaims everything it held.',
         experiment: 'Allocate more pages before touching the address.',
       };
@@ -322,7 +395,9 @@ export function explain(e: LogEvent, config: SystemConfig): Explanation {
         question: 'Why did it get the lock now?',
         algorithm: 'FIFO mutex with hand-off',
         state: [{ label: 'Mutex', value: String(e.resource) }],
-        reason: e.message.includes('handed over') ? 'The previous owner released the mutex and it was first in the queue.' : 'The mutex was free.',
+        reason: e.message.includes('handed over')
+          ? 'The previous owner released the mutex and it was first in the queue.'
+          : 'The mutex was free.',
         consequence: 'Anyone else who asks for it will block until it is released.',
         experiment: 'Watch LOCK_REQUESTED events between this one and the release.',
       };
@@ -331,7 +406,9 @@ export function explain(e: LogEvent, config: SystemConfig): Explanation {
     ...base,
     question: 'What is this event?',
     algorithm: 'Kernel event log',
-    state: Object.entries(d).filter(([, v]) => typeof v !== 'object').map(([label, v]) => ({ label, value: String(v) })),
+    state: Object.entries(d)
+      .filter(([, v]) => typeof v !== 'object')
+      .map(([label, v]) => ({ label, value: String(v) })),
     reason: e.message,
     consequence: 'See the events that follow at the same time stamp.',
     experiment: 'Filter the log by this process to follow its whole life.',

@@ -23,7 +23,17 @@ export interface ProgramOptions {
  * three-page working set that drifts, so replacement policies have locality to exploit.
  */
 export function makeProgram(r: RngState, o: ProgramOptions): Instr[] {
-  const { burst, pages, pageSize, refEvery = 2, writeRatio = 0.3, locality = 0.85, ioEvery = 0, ioMs = 8, disk = false } = o;
+  const {
+    burst,
+    pages,
+    pageSize,
+    refEvery = 2,
+    writeRatio = 0.3,
+    locality = 0.85,
+    ioEvery = 0,
+    ioMs = 8,
+    disk = false,
+  } = o;
   const out: Instr[] = [];
   let left = burst;
   let sinceIo = 0;
@@ -31,15 +41,24 @@ export function makeProgram(r: RngState, o: ProgramOptions): Instr[] {
   while (left > 0) {
     if (pages > 0) {
       if (nextFloat(r) < 0.12) base = nextInt(r, 0, Math.max(0, pages - 3));
-      const page = nextFloat(r) < locality ? Math.min(pages - 1, base + nextInt(r, 0, 2)) : nextInt(r, 0, pages - 1);
-      out.push({ op: 'MEM', addr: page * pageSize + nextInt(r, 0, pageSize - 1), write: nextFloat(r) < writeRatio });
+      const page =
+        nextFloat(r) < locality ? Math.min(pages - 1, base + nextInt(r, 0, 2)) : nextInt(r, 0, pages - 1);
+      out.push({
+        op: 'MEM',
+        addr: page * pageSize + nextInt(r, 0, pageSize - 1),
+        write: nextFloat(r) < writeRatio,
+      });
     }
     const ms = Math.min(left, nextInt(r, 1, Math.max(1, refEvery * 2 - 1)));
     out.push({ op: 'COMPUTE', ms });
     left -= ms;
     sinceIo += ms;
     if (ioEvery && sinceIo >= ioEvery && left > 0) {
-      out.push(disk ? { op: 'DISK', cylinder: nextInt(r, 0, 119), write: nextFloat(r) < 0.3 } : { op: 'IO', ms: ioMs });
+      out.push(
+        disk
+          ? { op: 'DISK', cylinder: nextInt(r, 0, 119), write: nextFloat(r) < 0.3 }
+          : { op: 'IO', ms: ioMs },
+      );
       sinceIo = 0;
     }
   }
@@ -97,16 +116,26 @@ export function fuzzProgram(r: RngState, pages: number, pageSize: number, length
         out.push({ op: 'SLEEP', ms: nextInt(r, 1, 9) });
         break;
       case 15:
-        out.push({ op: 'OPEN', path: `/f${nextInt(r, 0, 3)}`, create: true }, { op: 'WRITE', content: 'x'.repeat(nextInt(r, 0, 900)) }, { op: 'READ' }, { op: 'CLOSE' });
+        out.push(
+          { op: 'OPEN', path: `/f${nextInt(r, 0, 3)}`, create: true },
+          { op: 'WRITE', content: 'x'.repeat(nextInt(r, 0, 900)) },
+          { op: 'READ' },
+          { op: 'CLOSE' },
+        );
         break;
       case 16:
-        out.push({ op: 'READ_SHARED', name: 'v', reg: 'a' }, { op: 'ADD', reg: 'a', value: 1 }, { op: 'WRITE_SHARED', name: 'v', reg: 'a' });
+        out.push(
+          { op: 'READ_SHARED', name: 'v', reg: 'a' },
+          { op: 'ADD', reg: 'a', value: 1 },
+          { op: 'WRITE_SHARED', name: 'v', reg: 'a' },
+        );
         break;
       case 17:
         out.push({ op: 'ALLOCATE', pages: nextInt(r, 1, 3) });
         break;
       default:
-        if (pages) out.push({ op: 'MEM', addr: nextInt(r, 0, pages * pageSize - 1), write: nextFloat(r) < 0.4 });
+        if (pages)
+          out.push({ op: 'MEM', addr: nextInt(r, 0, pages * pageSize - 1), write: nextFloat(r) < 0.4 });
         out.push({ op: 'COMPUTE', ms: nextInt(r, 1, 6) });
     }
   }

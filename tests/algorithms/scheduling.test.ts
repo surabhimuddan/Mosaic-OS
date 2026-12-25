@@ -7,7 +7,8 @@ import { bruteForce } from './reference-scheduler';
 const jobs = (...rows: [arrival: number, burst: number, priority?: number][]): JobSpec[] =>
   rows.map(([arrival, burst, priority], i) => ({ name: `P${i + 1}`, arrival, bursts: [burst], priority }));
 const wait = (r: ReturnType<typeof runCpuLab>) => r.processes.map((p) => p.waiting);
-const bars = (r: ReturnType<typeof runCpuLab>) => r.gantt.map((g) => `${g.kind === 'run' ? g.name : g.kind}:${g.start}-${g.end}`).join(' ');
+const bars = (r: ReturnType<typeof runCpuLab>) =>
+  r.gantt.map((g) => `${g.kind === 'run' ? g.name : g.kind}:${g.start}-${g.end}`).join(' ');
 
 describe('golden cases', () => {
   const spec = jobs([0, 5], [0, 3], [0, 1]);
@@ -39,7 +40,9 @@ describe('golden cases', () => {
   });
 
   it('priority (lower number wins) on the classic five-process problem averages 8.2', () => {
-    const r = runCpuLab(jobs([0, 10, 3], [0, 1, 1], [0, 2, 4], [0, 1, 5], [0, 5, 2]), { scheduler: 'priority' });
+    const r = runCpuLab(jobs([0, 10, 3], [0, 1, 1], [0, 2, 4], [0, 1, 5], [0, 5, 2]), {
+      scheduler: 'priority',
+    });
     expect(r.order).toEqual(['P2', 'P5', 'P1', 'P3', 'P4']);
     expect(r.system.avgWaiting).toBeCloseTo(8.2, 12);
   });
@@ -76,7 +79,12 @@ describe('golden cases', () => {
   });
 
   it('aging bounds the wait of a low-priority process', () => {
-    const hogs = Array.from({ length: 20 }, (_, i) => ({ name: `H${i}`, arrival: i * 5, bursts: [5], priority: 1 }));
+    const hogs = Array.from({ length: 20 }, (_, i) => ({
+      name: `H${i}`,
+      arrival: i * 5,
+      bursts: [5],
+      priority: 1,
+    }));
     const w: JobSpec[] = [{ name: 'low', arrival: 0, bursts: [5], priority: 8 }, ...hogs];
     const low = (s: SchedulerId) => runCpuLab(w, { scheduler: s, agingInterval: 5 }).processes[0].waiting;
     expect(low('priority-preemptive')).toBe(100);
@@ -115,7 +123,13 @@ describe('edge conventions', () => {
   });
 
   it('keeps I/O out of waiting time', () => {
-    const r = runCpuLab([{ name: 'A', arrival: 0, bursts: [2, 10, 2] }, { name: 'B', arrival: 0, bursts: [6] }], { scheduler: 'fcfs' });
+    const r = runCpuLab(
+      [
+        { name: 'A', arrival: 0, bursts: [2, 10, 2] },
+        { name: 'B', arrival: 0, bursts: [6] },
+      ],
+      { scheduler: 'fcfs' },
+    );
     const [a] = r.processes;
     expect(bars(r)).toBe('A:0-2 B:2-8 idle:8-12 A:12-14');
     expect(a).toMatchObject({ waiting: 0, blocked: 10, cpu: 4, turnaround: 14 });
@@ -140,10 +154,17 @@ describe('differential test against an independent tick-by-tick simulator', () =
   it.each(covered)('%s agrees on 300 random workloads', (scheduler) => {
     for (let seed = 1; seed <= 300; seed++) {
       const r = createRng(seed);
-      const w = jobs(...Array.from({ length: nextInt(r, 1, 7) }, () => [nextInt(r, 0, 12), nextInt(r, 1, 9), nextInt(r, 1, 4)] as [number, number, number]));
+      const w = jobs(
+        ...Array.from(
+          { length: nextInt(r, 1, 7) },
+          () => [nextInt(r, 0, 12), nextInt(r, 1, 9), nextInt(r, 1, 4)] as [number, number, number],
+        ),
+      );
       const quantum = nextInt(r, 1, 5);
       const got = runCpuLab(w, { scheduler, quantum }).processes.map((p) => p.completion);
-      expect(got, `seed ${seed}, q=${quantum}, ${JSON.stringify(w)}`).toEqual(bruteForce(w, scheduler, quantum));
+      expect(got, `seed ${seed}, q=${quantum}, ${JSON.stringify(w)}`).toEqual(
+        bruteForce(w, scheduler, quantum),
+      );
     }
   });
 });

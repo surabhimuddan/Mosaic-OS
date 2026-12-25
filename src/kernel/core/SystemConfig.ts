@@ -14,7 +14,15 @@ export const SCHEDULERS = [
 ] as const;
 export type SchedulerId = (typeof SCHEDULERS)[number];
 
-export const REPLACEMENT_POLICIES = ['fifo', 'lru', 'optimal', 'second-chance', 'clock', 'lfu', 'random'] as const;
+export const REPLACEMENT_POLICIES = [
+  'fifo',
+  'lru',
+  'optimal',
+  'second-chance',
+  'clock',
+  'lfu',
+  'random',
+] as const;
 export type ReplacementId = (typeof REPLACEMENT_POLICIES)[number];
 
 /** Optimal needs the future reference string, so the live kernel cannot offer it. */
@@ -86,7 +94,8 @@ export type SystemConfig = z.infer<typeof systemConfigSchema>;
 
 export function makeConfig(patch: Partial<SystemConfig> = {}): SystemConfig {
   const c = systemConfigSchema.parse(patch);
-  if (c.kernelFrames >= c.frames) throw new Error('kernelFrames must leave at least one frame for user pages');
+  if (c.kernelFrames >= c.frames)
+    throw new Error('kernelFrames must leave at least one frame for user pages');
   if (c.initialHead >= c.cylinders) c.initialHead = c.cylinders - 1;
   return c;
 }

@@ -34,7 +34,8 @@ export function parseArgs(words: string[], booleans: readonly string[] = []): Pa
   for (let i = 0; i < words.length; i++) {
     const m = /^--?([a-zA-Z][\w-]*)$/.exec(words[i]);
     if (!m) positional.push(words[i]);
-    else if (booleans.includes(m[1]) || i + 1 >= words.length || /^--?[a-zA-Z]/.test(words[i + 1])) flags[m[1]] = true;
+    else if (booleans.includes(m[1]) || i + 1 >= words.length || /^--?[a-zA-Z]/.test(words[i + 1]))
+      flags[m[1]] = true;
     else flags[m[1]] = words[++i];
   }
   return { positional, flags };

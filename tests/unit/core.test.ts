@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { EventQueue, createEventQueue } from '../../src/kernel/core/EventQueue';
 import { createRng, nextFloat, nextInt } from '../../src/kernel/core/RandomGenerator';
 import { makeConfig } from '../../src/kernel/core/SystemConfig';
-import { VirtualFileSystem, createFs, exportImage, importImage, normalizePath } from '../../src/kernel/filesystem/VirtualFileSystem';
+import {
+  VirtualFileSystem,
+  createFs,
+  exportImage,
+  importImage,
+  normalizePath,
+} from '../../src/kernel/filesystem/VirtualFileSystem';
 import { createMutex, mutexAcquire, mutexRelease } from '../../src/kernel/synchronization/Mutex';
 import { createSemaphore, semSignal, semWait } from '../../src/kernel/synchronization/Semaphore';
 import { TRANSITIONS } from '../../src/kernel/process/ProcessManager';
@@ -20,7 +26,14 @@ describe('event queue', () => {
     q.push('SCHEDULER_INVOKED', 1);
     const out: string[] = [];
     for (let e = q.pop(); e; e = q.pop()) out.push(`${e.type}${e.pid ?? ''}`);
-    expect(out).toEqual(['SCHEDULER_INVOKED', 'CPU_BURST_COMPLETE', 'PROCESS_ARRIVAL1', 'PROCESS_ARRIVAL2', 'TIME_QUANTUM_EXPIRED', 'SCHEDULER_INVOKED']);
+    expect(out).toEqual([
+      'SCHEDULER_INVOKED',
+      'CPU_BURST_COMPLETE',
+      'PROCESS_ARRIVAL1',
+      'PROCESS_ARRIVAL2',
+      'TIME_QUANTUM_EXPIRED',
+      'SCHEDULER_INVOKED',
+    ]);
   });
 
   it('matches a sorted list under random pushes, pops and cancellations', () => {
@@ -77,7 +90,11 @@ it('configuration is validated', () => {
 
 it('TERMINATED is final and RUNNING is only reachable from READY', () => {
   expect(TRANSITIONS.TERMINATED).toEqual([]);
-  expect(Object.entries(TRANSITIONS).filter(([, to]) => to.includes('RUNNING')).map(([f]) => f)).toEqual(['READY']);
+  expect(
+    Object.entries(TRANSITIONS)
+      .filter(([, to]) => to.includes('RUNNING'))
+      .map(([f]) => f),
+  ).toEqual(['READY']);
 });
 
 describe('primitives', () => {
@@ -158,11 +175,26 @@ describe('virtual file system', () => {
 it('tokenises quotes and flags', () => {
   expect(tokenize('write a.txt "two words" \'x y\' ""')).toEqual(['write', 'a.txt', 'two words', 'x y', '']);
   expect(() => tokenize('echo "oops')).toThrow(/closing/);
-  expect(parseArgs(['ed', '--burst', '12', '--io', '--disk', 'x'], ['disk'])).toEqual({ positional: ['ed', 'x'], flags: { burst: '12', io: true, disk: true } });
+  expect(parseArgs(['ed', '--burst', '12', '--io', '--disk', 'x'], ['disk'])).toEqual({
+    positional: ['ed', 'x'],
+    flags: { burst: '12', io: true, disk: true },
+  });
 });
 
 describe('calculator', () => {
-  it.each([['1+2*3', 7], ['(1+2)*3', 9], ['2^3^2', 512], ['-2^2', -4], ['10/4', 2.5], ['7%4', 3], ['sqrt(16)+log2(8)', 7], ['.5*4', 2], ['1.5e3', 1500], ['2^-1', 0.5], ['3×4÷2−1', 5]])('%s = %d', (e, v) => {
+  it.each([
+    ['1+2*3', 7],
+    ['(1+2)*3', 9],
+    ['2^3^2', 512],
+    ['-2^2', -4],
+    ['10/4', 2.5],
+    ['7%4', 3],
+    ['sqrt(16)+log2(8)', 7],
+    ['.5*4', 2],
+    ['1.5e3', 1500],
+    ['2^-1', 0.5],
+    ['3×4÷2−1', 5],
+  ])('%s = %d', (e, v) => {
     expect(evaluate(e)).toBeCloseTo(v, 12);
   });
   it.each(['1/0', '2+', '(1', 'alert(1)', '1 2', '', 'constructor', 'sqrt(-1)'])('rejects %s', (e) => {

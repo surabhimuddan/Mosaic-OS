@@ -1,18 +1,51 @@
 import { describe, expect, it } from 'vitest';
 import { createRng, nextInt } from '../../src/kernel/core/RandomGenerator';
 import { REPLACEMENT_POLICIES } from '../../src/kernel/core/SystemConfig';
-import { demandPagingAccessTime, effectiveAccessTime, simulateTlb, translate } from '../../src/kernel/memory/AddressTranslation';
-import { buddyAllocate, buddyFree, createBuddy, type BuddyState } from '../../src/kernel/memory/BuddyAllocator';
-import { FIT_STRATEGIES, allocate, compact, createContiguous, fitIntoPartitions, memoryStats, release, runFit, type ContiguousState } from '../../src/kernel/memory/ContiguousAllocation';
-import { findBelady, parseReferenceString, simulateReplacement, workingSetSizes } from '../../src/kernel/memory/PageReplacement';
-import { compareWithPaging, overlappingSegments, translateSegment } from '../../src/kernel/memory/Segmentation';
+import {
+  demandPagingAccessTime,
+  effectiveAccessTime,
+  simulateTlb,
+  translate,
+} from '../../src/kernel/memory/AddressTranslation';
+import {
+  buddyAllocate,
+  buddyFree,
+  createBuddy,
+  type BuddyState,
+} from '../../src/kernel/memory/BuddyAllocator';
+import {
+  FIT_STRATEGIES,
+  allocate,
+  compact,
+  createContiguous,
+  fitIntoPartitions,
+  memoryStats,
+  release,
+  runFit,
+  type ContiguousState,
+} from '../../src/kernel/memory/ContiguousAllocation';
+import {
+  findBelady,
+  parseReferenceString,
+  simulateReplacement,
+  workingSetSizes,
+} from '../../src/kernel/memory/PageReplacement';
+import {
+  compareWithPaging,
+  overlappingSegments,
+  translateSegment,
+} from '../../src/kernel/memory/Segmentation';
 
 const refs = (...p: number[]) => p.map((page) => ({ page }));
 const CLASSIC = refs(7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2);
 const BELADY = refs(1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5);
 
 describe('page replacement', () => {
-  it.each([['fifo', 10], ['lru', 9], ['optimal', 7]] as const)('%s takes %i faults on the classic string with 3 frames', (p, n) => {
+  it.each([
+    ['fifo', 10],
+    ['lru', 9],
+    ['optimal', 7],
+  ] as const)('%s takes %i faults on the classic string with 3 frames', (p, n) => {
     expect(simulateReplacement(CLASSIC, 3, p).faults).toBe(n);
   });
 
@@ -29,7 +62,10 @@ describe('page replacement', () => {
       expect(findBelady(s, 7, 'lru').anomalies).toEqual([]);
       expect(findBelady(s, 7, 'optimal').anomalies).toEqual([]);
       const best = simulateReplacement(s, 3, 'optimal').faults;
-      for (const p of REPLACEMENT_POLICIES) expect(simulateReplacement(s, 3, p, { seed }).faults, `${p} seed ${seed}`).toBeGreaterThanOrEqual(best);
+      for (const p of REPLACEMENT_POLICIES)
+        expect(simulateReplacement(s, 3, p, { seed }).faults, `${p} seed ${seed}`).toBeGreaterThanOrEqual(
+          best,
+        );
     }
   });
 
@@ -37,7 +73,8 @@ describe('page replacement', () => {
     for (let seed = 1; seed <= 200; seed++) {
       const r = createRng(seed);
       const s = refs(...Array.from({ length: 50 }, () => nextInt(r, 0, 8)));
-      const victims = (p: 'clock' | 'second-chance') => simulateReplacement(s, 4, p).steps.map((x) => x.victim);
+      const victims = (p: 'clock' | 'second-chance') =>
+        simulateReplacement(s, 4, p).steps.map((x) => x.victim);
       expect(victims('clock')).toEqual(victims('second-chance'));
     }
   });
@@ -66,7 +103,12 @@ describe('page replacement', () => {
 
 describe('address translation', () => {
   it('2500 with 1 KB pages is page 2, offset 452; frame 5 gives 5572', () => {
-    expect(translate(2500, 1024, [null, null, 5])).toMatchObject({ page: 2, offset: 452, physical: 5572, status: 'ok' });
+    expect(translate(2500, 1024, [null, null, 5])).toMatchObject({
+      page: 2,
+      offset: 452,
+      physical: 5572,
+      status: 'ok',
+    });
   });
   it('separates a page fault from an invalid address', () => {
     expect(translate(100, 1024, [null]).status).toBe('page-fault');
@@ -89,7 +131,8 @@ describe('contiguous allocation', () => {
   it('solves the textbook partition problem', () => {
     const parts = [100, 500, 200, 300, 600];
     const procs = [212, 417, 112, 426];
-    const where = (s: 'first' | 'best' | 'worst') => fitIntoPartitions(parts, procs, s).map((x) => (x.partition === null ? null : parts[x.partition]));
+    const where = (s: 'first' | 'best' | 'worst') =>
+      fitIntoPartitions(parts, procs, s).map((x) => (x.partition === null ? null : parts[x.partition]));
     expect(where('first')).toEqual([500, 600, 500, null]);
     expect(where('best')).toEqual([300, 500, 200, 600]);
     expect(where('worst')).toEqual([600, 500, 600, null]);
@@ -113,7 +156,8 @@ describe('contiguous allocation', () => {
 
   it('reports external fragmentation, which compaction cures', () => {
     let s = createContiguous(40);
-    for (const id of ['a', 'b', 'c', 'd']) s = (allocate(s, id, 10, 'first') as { state: ContiguousState }).state;
+    for (const id of ['a', 'b', 'c', 'd'])
+      s = (allocate(s, id, 10, 'first') as { state: ContiguousState }).state;
     s = release(release(s, 'a'), 'c');
     expect(memoryStats(s)).toMatchObject({ free: 20, largestHole: 10, holes: 2, externalIndex: 0.5 });
     expect(allocate(s, 'e', 15, 'best')).toMatchObject({ ok: false, compactionWouldHelp: true });
@@ -132,7 +176,8 @@ describe('contiguous allocation', () => {
       const r = createRng(seed);
       const live: string[] = [];
       const ops = Array.from({ length: 60 }, (_, i) => {
-        if (live.length && nextInt(r, 0, 2) === 0) return { type: 'free' as const, id: live.splice(nextInt(r, 0, live.length - 1), 1)[0] };
+        if (live.length && nextInt(r, 0, 2) === 0)
+          return { type: 'free' as const, id: live.splice(nextInt(r, 0, live.length - 1), 1)[0] };
         live.push(`b${i}`);
         return { type: 'alloc' as const, id: `b${i}`, size: nextInt(r, 1, 60) };
       });
@@ -153,12 +198,21 @@ describe('contiguous allocation', () => {
 describe('buddy allocator', () => {
   it('splits down to the needed size and merges back to one block', () => {
     let s: BuddyState = createBuddy(256, 16);
-    for (const [id, n] of [['a', 30], ['b', 100], ['c', 17]] as const) {
+    for (const [id, n] of [
+      ['a', 30],
+      ['b', 100],
+      ['c', 17],
+    ] as const) {
       const r = buddyAllocate(s, id, n);
       if ('error' in r) throw new Error(r.error);
       s = r.state;
     }
-    expect(s.blocks.map((b) => `${b.owner ?? '-'}@${b.start}+${b.size}`)).toEqual(['a@0+32', 'c@32+32', '-@64+64', 'b@128+128']);
+    expect(s.blocks.map((b) => `${b.owner ?? '-'}@${b.start}+${b.size}`)).toEqual([
+      'a@0+32',
+      'c@32+32',
+      '-@64+64',
+      'b@128+128',
+    ]);
     for (const id of ['a', 'b', 'c']) s = buddyFree(s, id).state;
     expect(s.blocks).toEqual([{ start: 0, size: 256, owner: null, requested: 0 }]);
   });

@@ -1,8 +1,29 @@
 import type { SystemConfig } from '../core/SystemConfig';
-import type { Cpu, DiskState, Frame, KernelState, PageTableEntry, Pid, ProcessState, Tid, TlbEntry, WaitInfo, Channel, Counters, Instr, OpenFile } from '../core/types';
+import type {
+  Cpu,
+  DiskState,
+  Frame,
+  KernelState,
+  PageTableEntry,
+  Pid,
+  ProcessState,
+  Tid,
+  TlbEntry,
+  WaitInfo,
+  Channel,
+  Counters,
+  Instr,
+  OpenFile,
+} from '../core/types';
 import type { Kernel } from '../core/Kernel';
-import { processMetrics, systemMetrics, type ProcessMetrics, type SystemMetrics } from '../metrics/MetricsCollector';
+import {
+  processMetrics,
+  systemMetrics,
+  type ProcessMetrics,
+  type SystemMetrics,
+} from '../metrics/MetricsCollector';
 import { POLICIES } from '../scheduling';
+import type { GanttSegment } from '../metrics/Timeline';
 import type { MutexState } from '../synchronization/Mutex';
 import type { SemaphoreState } from '../synchronization/Semaphore';
 
@@ -82,7 +103,8 @@ export function buildView(k: Kernel): KernelView {
     });
   const cycle = k.sync.findDeadlock();
   const resident = new Map<Pid, number>();
-  for (const f of s.memory.frames) if (f.pid !== null && !f.busy) resident.set(f.pid, (resident.get(f.pid) ?? 0) + 1);
+  for (const f of s.memory.frames)
+    if (f.pid !== null && !f.busy) resident.set(f.pid, (resident.get(f.pid) ?? 0) + 1);
   return {
     now: s.now,
     step: s.step,
@@ -104,7 +126,9 @@ export function buildView(k: Kernel): KernelView {
         terminationReason: p.terminationReason,
         reaped: p.reaped,
         createdAt: p.createdAt,
-        owns: [...s.mutexes.values()].filter((x) => x.owner !== null && p.threads.includes(x.owner)).map((x) => x.name),
+        owns: [...s.mutexes.values()]
+          .filter((x) => x.owner !== null && p.threads.includes(x.owner))
+          .map((x) => x.name),
         threads: p.threads.map((tid) => {
           const t = k.thread(tid);
           return {
@@ -138,7 +162,11 @@ export function buildView(k: Kernel): KernelView {
     shared: [...s.shared],
     channels: [...s.channels.values()],
     deadlock: cycle ? cycle.map((t) => k.procs.tlabel(k.thread(t))) : null,
-    fs: { usedBlocks: s.fs.bitmap.filter(Boolean).length, totalBlocks: s.fs.bitmap.length, version: s.fs.version },
+    fs: {
+      usedBlocks: s.fs.bitmap.filter(Boolean).length,
+      totalBlocks: s.fs.bitmap.length,
+      version: s.fs.version,
+    },
     counters: s.counters,
     system: systemMetrics(s, metrics),
     nextEvents: k.queue.list(8).map((e) => ({ time: e.time, type: e.type, pid: e.pid })),
@@ -165,7 +193,8 @@ export function diffViews(a: KernelView, b: KernelView): string[] {
     for (const r of o.owns) if (!p.owns.includes(r)) out.push(`${label} released ${r}`);
     p.threads.forEach((t, i) => {
       const u = o.threads[i];
-      if (u && u.pc !== t.pc) out.push(`${label}${p.threads.length > 1 ? ` ${t.name}` : ''}: program counter ${u.pc} → ${t.pc}`);
+      if (u && u.pc !== t.pc)
+        out.push(`${label}${p.threads.length > 1 ? ` ${t.name}` : ''}: program counter ${u.pc} → ${t.pc}`);
     });
   }
   for (const p of before.values()) out.push(`${p.name} (P${p.pid}) left the process table`);
@@ -178,7 +207,8 @@ export function diffViews(a: KernelView, b: KernelView): string[] {
     else if (!o.dirty && f.dirty) out.push(`Frame ${f.id} became dirty`);
   });
   if (a.disk.head !== b.disk.head) out.push(`Disk head moved ${a.disk.head} → ${b.disk.head}`);
-  if (a.disk.queue.length !== b.disk.queue.length) out.push(`Disk queue length ${a.disk.queue.length} → ${b.disk.queue.length}`);
+  if (a.disk.queue.length !== b.disk.queue.length)
+    out.push(`Disk queue length ${a.disk.queue.length} → ${b.disk.queue.length}`);
   for (const [name, v] of b.shared) {
     const o = a.shared.find(([n]) => n === name)?.[1];
     if (o !== v) out.push(`Shared variable ${name}: ${o ?? 'unset'} → ${v}`);
@@ -186,4 +216,27 @@ export function diffViews(a: KernelView, b: KernelView): string[] {
   if (!a.deadlock && b.deadlock) out.push(`Deadlock formed: ${b.deadlock.join(' → ')}`);
   if (a.deadlock && !b.deadlock) out.push('Deadlock cleared');
   return out;
+}
+
+/** The intervals still in progress, which the timeline only records once they end. */
+export function openSegments(view: KernelView): GanttSegment[] {
+  return view.cpus
+    .filter((c) => view.now > c.segmentStart)
+    .map((c) => {
+      const p = view.processes.find((x) => x.threads.some((t) => t.tid === c.tid));
+      const run = c.phase === 'run';
+      return {
+        cpu: c.id,
+        kind: c.phase,
+        pid: run ? (p?.pid ?? null) : null,
+        tid: run ? c.tid : null,
+        name: run ? (p?.name ?? '') : c.phase,
+        start: c.segmentStart,
+        end: view.now,
+        step: view.step,
+        decision: c.decision,
+        stop: 'still in progress',
+        remaining: null,
+      };
+    });
 }

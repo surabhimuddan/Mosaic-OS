@@ -1,3 +1,4 @@
+import { plural } from './text';
 import { FileManager } from '../filesystem/FileManager';
 import { createFs, importImage } from '../filesystem/VirtualFileSystem';
 import { IOManager } from '../io/IOManager';
@@ -52,7 +53,9 @@ export function createState(config: SystemConfig): KernelState {
     agingPending: false,
     boostPending: false,
     memory: {
-      frames: Array.from({ length: config.frames }, (_, i) => MemoryManager.frame(i, i < config.kernelFrames)),
+      frames: Array.from({ length: config.frames }, (_, i) =>
+        MemoryManager.frame(i, i < config.kernelFrames),
+      ),
       tables: new Map(),
       tlb: [],
       loads: [],
@@ -138,9 +141,19 @@ export class Kernel {
     this.s = createState(makeConfig(source as Partial<SystemConfig>));
     this.queue = new EventQueue(this.s.queue);
     const c = this.s.config;
-    this.emit('BOOT', `MOSAIC kernel up: ${c.cores} CPU(s), ${c.frames} frames of ${c.pageSize} bytes, scheduler ${c.scheduler}, seed ${c.seed}`);
+    this.emit(
+      'BOOT',
+      `MOSAIC kernel up: ${plural(c.cores, 'CPU')}, ${c.frames} frames of ${c.pageSize} bytes, scheduler ${c.scheduler}, seed ${c.seed}`,
+    );
     if (c.sampleInterval > 0) this.queue.push('METRICS_SAMPLED', c.sampleInterval, { background: true });
-    if (c.init) this.procs.spawn({ name: 'init', kind: 'system', priority: 0, pages: 2, program: [{ op: 'COMPUTE', ms: 1 }, { op: 'WAIT_INPUT' }] });
+    if (c.init)
+      this.procs.spawn({
+        name: 'init',
+        kind: 'system',
+        priority: 0,
+        pages: 2,
+        program: [{ op: 'COMPUTE', ms: 1 }, { op: 'WAIT_INPUT' }],
+      });
   }
 
   thread(tid: Tid): Thread {
@@ -156,7 +169,11 @@ export class Kernel {
   }
 
   /** Append to the observable log. The sequence advances even when recording is off, so replays agree. */
-  emit(type: LogType, message: string, extra: Pick<LogEvent, 'pid' | 'tid' | 'resource' | 'data'> = {}): number {
+  emit(
+    type: LogType,
+    message: string,
+    extra: Pick<LogEvent, 'pid' | 'tid' | 'resource' | 'data'> = {},
+  ): number {
     const seq = ++this.s.logSeq;
     if (this.rec.enabled) {
       const { trace } = this.s.config;
@@ -181,7 +198,8 @@ export class Kernel {
       case 'spawn':
         return { ok: true, pid: this.procs.spawn(cmd.spec).pid };
       case 'kill': {
-        if (this.procs.live(cmd.pid).kind === 'system') throw new Error('system processes cannot be terminated');
+        if (this.procs.live(cmd.pid).kind === 'system')
+          throw new Error('system processes cannot be terminated');
         this.procs.terminate(cmd.pid, cmd.reason ?? 'killed by the user', 137);
         return { ok: true };
       }
@@ -192,11 +210,15 @@ export class Kernel {
         this.procs.resume(cmd.pid);
         return { ok: true };
       case 'nice': {
-        if (!Number.isInteger(cmd.priority) || cmd.priority < 0 || cmd.priority > 99) throw new Error('priority must be an integer from 0 to 99');
+        if (!Number.isInteger(cmd.priority) || cmd.priority < 0 || cmd.priority > 99)
+          throw new Error('priority must be an integer from 0 to 99');
         const p = this.procs.live(cmd.pid);
         const old = p.priority;
         p.priority = cmd.priority;
-        this.emit('PRIORITY_CHANGED', `${this.procs.label(cmd.pid)} priority ${old} → ${cmd.priority}`, { pid: cmd.pid, data: { old, priority: cmd.priority } });
+        this.emit('PRIORITY_CHANGED', `${this.procs.label(cmd.pid)} priority ${old} → ${cmd.priority}`, {
+          pid: cmd.pid,
+          data: { old, priority: cmd.priority },
+        });
         if (s.ready.length) this.sched.requestSchedule();
         return { ok: true };
       }
@@ -205,15 +227,26 @@ export class Kernel {
         if (cold.length) throw new Error(`${cold.join(', ')} can only change at boot`);
         const old = s.config;
         s.config = makeConfig({ ...old, ...cmd.patch });
-        const changes = Object.keys(cmd.patch).map((key) => `${key} ${String(old[key as keyof SystemConfig])} → ${String(s.config[key as keyof SystemConfig])}`);
+        const changes = Object.keys(cmd.patch).map(
+          (key) =>
+            `${key} ${String(old[key as keyof SystemConfig])} → ${String(s.config[key as keyof SystemConfig])}`,
+        );
         this.emit('CONFIG_CHANGED', `Configuration: ${changes.join(', ')}`, { data: { patch: cmd.patch } });
-        if (cmd.patch.syscallCost !== undefined) for (const t of s.threads.values()) this.procs.recomputeTail(t);
-        if (['scheduler', 'quantum', 'priorityOrder', 'agingInterval', 'boostInterval'].some((key) => key in cmd.patch)) this.sched.onConfigChange();
+        if (cmd.patch.syscallCost !== undefined)
+          for (const t of s.threads.values()) this.procs.recomputeTail(t);
+        if (
+          ['scheduler', 'quantum', 'priorityOrder', 'agingInterval', 'boostInterval'].some(
+            (key) => key in cmd.patch,
+          )
+        )
+          this.sched.onConfigChange();
         return { ok: true };
       }
       case 'resizeFrames':
         this.mem.resize(cmd.frames);
-        this.emit('CONFIG_CHANGED', `Physical memory is now ${cmd.frames} frames`, { data: { frames: cmd.frames } });
+        this.emit('CONFIG_CHANGED', `Physical memory is now ${cmd.frames} frames`, {
+          data: { frames: cmd.frames },
+        });
         return { ok: true };
       case 'input': {
         const p = this.procs.live(cmd.pid);
@@ -221,9 +254,23 @@ export class Kernel {
         if (cmd.work.length > 500) throw new Error('too much work in one input event');
         t.program.push(...cmd.work.map((i) => ({ ...i })), { op: 'WAIT_INPUT' });
         s.counters.interrupts++;
-        this.emit('INTERRUPT_RAISED', `Input device raised an interrupt for ${this.procs.label(cmd.pid)}: ${cmd.label ?? 'user input'}`, { pid: cmd.pid, tid: t.tid, resource: 'keyboard' });
-        this.emit('INTERRUPT_HANDLED', `Input delivered to ${this.procs.label(cmd.pid)}: ${cmd.label ?? 'user input'}`, { pid: cmd.pid, tid: t.tid, resource: 'keyboard', data: { device: 'keyboard', what: cmd.label ?? 'user input' } });
-        if (t.wait?.reason === 'input') this.procs.wake(t.tid, `input arrived (${cmd.label ?? 'user input'})`);
+        this.emit(
+          'INTERRUPT_RAISED',
+          `Input device raised an interrupt for ${this.procs.label(cmd.pid)}: ${cmd.label ?? 'user input'}`,
+          { pid: cmd.pid, tid: t.tid, resource: 'keyboard' },
+        );
+        this.emit(
+          'INTERRUPT_HANDLED',
+          `Input delivered to ${this.procs.label(cmd.pid)}: ${cmd.label ?? 'user input'}`,
+          {
+            pid: cmd.pid,
+            tid: t.tid,
+            resource: 'keyboard',
+            data: { device: 'keyboard', what: cmd.label ?? 'user input' },
+          },
+        );
+        if (t.wait?.reason === 'input')
+          this.procs.wake(t.tid, `input arrived (${cmd.label ?? 'user input'})`);
         else t.pendingInput++;
         return { ok: true };
       }
@@ -235,7 +282,8 @@ export class Kernel {
         s.shared.set(cmd.name, cmd.value);
         return { ok: true };
       case 'channel':
-        if (!Number.isInteger(cmd.capacity) || cmd.capacity < 0 || cmd.capacity > 1024) throw new Error('capacity must be 0–1024');
+        if (!Number.isInteger(cmd.capacity) || cmd.capacity < 0 || cmd.capacity > 1024)
+          throw new Error('capacity must be 0–1024');
         this.ipc.channel(cmd.name, cmd.capacity);
         return { ok: true };
       case 'recoverDeadlock':
@@ -244,7 +292,11 @@ export class Kernel {
         return this.files.command(cmd.pid, cmd.op);
       case 'loadFs': {
         const errors = importImage(s.fs, cmd.image, s.config.fileAllocation);
-        this.emit('FILE_SYSTEM', `File system mounted: ${cmd.image.files.length} file(s), ${cmd.image.dirs.length} director${cmd.image.dirs.length === 1 ? 'y' : 'ies'}`, { data: { errors } });
+        this.emit(
+          'FILE_SYSTEM',
+          `File system mounted: ${plural(cmd.image.files.length, 'file')}, ${cmd.image.dirs.length} director${cmd.image.dirs.length === 1 ? 'y' : 'ies'}`,
+          { data: { errors } },
+        );
         return { ok: true, value: errors.join('\n') };
       }
       case 'reap':
@@ -259,7 +311,8 @@ export class Kernel {
     const { s } = this;
     if (ev.time < s.now) throw new Error(`time ran backwards: ${ev.type} at ${ev.time}, now ${s.now}`);
     if (ev.time === s.sameTime.time) {
-      if (++s.sameTime.count > SAME_TIME_LIMIT) throw new Error(`kernel panic: more than ${SAME_TIME_LIMIT} events at t=${s.now}`);
+      if (++s.sameTime.count > SAME_TIME_LIMIT)
+        throw new Error(`kernel panic: more than ${SAME_TIME_LIMIT} events at t=${s.now}`);
     } else s.sameTime = { time: ev.time, count: 1 };
     s.now = ev.time;
     s.step++;

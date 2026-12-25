@@ -1,3 +1,4 @@
+import { plural } from '../core/text';
 import type { ReplacementId } from '../core/SystemConfig';
 import { nextFloat, type RngState } from '../core/RandomGenerator';
 
@@ -37,7 +38,11 @@ const minBy = (xs: FrameMeta[], key: (f: FrameMeta) => number) =>
  * Pick a victim among `candidates` (resident, unpinned frames in frame order). Mutates the reference
  * bits for Clock and Second Chance, because clearing them is part of those algorithms.
  */
-export function chooseVictim(policy: ReplacementId, candidates: FrameMeta[], ctx: VictimContext): VictimChoice {
+export function chooseVictim(
+  policy: ReplacementId,
+  candidates: FrameMeta[],
+  ctx: VictimContext,
+): VictimChoice {
   if (candidates.length === 0) throw new Error('chooseVictim needs at least one candidate');
   const scored = (key: (f: FrameMeta) => number | null) =>
     candidates.map((f) => ({ frame: f.id, score: key(f) }));
@@ -45,11 +50,21 @@ export function chooseVictim(policy: ReplacementId, candidates: FrameMeta[], ctx
   switch (policy) {
     case 'fifo': {
       const v = minBy(candidates, (f) => f.loadedAt);
-      return { frame: v.id, hand: ctx.hand, scores: scored((f) => f.loadedAt), reason: 'it was loaded earliest' };
+      return {
+        frame: v.id,
+        hand: ctx.hand,
+        scores: scored((f) => f.loadedAt),
+        reason: 'it was loaded earliest',
+      };
     }
     case 'lru': {
       const v = minBy(candidates, (f) => f.lastUsed);
-      return { frame: v.id, hand: ctx.hand, scores: scored((f) => f.lastUsed), reason: 'it was used least recently' };
+      return {
+        frame: v.id,
+        hand: ctx.hand,
+        scores: scored((f) => f.lastUsed),
+        reason: 'it was used least recently',
+      };
     }
     case 'lfu': {
       const least = Math.min(...candidates.map((f) => f.frequency));
@@ -63,7 +78,12 @@ export function chooseVictim(policy: ReplacementId, candidates: FrameMeta[], ctx
     }
     case 'random': {
       const v = candidates[Math.floor(nextFloat(ctx.rng) * candidates.length)];
-      return { frame: v.id, hand: ctx.hand, scores: scored(() => null), reason: 'the seeded generator selected it' };
+      return {
+        frame: v.id,
+        hand: ctx.hand,
+        scores: scored(() => null),
+        reason: 'the seeded generator selected it',
+      };
     }
     case 'optimal': {
       if (!ctx.nextUse) throw new Error('Optimal replacement requires the future reference string');
@@ -96,7 +116,7 @@ export function chooseVictim(policy: ReplacementId, candidates: FrameMeta[], ctx
             hand: ctx.hand,
             scores: scored((f) => f.loadedAt),
             reason: spared.length
-              ? `${spared.length} older page(s) had their reference bit set and got a second chance; this was the first with a clear bit`
+              ? `${plural(spared.length, 'older page')} got a second chance because the reference bit was set; this was the first with a clear bit`
               : 'it is the oldest page and its reference bit is clear',
           };
         }
@@ -118,7 +138,7 @@ export function chooseVictim(policy: ReplacementId, candidates: FrameMeta[], ctx
               frame: f.id,
               hand: next,
               scores: scored((x) => (x.referenced ? 1 : 0)),
-              reason: `the hand cleared ${cleared} reference bit(s) before reaching this frame, whose bit was already 0`,
+              reason: `the hand cleared ${plural(cleared, 'reference bit')} before reaching this frame, whose bit was already 0`,
             };
           }
           f.referenced = false;

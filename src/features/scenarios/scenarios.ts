@@ -110,7 +110,7 @@ export const SCENARIOS: Scenario[] = [
     watch: [
       'Reads and writes do not enter the kernel',
       'The semaphores do',
-      'Compare the number of system calls with message passing',
+      'It takes twice as many system calls as message passing: for tiny messages the semaphores cost more than the copy saves',
     ],
     config: { scheduler: 'rr', quantum: 4, syscallCost: 1 },
     setup: [
@@ -276,7 +276,7 @@ export const SCENARIOS: Scenario[] = [
     title: 'Saving a file',
     summary: 'Open, write and close, from system call to disk interrupt.',
     watch: [
-      'Four system calls',
+      'Three system calls: open, write, close',
       'Blocks allocated by the file system',
       'The process sleeps until the last block is written',
     ],

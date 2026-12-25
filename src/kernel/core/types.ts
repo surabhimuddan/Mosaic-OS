@@ -12,13 +12,7 @@ export type Tid = number;
 export type Time = number;
 
 export type ProcessState =
-  | 'NEW'
-  | 'READY'
-  | 'RUNNING'
-  | 'WAITING'
-  | 'SUSPENDED_READY'
-  | 'SUSPENDED_WAITING'
-  | 'TERMINATED';
+  'NEW' | 'READY' | 'RUNNING' | 'WAITING' | 'SUSPENDED_READY' | 'SUSPENDED_WAITING' | 'TERMINATED';
 
 /**
  * The instruction set of the simulated CPU. Programs are data, never code: there is no path from
