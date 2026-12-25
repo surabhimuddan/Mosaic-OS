@@ -141,9 +141,13 @@ for (const trace of ['off', 'essential', 'full'] as const) {
   const k = new Kernel({ ...WORKLOAD, trace: 'full' }, new Recorder());
   load((spec) => k.dispatch({ type: 'spawn', spec }), 40, 4000);
   const heap = () => (gc(), process.memoryUsage().heapUsed / 1048576);
-  const before = heap();
   let events = 0;
-  while (k.queue.hasForegroundWork() && events < 200_000 && k.step()) events++;
+  const runTo = (n: number) => {
+    while (k.queue.hasForegroundWork() && events < n && k.step()) events++;
+  };
+  runTo(50_000); // the history buffers are full by now
+  const before = heap();
+  runTo(200_000);
   const after = heap();
   results['heap growth'] = {
     events,
@@ -153,8 +157,8 @@ for (const trace of ['off', 'essential', 'full'] as const) {
     logDropped: k.rec.log.dropped,
   };
   say(
-    'Heap growth over a long run',
-    `${(after - before).toFixed(1)} MB after ${int(events)} events (${int(k.rec.log.items.length)} log entries kept, ${int(k.rec.log.dropped)} dropped)`,
+    'Heap change from event 50,000 to 200,000',
+    `${(after - before).toFixed(1)} MB (${int(k.rec.log.items.length)} log entries kept, ${int(k.rec.log.dropped)} dropped)`,
   );
 }
 
