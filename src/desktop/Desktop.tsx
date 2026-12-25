@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { XRay } from '../features/xray/XRay';
 import { call, returnToLive, useKernel } from '../stores/kernel';
 import { prefersReducedMotion, setPrefs, usePrefs } from '../stores/prefs';
@@ -24,7 +24,9 @@ export const togglePlay = () => {
 };
 
 function useShortcuts() {
-  useEffect(() => {
+  // A layout effect, so that the desktop is never visible without listening. On a slow computer an
+  // ordinary effect came hundreds of milliseconds later, and keys pressed until then were lost.
+  useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey && !e.altKey && e.code === 'Space') {
         e.preventDefault();
