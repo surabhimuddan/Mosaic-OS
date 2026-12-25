@@ -22,7 +22,8 @@ import {
 } from '../stores/windows';
 import { procColor } from '../ui/format';
 import { PixelIcon } from './PixelIcon';
-import { act, closeWindow } from './controller';
+import { REPORT_FORM } from '../apps/report/form';
+import { act, closeWindow, openApp } from './controller';
 import { appById } from './registry';
 
 class AppBoundary extends Component<{ children: ReactNode; title: string }, { error: string | null }> {
@@ -40,6 +41,15 @@ class AppBoundary extends Component<{ children: ReactNode; title: string }, { er
           <button type="button" className="btn" onClick={() => this.setState({ error: null })}>
             Try again
           </button>
+          {REPORT_FORM && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => openApp('report', { app: this.props.title, error: this.state.error! })}
+            >
+              Report this
+            </button>
+          )}
         </div>
       </div>
     );
