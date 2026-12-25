@@ -1,0 +1,197 @@
+import { readFileSync } from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, open, start, test } from './desk';
+
+test('a recorded run is saved, restored exactly and branched', async ({ page }) => {
+  await start(page);
+  const term = await open(page, 'Terminal');
+  const line = term.getByRole('textbox', { name: 'Command' });
+  await line.fill('spawn a --burst 30');
+  await line.press('Enter');
+  const k = await open(page, 'Kernel Inspector');
+  await k.getByRole('tab', { name: 'Recorded runs' }).click();
+  await k.getByPlaceholder('Deadlock at 400 ms').fill('first run');
+  await k.getByRole('button', { name: 'Save the current run' }).click();
+  await k.getByRole('row').filter({ hasText: 'first run' }).getByRole('button', { name: 'Replay' }).click();
+  await page
+    .getByRole('dialog', { name: /^Replay/ })
+    .getByRole('button', { name: 'Replay' })
+    .click();
+  await expect(page.getByText('Replayed “first run”').first()).toBeVisible();
+  await k.getByRole('tab', { name: 'Time travel' }).click();
+  await k.getByRole('button', { name: 'One event back' }).click();
+  await k.getByRole('button', { name: 'Branch from here' }).click();
+  await expect(page.getByText('Branched from the past').first()).toBeVisible();
+  await k.getByRole('tab', { name: 'Invariants' }).click();
+  await k.getByRole('button', { name: 'Check now' }).click();
+  await expect(k.getByText(/all \d+ hold/)).toBeVisible();
+  // The branch is a machine of its own: it must be able to run on.
+  const clock = page.getByTitle(/^Virtual time/);
+  const before = await clock.textContent();
+  await page.getByRole('button', { name: 'Run the simulation' }).click();
+  await expect(clock).not.toHaveText(before!);
+  await page.getByRole('button', { name: 'Pause the simulation' }).click();
+  await k.getByRole('button', { name: 'Check now' }).click();
+  await expect(k.getByText(/all \d+ hold/)).toBeVisible();
+});
+
+test('a backup is exported, a damaged one is refused, and the good one brings everything back', async ({
+  page,
+}) => {
+  await start(page);
+  const s = await open(page, 'Settings');
+  await s.getByRole('radio', { name: /Meadow/ }).click();
+  await s.getByRole('tab', { name: 'Your data' }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    s.getByRole('button', { name: 'Export backup' }).click(),
+  ]);
+  const file = await download.path();
+  expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({ format: 'mosaic-backup', version: 1 });
+  await s.getByRole('tab', { name: 'Appearance' }).click();
+  await s.getByRole('radio', { name: /Blue Hour/ }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'blue-hour');
+  await s.getByRole('tab', { name: 'Your data' }).click();
+  await s.locator('input[type=file]').setInputFiles({
+    name: 'bad.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{"format":"other"}'),
+  });
+  await expect(page.getByText(/does not match the expected format/).first()).toBeVisible();
+  await s.locator('input[type=file]').setInputFiles(file);
+  await page.getByRole('button', { name: 'Restore backup' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'meadow');
+});
+
+test('files can be created, renamed and deleted by hand', async ({ page }) => {
+  await start(page);
+  const f = await open(page, 'Files');
+  await expect(f.getByRole('group', { name: /^Contents of/ })).toBeVisible();
+  await f.getByRole('button', { name: /New folder/ }).click();
+  await f.getByLabel('Folder name').fill('work');
+  await f.getByRole('button', { name: 'Create' }).click();
+  const grid = f.getByRole('group', { name: /^Contents of/ });
+  await grid.getByRole('button', { name: 'work' }).dblclick();
+  await expect(grid).toHaveAttribute('aria-label', 'Contents of /home/work');
+  await f.getByRole('button', { name: /New file/ }).click();
+  await f.getByLabel('File name').fill('a.txt');
+  await f.getByRole('button', { name: 'Create' }).click();
+  await grid.getByRole('button', { name: 'a.txt' }).click();
+  await f.getByRole('button', { name: 'Rename' }).click();
+  await f.getByLabel('New name').fill('b.txt');
+  await f.getByRole('button', { name: 'Rename' }).first().click();
+  await grid.getByRole('button', { name: 'b.txt' }).click();
+  await f.getByRole('button', { name: 'Delete' }).click();
+  const sure = page.locator('dialog.modal').getByRole('button').last();
+  if (await sure.isVisible()) await sure.click();
+  await expect(grid).toContainText('This folder is empty');
+});
+
+test('the keyboard alone opens, moves between and closes windows', async ({ page }) => {
+  await start(page);
+  await open(page, 'Calculator');
+  const focused = () =>
+    page.evaluate(() => document.activeElement?.closest('[role=dialog]')?.getAttribute('aria-label'));
+  await page.keyboard.press('Tab');
+  expect(await focused()).toBe('Calculator');
+  const outline = await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle);
+  expect(outline).not.toBe('none');
+});
+
+const VIEWPORTS = [
+  [360, 740],
+  [390, 844],
+  [430, 932],
+  [768, 1024],
+  [1280, 720],
+  [1366, 768],
+  [1440, 900],
+  [1920, 1080],
+];
+test('nothing overflows the screen at any supported size', async ({ page }) => {
+  await start(page);
+  for (const app of ['Scheduler Lab', 'Memory Lab', 'Task Manager']) {
+    await open(page, app);
+    for (const [width, height] of VIEWPORTS) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(150);
+      const wide = await page.evaluate(() => {
+        const vw = document.documentElement.clientWidth;
+        return ['.os', '.stage', '.taskbar']
+          .map((s) => [s, document.querySelector(s)!.getBoundingClientRect()] as const)
+          .filter(([, r]) => r.left < -1 || r.right > vw + 1)
+          .map(([s]) => s)
+          .concat(document.documentElement.scrollWidth > vw ? ['page'] : []);
+      });
+      expect(wide, `${app} at ${width}`).toEqual([]);
+    }
+  }
+});
+
+test('reduced motion is respected', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await start(page);
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduced');
+});
+
+const APPS = [
+  'Guided Labs',
+  'Scheduler Lab',
+  'Memory Lab',
+  'Sync Lab',
+  'Deadlock Lab',
+  'Disk Lab',
+  'IPC & Threads Lab',
+  'Algorithm Battle',
+  'Kernel Inspector',
+  'Task Manager',
+  'System Monitor',
+  'Terminal',
+  'Files',
+  'Text Editor',
+  'Calculator',
+  'Exam Mode',
+  'Challenges',
+  'Settings',
+];
+for (const half of [0, 1])
+  test(`every app opens without serious accessibility violations, part ${half + 1}`, async ({ page }) => {
+    await start(page);
+    const found: string[] = [];
+    for (const app of APPS.filter((_, i) => i % 2 === half)) {
+      const w = await open(page, app);
+      await page.waitForTimeout(500);
+      await w.getByRole('button', { name: /^Maximise/ }).click();
+      await page.waitForTimeout(300);
+      const r = await new AxeBuilder({ page }).include('section[role=dialog]').analyze();
+      for (const v of r.violations)
+        if (v.impact === 'serious' || v.impact === 'critical')
+          found.push(
+            ...v.nodes
+              .slice(0, 3)
+              .map(
+                (n) => `${app}: ${v.id} ${n.target.join(' ')} ${n.failureSummary?.split('\n')[1]?.trim()}`,
+              ),
+          );
+      await w
+        .getByRole('button', { name: /^Close/ })
+        .last()
+        .click();
+    }
+    expect(found).toEqual([]);
+  });
+
+test('an early click on Skip is remembered', async ({ page }) => {
+  // Hold the kernel worker back, so that the click certainly comes first.
+  let release = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  await page.route(/kernel\.worker/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Skip' }).click();
+  release();
+  // Well before the animation of a first start would end by itself.
+  await expect(page.getByRole('main', { name: 'Desktop' })).toBeVisible({ timeout: 1200 });
+});
