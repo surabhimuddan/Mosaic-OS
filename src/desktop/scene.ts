@@ -132,6 +132,17 @@ class Buffer {
   }
 }
 
+/** The maker's signature. Every wallpaper hides it somewhere in the scenery. */
+const SIGNATURE = [
+  '####...........',
+  '#...#..........',
+  '#...#..##..###.',
+  '####..#..#.#..#',
+  '#.#...####.#..#',
+  '#..#..#....#..#',
+  '#...#..###.#..#',
+];
+
 /** Sum of a few sines: smooth, cheap, and repeatable from the seed. */
 function ridge(r: RngState, rough: number): (x: number) => number {
   const waves = Array.from({ length: 6 }, (_, i) => ({
@@ -247,6 +258,12 @@ export function paintScene(theme: Prefs['theme'], w: number, h: number): Scene {
         lights.push({ x, y, w: 1, h: 1, period: 9, phase: nextInt(r, 0, 8), color: p.ridges[3] });
     }
   }
+
+  /** Smooth the ground a little, so that the letters survive the dithering, and write on it. */
+  const sign = (x: number, y: number, ground: Rgb, ink: Rgb): void => {
+    b.rect(x - 1, y - 1, 17, 9, ground);
+    SIGNATURE.forEach((row, j) => [...row].forEach((dot, i) => dot === '#' && b.set(x + i, y + j, ink)));
+  };
 
   const grass = c(p.grass);
   const rock = c(p.rock);
@@ -478,6 +495,8 @@ export function paintScene(theme: Prefs['theme'], w: number, h: number): Scene {
       if (y > h * 0.93) b.set(x + 1, y, petals[nextInt(r, 0, 3)]);
       b.set(x, y + 1, grass[2]);
     }
+    // Mown into the lawn beside the observatory.
+    sign(Math.round(w * 0.58) + 40, Math.round(h * 0.865), grass[0], grass[1]);
   } else {
     still(w * 0.9, h * 0.94, 13);
     still(w * 0.2, h * 0.97, 15);
@@ -488,6 +507,8 @@ export function paintScene(theme: Prefs['theme'], w: number, h: number): Scene {
     tree(small - 6, t2(small - 6) + 1, 15, true);
     tree(small + 4, t2(small + 4) + 1, 19, true);
     const top = island(cx, cy, 82, 54, true);
+    // Carved into the rock below the machinery.
+    sign(cx - 9, cy + 33, rock[2], rock[1]);
     [
       [-70, 15, 1],
       [-62, 20, 1],
