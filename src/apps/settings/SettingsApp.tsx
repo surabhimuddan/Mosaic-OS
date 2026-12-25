@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { bootMachine } from '../../desktop/controller';
+import { bootMachine, openApp } from '../../desktop/controller';
 import { DEFAULT_FILES } from '../../desktop/defaultFiles';
 import type { AppProps } from '../../desktop/registry';
 import {
@@ -19,6 +19,7 @@ import { backupSchema, parseJson, type Prefs } from '../../storage/schemas';
 import { call, command } from '../../stores/kernel';
 import { bootConfig, setPrefs, usePrefs } from '../../stores/prefs';
 import { confirm, notify } from '../../stores/ui';
+import { REPORT_FORM } from '../report/form';
 import { Button, Check, NumberField, Panel, Segmented, Select, Tabs } from '../../ui/controls';
 import { download } from '../../ui/format';
 
@@ -413,6 +414,11 @@ function About() {
           ))}
         </dl>
       </Panel>
+      {REPORT_FORM && (
+        <Panel title="Found a bug, or have an idea?">
+          <Button onClick={() => openApp('report')}>Report a bug</Button>
+        </Panel>
+      )}
       <Panel title="What MOSAIC OS is">
         <p>
           An educational simulator. Processes, memory, disk and system calls exist only as data inside this
