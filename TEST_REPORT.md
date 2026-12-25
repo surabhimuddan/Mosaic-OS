@@ -1,0 +1,47 @@
+# Test report
+
+Run on 2026-12-25 in a Linux container: Node 22.24, Chromium through Playwright 1.66, Vitest 5.1. Only commands that were really executed are listed.
+
+## Final run
+
+| Command | Result |
+| --- | --- |
+| `npm run lint` | No errors, no warnings |
+| `npm run typecheck` | No errors |
+| `npm test` | 17 files, **352 tests passed**, 0 failed, 0 skipped |
+| `npm run build` | Passes. Main script 612 KB (194 KB compressed), kernel worker 175 KB; apps load on demand |
+| `npm run test:e2e` | **10 of 10 passed** against the production build. The long journey also passed six times in a row |
+| `npm run experiments` | 15 experiments, 34,975 measurements |
+| `npm run benchmark`, `npm run benchmark:browser` | See [EXPERIMENT_LOG.md](EXPERIMENT_LOG.md) |
+
+## What the numbers stand for
+
+One "test" often covers hundreds of cases:
+
+- 300 random workloads for each of seven policies, and 300 with I/O for each of five, against independent schedulers;
+- 500 reference strings for each of five replacement policies and 500 request sets for each of five disk algorithms, against independent versions;
+- 400 random machines with every invariant checked after every event;
+- 150 seeds for each exam generator;
+- the full state space of the small concurrency programs.
+
+## Browser checks
+
+- One journey from first boot through terminal, labs, X-Ray and settings to a restored experiment.
+- No horizontal overflow at eight sizes, from phone to 1920 × 1080.
+- axe-core finds no serious or critical problem in any app.
+- Keyboard only; reduced motion; backup and restore; files; save, replay, branch *and continue*.
+
+## Found by the final review
+
+| Problem | How it was found | Fix and regression test |
+| --- | --- | --- |
+| **Continuing a branch made from the past could stop the machine** ("time ran backwards"): the branch started with the clock of the live run | Random clicking through the interface. Every test had stopped right after branching | `Session.branch` uses the time of that moment. Three tests in `tests/scenarios/fuzz.test.ts` and `tests/integration/host.test.ts`, and the browser test now runs the branch |
+| **MLFQ did not demote a burst that ended exactly on its allotment** | Comparing with an independent scheduler that has I/O | `CpuManager.leaveCpu`; `tests/algorithms/scheduling.test.ts`. Experiments were run again |
+| A click on *Skip* before the machine was ready was ignored | One browser test failed once in three runs | The click is remembered (`src/desktop/Os.tsx`), with a browser test that fails without the fix. The test itself also pressed a key before the desktop existed; it now waits |
+| Choosing the placeholder of an example menu raised an error (only possible by script) | Random clicking | Ignored now |
+
+Afterwards, one-off checks that are not part of the repository: 1,768 random clicks and inputs over all 18 apps without an error, and 120,000 random actions on the kernel host without a violated invariant.
+
+## Not tested
+
+Windows, Firefox, Safari, real devices, screen readers, and any real deployment.
