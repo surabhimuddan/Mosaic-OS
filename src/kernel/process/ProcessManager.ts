@@ -291,7 +291,7 @@ export class ProcessManager {
       },
     });
     const parent = s.processes.get(p.ppid);
-    if (!parent || parent.completedAt !== null || parent.pid === 1) p.reaped = true;
+    if (!parent || parent.completedAt !== null || (s.config.init && parent.pid === 1)) p.reaped = true;
     else {
       const waiter = parent.threads.map((x) => this.k.thread(x)).find((t) => t.wait?.reason === 'child');
       if (waiter) {
