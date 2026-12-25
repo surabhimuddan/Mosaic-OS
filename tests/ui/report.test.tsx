@@ -20,6 +20,13 @@ describe('bug reports', () => {
     expect(reportUrl('https://forms.gle/xyz', 'details')).toBe('https://forms.gle/xyz');
   });
 
+  it('has a real form with a question for the details', async () => {
+    const real = await vi.importActual<typeof import('../../src/apps/report/form')>(
+      '../../src/apps/report/form',
+    );
+    expect([...new URL(reportUrl(real.REPORT_FORM, 'facts')).searchParams.values()]).toContain('facts');
+  });
+
   it('is listed once a form is set, and passes on the error but no file names', () => {
     expect(APPS.some((a) => a.id === 'report')).toBe(true);
     addWindow('editor', { path: '/home/secret-diary.txt' });
