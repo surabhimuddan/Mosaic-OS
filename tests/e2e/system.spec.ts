@@ -58,6 +58,11 @@ test('a backup is exported, a damaged one is refused, and the good one brings ev
     buffer: Buffer.from('{"format":"other"}'),
   });
   await expect(page.getByText(/does not match the expected format/).first()).toBeVisible();
+  // A slow reload leaves the old page running for a while. Whatever it still saves must not win.
+  await page.route('/', async (route) => {
+    await new Promise((r) => setTimeout(r, 2500));
+    await route.continue();
+  });
   await s.locator('input[type=file]').setInputFiles(file);
   await page.getByRole('button', { name: 'Restore backup' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'meadow');
