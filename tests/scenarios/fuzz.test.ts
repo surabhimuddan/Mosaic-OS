@@ -66,7 +66,7 @@ describe('whole-kernel fuzzing', () => {
       try {
         fuzz(seed, (s) => assertInvariants(s.kernel.s));
       } catch (e) {
-        throw new Error(`seed ${seed}: ${(e as Error).message}`);
+        throw new Error(`seed ${seed}: ${(e as Error).message}`, { cause: e });
       }
     }
   });
