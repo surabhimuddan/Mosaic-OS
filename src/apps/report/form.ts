@@ -2,7 +2,8 @@
  * Where bug reports go: the pre-filled link of a Google Form, with the word DETAILS typed into the question
  * for technical details. While this is empty, nothing in the interface mentions reports.
  */
-export const REPORT_FORM: string = '';
+export const REPORT_FORM: string =
+  'https://docs.google.com/forms/d/e/1FAIpQLSf1ZU6_vRUgqznuqIyU6XJq2ZAt4z_gDUbGwBYzlqC2KVc-Fg/viewform?usp=pp_url&entry.774101664=DETAILS';
 
 const PLACEHOLDER = 'DETAILS';
 

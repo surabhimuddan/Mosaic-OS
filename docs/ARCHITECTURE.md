@@ -7,7 +7,7 @@ MOSAIC OS is a browser application with no server. A discrete-event simulation o
 ```mermaid
 flowchart TB
   subgraph main["Main thread: the desktop"]
-    apps["18 apps<br/>src/apps"]
+    apps["19 apps<br/>src/apps"]
     wm["Window manager<br/>src/desktop"]
     xray["X-Ray Mode<br/>src/features/xray"]
     stores["Zustand stores<br/>src/stores"]

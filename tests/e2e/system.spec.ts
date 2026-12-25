@@ -160,6 +160,7 @@ const APPS = [
   'Exam Mode',
   'Challenges',
   'Settings',
+  'Report a Bug',
 ];
 for (const half of [0, 1])
   test(`every app opens without serious accessibility violations, part ${half + 1}`, async ({ page }) => {
