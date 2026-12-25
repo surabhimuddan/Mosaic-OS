@@ -17,6 +17,7 @@ import {
   restoreBackup,
   saveFiles,
   savePrefs,
+  thaw,
 } from '../../src/storage/db';
 import {
   backupSchema,
@@ -35,7 +36,10 @@ const run = () => {
   return s.save('a run');
 };
 
-beforeEach(clearAll);
+beforeEach(async () => {
+  await clearAll();
+  thaw();
+});
 
 describe('browser storage', () => {
   it('starts from defaults and remembers what is saved', async () => {
@@ -88,10 +92,26 @@ describe('browser storage', () => {
     expect(fingerprint(Session.restore(stored).kernel.s)).toBe(stored.fingerprint);
   });
 
+  it('nothing saved between a restore or a wipe and the reload survives', async () => {
+    await saveFiles(files);
+    const backup = await exportBackup(files);
+    const late = () => saveFiles({ dirs: [], files: [{ path: '/late.txt', content: 'old page' }] });
+    await restoreBackup(backup);
+    expect(await late()).toBe(false);
+    expect(await loadFiles()).toEqual(files);
+    thaw();
+    await clearAll();
+    await late();
+    expect(await loadFiles()).toBeNull();
+    thaw();
+    expect(await late()).toBe(true);
+  });
+
   it('a rejected backup leaves existing data intact', async () => {
     await saveFiles(files);
     await expect(restoreBackup({ format: 'mosaic-backup', version: 2 } as never)).rejects.toThrow();
     expect(await loadFiles()).toEqual(files);
+    expect(await saveFiles(files), 'and saving goes on').toBe(true);
   });
 });
 
