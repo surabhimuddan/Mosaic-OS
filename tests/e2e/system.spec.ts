@@ -219,3 +219,11 @@ test('the desktop listens to the keyboard from its first moment on screen', asyn
   await page.goto('/');
   await expect(page.getByRole('textbox', { name: 'Search apps' })).toBeFocused({ timeout: 5000 });
 });
+
+test('a demanding app opens on a slow computer while the machine runs', async ({ page }) => {
+  await start(page);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  const w = await open(page, 'Algorithm Battle');
+  await expect(w.getByRole('radiogroup', { name: 'Judge by' })).toBeVisible({ timeout: 15_000 });
+});

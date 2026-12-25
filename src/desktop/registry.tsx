@@ -1,5 +1,6 @@
-import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
+import type { ComponentType } from 'react';
 import type { Instr } from '../kernel/core/types';
+import { deferred } from './deferred';
 
 export interface AppProps {
   windowId: string;
@@ -18,7 +19,7 @@ export interface AppDef {
   process: string;
   description: string;
   group: 'System' | 'Everyday' | 'Labs' | 'Learn';
-  component: LazyExoticComponent<ComponentType<AppProps>>;
+  component: ComponentType<AppProps>;
   size: [number, number];
   /** Pages in the simulated address space. */
   pages: number;
@@ -34,7 +35,10 @@ export interface AppDef {
 const app = (
   d: Omit<AppDef, 'component'>,
   load: () => Promise<{ default: ComponentType<AppProps> }>,
-): AppDef => ({ ...d, component: lazy(load) });
+): AppDef => ({
+  ...d,
+  component: deferred(load, <div className="empty">Loading {d.title}…</div>),
+});
 
 export const APPS: AppDef[] = [
   app(
