@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useUi } from '../stores/ui';
 import { PixelIcon } from './PixelIcon';
 import { openApp } from './controller';
@@ -23,7 +23,7 @@ function LauncherPanel() {
     close();
     openApp(id);
   };
-  useEffect(() => {
+  useLayoutEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     ref.current?.querySelector('input')?.focus();
     const outside = (e: PointerEvent) => {
