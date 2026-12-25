@@ -10,7 +10,7 @@ Run on 2026-12-25 in a Linux container: Node 22.24, Chromium through Playwright 
 | `npm run typecheck` | No errors |
 | `npm test` | 17 files, **353 tests passed**, 0 failed, 0 skipped |
 | `npm run build` | Passes. Main script 612 KB (194 KB compressed), kernel worker 175 KB; apps load on demand |
-| `npm run test:e2e` | **11 of 11 passed** against the production build, and 33 of 33 with eight browsers at once on four processors |
+| `npm run test:e2e` | **13 of 13 passed** against the production build, under the security headers of the deployed site, and 39 of 39 with eight browsers at once on four processors |
 | `npm run experiments` | 15 experiments, 34,975 measurements |
 | `npm run benchmark`, `npm run benchmark:browser` | See [EXPERIMENT_LOG.md](EXPERIMENT_LOG.md) |
 
