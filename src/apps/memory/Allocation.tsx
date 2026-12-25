@@ -43,8 +43,8 @@ function MemoryBar({
         {blocks.map((b) => {
           const waste = b.owner ? b.size - b.requested : 0;
           const label = b.owner
-            ? `${b.owner}: ${b.requested} KB in a block of ${b.size} KB at ${b.start}${onPick && b.owner !== 'kernel' ? '. Select to free it' : ''}`
-            : `Hole of ${b.size} KB at ${b.start}`;
+            ? `${b.owner} ${b.size} KB block at ${b.start}, ${b.requested} KB requested${onPick && b.owner !== 'kernel' ? '. Select to free it' : ''}`
+            : `free ${b.size} KB hole at ${b.start}`;
           return (
             <button
               key={b.start}
@@ -60,8 +60,7 @@ function MemoryBar({
               disabled={!onPick || !b.owner || b.owner === 'kernel'}
               onClick={() => b.owner && onPick?.(b.owner)}
             >
-              <strong>{b.owner ?? 'free'}</strong>
-              <small>{b.size}</small>
+              <strong>{b.owner ?? 'free'}</strong> <small>{b.size}</small>
               {waste > 0 && <i style={{ width: `${(100 * waste) / b.size}%` }} />}
             </button>
           );

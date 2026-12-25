@@ -46,11 +46,11 @@
   --border: #c5d3e5;
   --border-strong: #8fa5c2;
   --text: #1c2b42;
-  --text-2: #596d89;
-  --text-3: #60728d;
+  --text-2: #4c5f7a;
+  --text-3: #566780;
   --blue: #2864b9;
-  --mint: #147c60;
-  --amber: #a46308;
+  --mint: #0f7056;
+  --amber: #8f5404;
   --coral: #b93a41;
   --lavender: #6a4ec0;
   --accent: #2864b9;
@@ -75,13 +75,14 @@
   color-scheme: light;
 }
 [data-theme='paper-terminal'] {
+  --bg: #efe8d9;
   --window: #fbf9f3;
   --elevated: #f3efe4;
   --sunken: #ece7da;
   --border: #d3cbb9;
   --border-strong: #a29a87;
-  --text-2: #5d6470;
-  --text-3: #636a75;
+  --text-2: #51586a;
+  --text-3: #5a6069;
   --taskbar: #f6f2e8;
   --shadow: rgb(82 72 52 / 0.24);
   --idle: #e8e2d4;
@@ -701,6 +702,10 @@ details > summary {
 .cell[style*='--cell:var'] {
   background: color-mix(in srgb, var(--cell) 24%, var(--window));
   border-color: var(--cell);
+}
+.cell[style*='--cell: var'] small,
+.cell[style*='--cell:var'] small {
+  color: var(--text);
 }
 .cell.free {
   color: var(--text-3);

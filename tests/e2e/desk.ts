@@ -1,0 +1,38 @@
+import { expect, test as base, type Locator, type Page } from '@playwright/test';
+
+/** Every test also fails on an uncaught error or a console error, whatever it was checking. */
+export const test = base.extend<{ quiet: void }>({
+  quiet: [
+    async ({ page }, use) => {
+      const problems: string[] = [];
+      page.on('pageerror', (e) => problems.push(e.message));
+      page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
+      await use();
+      expect(problems).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+export { expect };
+
+export async function start(page: Page): Promise<void> {
+  await page.goto('/');
+  // The boot screen may finish before the click lands.
+  await page
+    .getByRole('button', { name: 'Skip' })
+    .click({ timeout: 1500 })
+    .catch(() => {});
+  await page.getByRole('button', { name: 'Explore on my own' }).click();
+}
+
+export async function open(page: Page, title: string): Promise<Locator> {
+  await page.keyboard.press('Control+Space');
+  await page.getByRole('textbox', { name: 'Search apps' }).fill(title);
+  await page.keyboard.press('Enter');
+  const w = page.getByRole('dialog', { name: new RegExp(`${title}$`) });
+  await expect(w).toBeVisible();
+  return w;
+}
+
+export const close = (page: Page, title: string) =>
+  page.getByRole('button', { name: new RegExp(`^Close .*${title}$`) }).click();

@@ -189,7 +189,7 @@ export function GraphLab() {
                 key={i}
                 small
                 onClick={() => change({ ...g, edges: g.edges.filter((_, k) => k !== i) })}
-                aria-label={`Remove edge ${i + 1}`}
+                title="Remove this edge"
               >
                 {e.kind === 'request' ? `P${e.process} → R${e.resource}` : `R${e.resource} → P${e.process}`} ×
               </Button>
