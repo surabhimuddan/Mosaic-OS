@@ -10,7 +10,7 @@ Run on 2026-12-25 in a Linux container: Node 22.24, Chromium through Playwright 
 | `npm run typecheck` | No errors |
 | `npm test` | 17 files, **353 tests passed**, 0 failed, 0 skipped |
 | `npm run build` | Passes. Main script 612 KB (194 KB compressed), kernel worker 175 KB; apps load on demand |
-| `npm run test:e2e` | **10 of 10 passed** against the production build. The long journey also passed six times in a row |
+| `npm run test:e2e` | **11 of 11 passed** against the production build, and 33 of 33 with eight browsers at once on four processors |
 | `npm run experiments` | 15 experiments, 34,975 measurements |
 | `npm run benchmark`, `npm run benchmark:browser` | See [EXPERIMENT_LOG.md](EXPERIMENT_LOG.md) |
 
@@ -37,7 +37,8 @@ One "test" often covers hundreds of cases:
 | --- | --- | --- |
 | **Continuing a branch made from the past could stop the machine** ("time ran backwards"): the branch started with the clock of the live run | Random clicking through the interface. Every test had stopped right after branching | `Session.branch` uses the time of that moment. Three tests in `tests/scenarios/fuzz.test.ts` and `tests/integration/host.test.ts`, and the browser test now runs the branch |
 | **MLFQ did not demote a burst that ended exactly on its allotment** | Comparing with an independent scheduler that has I/O | `CpuManager.leaveCpu`; `tests/algorithms/scheduling.test.ts`. Experiments were run again |
-| A click on *Skip* before the machine was ready was ignored | One browser test failed once in three runs | The click is remembered (`src/desktop/Os.tsx`), with a browser test that fails without the fix. The test itself also pressed a key before the desktop existed; it now waits |
+| A click on *Skip* before the machine was ready was ignored | One browser test failed once in three runs | The click is remembered (`src/desktop/Os.tsx`), with a browser test that fails without the fix. |
+| **Keys pressed right after the desktop appeared were lost.** Keyboard shortcuts were attached 150 to 390 ms after the desktop became visible (CPU slowed down six times) | The journey test failed once here and once on `main`. The first time it was wrongly blamed on the test alone | Shortcuts and the first focus are set before the first paint (`src/desktop/Desktop.tsx`, `src/desktop/Launcher.tsx`, `src/apps/terminal/TerminalApp.tsx`). A browser test presses the key at the earliest possible moment: 5 of 5 failures before, passes after |
 | **A restored backup could be overwritten by the old page** in the moment before the reload; deleted data could come back the same way | A browser test failed on a slower CI machine after the merge | Writing is blocked from the restore until the reload (`src/storage/db.ts`). A test in `tests/integration/storage.test.ts`, and the browser test now holds the reload open for 2.5 s: 3 of 3 failures before, 6 of 6 passes after |
 | Choosing the placeholder of an example menu raised an error (only possible by script) | Random clicking | Ignored now |
 
