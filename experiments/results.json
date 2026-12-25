@@ -1,0 +1,5524 @@
+[
+ {
+  "id": "A1-policies",
+  "group": "CPU scheduling",
+  "title": "Ten scheduling policies on six workloads",
+  "question": "Which policy suits which kind of work?",
+  "seeds": [
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009,
+   1010,
+   1011,
+   1012,
+   1013,
+   1014,
+   1015,
+   1016,
+   1017,
+   1018,
+   1019,
+   1020,
+   1021,
+   1022,
+   1023,
+   1024,
+   1025,
+   1026,
+   1027,
+   1028,
+   1029,
+   1030
+  ],
+  "config": {
+   "quantum": 4,
+   "contextSwitchCost": 1,
+   "cores": 1,
+   "processes": 10,
+   "priorities": "random 1–9, 1 first"
+  },
+  "workload": "Ten generated processes per run. The shapes differ in burst length, I/O and arrival pattern.",
+  "observations": [
+   "Lowest average waiting time: Shortest Remaining Time First on CPU-bound (98.6 ms); Shortest Job First on I/O-bound (24.6 ms); Shortest Remaining Time First on Mixed (37.6 ms); Shortest Job First on Simultaneous (43.3 ms); Shortest Remaining Time First on Staggered (13.4 ms); Shortest Remaining Time First on One long, many short (15.2 ms).",
+   "The convoy effect is visible: with one long job ahead of nine short ones, FCFS waits 67.5 ms on average, Round Robin 20.5 ms and SRTF 15.2 ms.",
+   "Round Robin gives a quick first response on CPU-bound work (20.5 ms against 113.5 ms for FCFS) but pays with waiting time (247.8 ms against 113.5 ms).",
+   "On I/O-bound work the policies are close: average waiting runs from 24.6 to 40.7 ms, because few processes are ready at once.",
+   "Priorities do what they promise for urgent work: on CPU-bound jobs, processes with priority 1–3 wait 33.0 ms under preemptive priority and 116.0 ms under FCFS."
+  ],
+  "limitations": "SJF, SRTF and HRRN are given exact burst lengths, which a real scheduler must estimate. Only ten processes per run.",
+  "summary": [
+   {
+    "workload": "CPU-bound",
+    "setting": "",
+    "algorithm": "First Come First Served",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 113.477,
+     "avgTurnaround": 141.003,
+     "avgResponse": 113.477,
+     "maxWaiting": 228.5,
+     "contextSwitches": 9,
+     "utilization": 0.968019,
+     "overhead": 0.0319814,
+     "urgentWaiting": 115.973
+    },
+    "sd": {
+     "avgWaiting": 14.3818,
+     "avgTurnaround": 17.0185,
+     "avgResponse": 14.3818,
+     "maxWaiting": 24.4226,
+     "contextSwitches": 0,
+     "utilization": 0.00330315,
+     "overhead": 0.00330315,
+     "urgentWaiting": 30.1714
+    }
+   },
+   {
+    "workload": "CPU-bound",
+    "setting": "",
+    "algorithm": "Shortest Job First",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 99.1533,
+     "avgTurnaround": 126.68,
+     "avgResponse": 99.1533,
+     "maxWaiting": 229.267,
+     "contextSwitches": 9,
+     "utilization": 0.968019,
+     "overhead": 0.0319814,
+     "urgentWaiting": 103.136
+    },
+    "sd": {
+     "avgWaiting": 14.4226,
+     "avgTurnaround": 17.1804,
+     "avgResponse": 14.4226,
+     "maxWaiting": 25.2449,
+     "contextSwitches": 0,
+     "utilization": 0.00330315,
+     "overhead": 0.00330315,
+     "urgentWaiting": 39.7327
+    }
+   },
+   {
+    "workload": "CPU-bound",
+    "setting": "",
+    "algorithm": "Shortest Remaining Time First",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 98.6033,
+     "avgTurnaround": 126.13,
+     "avgResponse": 93.2167,
+     "maxWaiting": 229.867,
+     "contextSwitches": 9.6,
+     "utilization": 0.966115,
+     "overhead": 0.0338851,
+     "urgentWaiting": 98.3461
+    },
+    "sd": {
+     "avgWaiting": 13.886,
+     "avgTurnaround": 16.644,
+     "avgResponse": 10.8406,
+     "maxWaiting": 25.7518,
+     "contextSwitches": 0.813676,
+     "utilization": 0.00292213,
+     "overhead": 0.00292213,
+     "urgentWaiting": 39.1634
+    }
+   },
+   {
+    "workload": "CPU-bound",
+    "setting": "",
+    "algorithm": "Round Robin",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 247.843,
+     "avgTurnaround": 275.37,
+     "avgResponse": 20.5,
+     "maxWaiting": 292.433,
+     "contextSwitches": 71.2667,
+     "utilization": 0.794347,
+     "overhead": 0.205653,
+     "urgentWaiting": 245.629
+    },
+    "sd": {
+     "avgWaiting": 33.5296,
+     "avgTurnaround": 36.2396,
+     "avgResponse": 0,
+     "maxWaiting": 33.9784,
+     "contextSwitches": 7.49682,
+     "utilization": 0.00251042,
+     "overhead": 0.00251042,
+     "urgentWaiting": 39.0937
+    }
+   },
+   {
+    "workload": "CPU-bound",
+    "setting": "",
+    "algorithm": "Priority (non-preemptive)",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 113.843,
+     "avgTurnaround": 141.37,
+     "avgResponse": 113.843,
+     "maxWaiting": 241.267,
+     "contextSwitches": 9,
+     "utilization": 0.968019,
+     "overhead": 0.0319814,
+     "urgentWaiting": 43.5997
+    },
+    "sd": {
+     "avgWaiting": 15.561,
+     "avgTurnaround": 18.1721,
+     "avgResponse": 15.561,
+     "maxWaiting": 29.8894,
+     "contextSwitches": 0,
+     "utilization": 0.00330315,
+     "overhead": 0.00330315,
+     "urgentWaiting": 19.5089
+    }
+   },
+   {
+    "workload": "CPU-bound",
+    "setting": "",
+    "algorithm": "Priority (preemptive)",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 118.773,
+     "avgTurnaround": 146.3,
+     "avgResponse": 98.6433,
+     "maxWaiting": 245.9,
+     "contextSwitches": 10.7333,
+     "utilization": 0.962206,
+     "overhead": 0.0377939,
+     "urgentWaiting": 32.98
+    },
+    "sd": {
+     "avgWaiting": 14.9789,
+     "avgTurnaround": 17.5377,
+     "avgResponse": 15.7999,
+     "maxWaiting": 30.6654,
+     "contextSwitches": 0.827682,
+     "utilization": 0.00373229,
+     "overhead": 0.00373229,
+     "urgentWaiting": 19.9523
+    }
+   },
+   {
+    "workload": "CPU-bound",
+    "setting": "",
+    "algorithm": "Priority with aging",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 161.977,
+     "avgTurnaround": 189.503,
+     "avgResponse": 70.12,
+     "maxWaiting": 257.233,
+     "contextSwitches": 19.6333,
+     "utilization": 0.933487,
+     "overhead": 0.0665125,
+     "urgentWaiting": 82.3894
+    },
+    "sd": {
+     "avgWaiting": 27.1216,
+     "avgTurnaround": 29.708,
+     "avgResponse": 10.6482,
+     "maxWaiting": 30.4378,
+     "contextSwitches": 2.70992,
+     "utilization": 0.00514503,
+     "overhead": 0.00514503,
+     "urgentWaiting": 42.4024
+    }
+   },
+   {
+    "workload": "CPU-bound",
+    "setting": "",
+    "algorithm": "Highest Response Ratio Next",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 100.803,
+     "avgTurnaround": 128.33,
+     "avgResponse": 100.803,
+     "maxWaiting": 226.467,
+     "contextSwitches": 9,
+     "utilization": 0.968019,
+     "overhead": 0.0319814,
+     "urgentWaiting": 104.8
+    },
+    "sd": {
+     "avgWaiting": 13.9547,
+     "avgTurnaround": 16.7279,
+     "avgResponse": 13.9547,
+     "maxWaiting": 26.3239,
+     "contextSwitches": 0,
+     "utilization": 0.00330315,
+     "overhead": 0.00330315,
+     "urgentWaiting": 31.1802
+    }
+   },
+   {
+    "workload": "CPU-bound",
+    "setting": "",
+    "algorithm": "Multilevel Queue",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 153.613,
+     "avgTurnaround": 181.14,
+     "avgResponse": 97.9833,
+     "maxWaiting": 258.6,
+     "contextSwitches": 33.8667,
+     "utilization": 0.891389,
+     "overhead": 0.108611,
+     "urgentWaiting": 145.456
+    },
+    "sd": {
+     "avgWaiting": 24.1265,
+     "avgTurnaround": 26.1214,
+     "avgResponse": 17.369,
+     "maxWaiting": 30.3515,
+     "contextSwitches": 11.9301,
+     "utilization": 0.0343784,
+     "overhead": 0.0343784,
+     "urgentWaiting": 44.5897
+    }
+   },
+   {
+    "workload": "CPU-bound",
+    "setting": "",
+    "algorithm": "Multilevel Feedback Queue",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 187.477,
+     "avgTurnaround": 215.003,
+     "avgResponse": 9,
+     "maxWaiting": 248.5,
+     "contextSwitches": 29,
+     "utilization": 0.903848,
+     "overhead": 0.0961519,
+     "urgentWaiting": 188.886
+    },
+    "sd": {
+     "avgWaiting": 14.3818,
+     "avgTurnaround": 17.0185,
+     "avgResponse": 0,
+     "maxWaiting": 24.4226,
+     "contextSwitches": 0,
+     "utilization": 0.0092569,
+     "overhead": 0.0092569,
+     "urgentWaiting": 21.0566
+    }
+   },
+   {
+    "workload": "I/O-bound",
+    "setting": "",
+    "algorithm": "First Come First Served",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 32.6833,
+     "avgTurnaround": 58.81,
+     "avgResponse": 6.31667,
+     "maxWaiting": 41.6333,
+     "contextSwitches": 29,
+     "utilization": 0.65484,
+     "overhead": 0.320387,
+     "urgentWaiting": 32.5396
+    },
+    "sd": {
+     "avgWaiting": 3.36504,
+     "avgTurnaround": 3.8788,
+     "avgResponse": 1.0429,
+     "maxWaiting": 3.6998,
+     "contextSwitches": 0,
+     "utilization": 0.0260707,
+     "overhead": 0.0147026,
+     "urgentWaiting": 5.99539
+    }
+   },
+   {
+    "workload": "I/O-bound",
+    "setting": "",
+    "algorithm": "Shortest Job First",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 24.5733,
+     "avgTurnaround": 50.7,
+     "avgResponse": 11.1233,
+     "maxWaiting": 50.9,
+     "contextSwitches": 28.5667,
+     "utilization": 0.603612,
+     "overhead": 0.290628,
+     "urgentWaiting": 24.6994
+    },
+    "sd": {
+     "avgWaiting": 2.48248,
+     "avgTurnaround": 2.83245,
+     "avgResponse": 4.0085,
+     "maxWaiting": 4.49022,
+     "contextSwitches": 0.626062,
+     "utilization": 0.0459326,
+     "overhead": 0.0203193,
+     "urgentWaiting": 9.47906
+    }
+   },
+   {
+    "workload": "I/O-bound",
+    "setting": "",
+    "algorithm": "Shortest Remaining Time First",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 26.6933,
+     "avgTurnaround": 52.82,
+     "avgResponse": 11.2333,
+     "maxWaiting": 54.6333,
+     "contextSwitches": 31.8333,
+     "utilization": 0.578466,
+     "overhead": 0.310174,
+     "urgentWaiting": 26.5436
+    },
+    "sd": {
+     "avgWaiting": 2.89851,
+     "avgTurnaround": 3.30636,
+     "avgResponse": 4.25063,
+     "maxWaiting": 5.19604,
+     "contextSwitches": 1.98413,
+     "utilization": 0.0426103,
+     "overhead": 0.0250088,
+     "urgentWaiting": 9.66615
+    }
+   },
+   {
+    "workload": "I/O-bound",
+    "setting": "",
+    "algorithm": "Round Robin",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 32.6833,
+     "avgTurnaround": 58.81,
+     "avgResponse": 6.31667,
+     "maxWaiting": 41.6333,
+     "contextSwitches": 29,
+     "utilization": 0.65484,
+     "overhead": 0.320387,
+     "urgentWaiting": 32.5396
+    },
+    "sd": {
+     "avgWaiting": 3.36504,
+     "avgTurnaround": 3.8788,
+     "avgResponse": 1.0429,
+     "maxWaiting": 3.6998,
+     "contextSwitches": 0,
+     "utilization": 0.0260707,
+     "overhead": 0.0147026,
+     "urgentWaiting": 5.99539
+    }
+   },
+   {
+    "workload": "I/O-bound",
+    "setting": "",
+    "algorithm": "Priority (non-preemptive)",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 26.59,
+     "avgTurnaround": 52.7167,
+     "avgResponse": 11.3567,
+     "maxWaiting": 59.5333,
+     "contextSwitches": 28.4333,
+     "utilization": 0.589237,
+     "overhead": 0.282557,
+     "urgentWaiting": 8.52548
+    },
+    "sd": {
+     "avgWaiting": 3.30364,
+     "avgTurnaround": 3.80934,
+     "avgResponse": 3.25435,
+     "maxWaiting": 5.43128,
+     "contextSwitches": 0.626062,
+     "utilization": 0.0404014,
+     "overhead": 0.0198158,
+     "urgentWaiting": 2.39799
+    }
+   },
+   {
+    "workload": "I/O-bound",
+    "setting": "",
+    "algorithm": "Priority (preemptive)",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 29.8533,
+     "avgTurnaround": 55.98,
+     "avgResponse": 11.1467,
+     "maxWaiting": 68.6333,
+     "contextSwitches": 34.9333,
+     "utilization": 0.550237,
+     "overhead": 0.324108,
+     "urgentWaiting": 6.9277
+    },
+    "sd": {
+     "avgWaiting": 3.60199,
+     "avgTurnaround": 4.05321,
+     "avgResponse": 2.93818,
+     "maxWaiting": 5.74446,
+     "contextSwitches": 1.59597,
+     "utilization": 0.0371957,
+     "overhead": 0.0254135,
+     "urgentWaiting": 3.07324
+    }
+   },
+   {
+    "workload": "I/O-bound",
+    "setting": "",
+    "algorithm": "Priority with aging",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 30.5733,
+     "avgTurnaround": 56.7,
+     "avgResponse": 9.4,
+     "maxWaiting": 62.9,
+     "contextSwitches": 34.5333,
+     "utilization": 0.573128,
+     "overhead": 0.333545,
+     "urgentWaiting": 7.64754
+    },
+    "sd": {
+     "avgWaiting": 3.71817,
+     "avgTurnaround": 4.29932,
+     "avgResponse": 2.82879,
+     "maxWaiting": 7.26043,
+     "contextSwitches": 1.87052,
+     "utilization": 0.0365792,
+     "overhead": 0.0243652,
+     "urgentWaiting": 4.00911
+    }
+   },
+   {
+    "workload": "I/O-bound",
+    "setting": "",
+    "algorithm": "Highest Response Ratio Next",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 31.3733,
+     "avgTurnaround": 57.5,
+     "avgResponse": 6.00333,
+     "maxWaiting": 42.9,
+     "contextSwitches": 29,
+     "utilization": 0.651812,
+     "overhead": 0.318856,
+     "urgentWaiting": 31.6822
+    },
+    "sd": {
+     "avgWaiting": 3.30464,
+     "avgTurnaround": 3.78235,
+     "avgResponse": 1.54194,
+     "maxWaiting": 4.72229,
+     "contextSwitches": 0,
+     "utilization": 0.0283335,
+     "overhead": 0.0146025,
+     "urgentWaiting": 7.71886
+    }
+   },
+   {
+    "workload": "I/O-bound",
+    "setting": "",
+    "algorithm": "Multilevel Queue",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 29.07,
+     "avgTurnaround": 55.1967,
+     "avgResponse": 11.2733,
+     "maxWaiting": 61.6333,
+     "contextSwitches": 32.9,
+     "utilization": 0.575795,
+     "overhead": 0.319389,
+     "urgentWaiting": 29.6445
+    },
+    "sd": {
+     "avgWaiting": 2.75182,
+     "avgTurnaround": 3.02546,
+     "avgResponse": 2.83986,
+     "maxWaiting": 8.0193,
+     "contextSwitches": 1.78789,
+     "utilization": 0.0434341,
+     "overhead": 0.0275186,
+     "urgentWaiting": 10.2645
+    }
+   },
+   {
+    "workload": "I/O-bound",
+    "setting": "",
+    "algorithm": "Multilevel Feedback Queue",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 40.68,
+     "avgTurnaround": 66.8067,
+     "avgResponse": 5.65333,
+     "maxWaiting": 61.3,
+     "contextSwitches": 34.6667,
+     "utilization": 0.616961,
+     "overhead": 0.360312,
+     "urgentWaiting": 41.1587
+    },
+    "sd": {
+     "avgWaiting": 4.4561,
+     "avgTurnaround": 4.95886,
+     "avgResponse": 0.947859,
+     "maxWaiting": 6.17084,
+     "contextSwitches": 1.72873,
+     "utilization": 0.0265003,
+     "overhead": 0.0154542,
+     "urgentWaiting": 7.73434
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "",
+    "algorithm": "First Come First Served",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 90.6333,
+     "avgTurnaround": 111.68,
+     "avgResponse": 55.9567,
+     "maxWaiting": 147.6,
+     "contextSwitches": 14,
+     "utilization": 0.91274,
+     "overhead": 0.0808154,
+     "urgentWaiting": 89.2833
+    },
+    "sd": {
+     "avgWaiting": 13.4706,
+     "avgTurnaround": 15.4116,
+     "avgResponse": 9.33114,
+     "maxWaiting": 20.6908,
+     "contextSwitches": 0,
+     "utilization": 0.0131301,
+     "overhead": 0.0104506,
+     "urgentWaiting": 29.685
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "",
+    "algorithm": "Shortest Job First",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 49.7867,
+     "avgTurnaround": 70.8333,
+     "avgResponse": 42.8867,
+     "maxWaiting": 122.533,
+     "contextSwitches": 14,
+     "utilization": 0.91274,
+     "overhead": 0.0808154,
+     "urgentWaiting": 45.7456
+    },
+    "sd": {
+     "avgWaiting": 8.38154,
+     "avgTurnaround": 10.0813,
+     "avgResponse": 7.20133,
+     "maxWaiting": 17.2981,
+     "contextSwitches": 0,
+     "utilization": 0.0131301,
+     "overhead": 0.0104506,
+     "urgentWaiting": 25.6155
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "",
+    "algorithm": "Shortest Remaining Time First",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 37.6233,
+     "avgTurnaround": 58.67,
+     "avgResponse": 25.5067,
+     "maxWaiting": 128.667,
+     "contextSwitches": 18.6667,
+     "utilization": 0.888805,
+     "overhead": 0.104938,
+     "urgentWaiting": 40.1372
+    },
+    "sd": {
+     "avgWaiting": 4.24457,
+     "avgTurnaround": 6.18726,
+     "avgResponse": 6.72976,
+     "maxWaiting": 18.0504,
+     "contextSwitches": 1.21296,
+     "utilization": 0.0182288,
+     "overhead": 0.0155226,
+     "urgentWaiting": 28.4363
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "",
+    "algorithm": "Round Robin",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 88.9733,
+     "avgTurnaround": 110.02,
+     "avgResponse": 13.97,
+     "maxWaiting": 156.733,
+     "contextSwitches": 45.3,
+     "utilization": 0.775404,
+     "overhead": 0.219114,
+     "urgentWaiting": 95.6972
+    },
+    "sd": {
+     "avgWaiting": 10.7323,
+     "avgTurnaround": 12.6193,
+     "avgResponse": 0.753909,
+     "maxWaiting": 22.0906,
+     "contextSwitches": 5.11354,
+     "utilization": 0.00819823,
+     "overhead": 0.00559162,
+     "urgentWaiting": 31.5047
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "",
+    "algorithm": "Priority (non-preemptive)",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 77.2167,
+     "avgTurnaround": 98.2633,
+     "avgResponse": 61.7,
+     "maxWaiting": 145.133,
+     "contextSwitches": 13.6,
+     "utilization": 0.887926,
+     "overhead": 0.0763893,
+     "urgentWaiting": 32.9456
+    },
+    "sd": {
+     "avgWaiting": 16.7829,
+     "avgTurnaround": 18.2568,
+     "avgResponse": 13.8111,
+     "maxWaiting": 27.0692,
+     "contextSwitches": 0.498273,
+     "utilization": 0.0279407,
+     "overhead": 0.0105686,
+     "urgentWaiting": 13.4846
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "",
+    "algorithm": "Priority (preemptive)",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 72.7333,
+     "avgTurnaround": 93.78,
+     "avgResponse": 54.9167,
+     "maxWaiting": 147.833,
+     "contextSwitches": 17,
+     "utilization": 0.871217,
+     "overhead": 0.0938005,
+     "urgentWaiting": 13.95
+    },
+    "sd": {
+     "avgWaiting": 17.2027,
+     "avgTurnaround": 18.6474,
+     "avgResponse": 13.98,
+     "maxWaiting": 26.9214,
+     "contextSwitches": 1.5086,
+     "utilization": 0.0304728,
+     "overhead": 0.0157105,
+     "urgentWaiting": 7.83089
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "",
+    "algorithm": "Priority with aging",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 88.1333,
+     "avgTurnaround": 109.18,
+     "avgResponse": 40.5867,
+     "maxWaiting": 148.933,
+     "contextSwitches": 21.1667,
+     "utilization": 0.877231,
+     "overhead": 0.116569,
+     "urgentWaiting": 29.7094
+    },
+    "sd": {
+     "avgWaiting": 18.4752,
+     "avgTurnaround": 20.0931,
+     "avgResponse": 8.78434,
+     "maxWaiting": 22.4943,
+     "contextSwitches": 2.61406,
+     "utilization": 0.0163358,
+     "overhead": 0.0148234,
+     "urgentWaiting": 16.3068
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "",
+    "algorithm": "Highest Response Ratio Next",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 53.3933,
+     "avgTurnaround": 74.44,
+     "avgResponse": 42.45,
+     "maxWaiting": 119.4,
+     "contextSwitches": 14,
+     "utilization": 0.91274,
+     "overhead": 0.0808154,
+     "urgentWaiting": 51.0033
+    },
+    "sd": {
+     "avgWaiting": 8.81765,
+     "avgTurnaround": 10.4393,
+     "avgResponse": 7.05421,
+     "maxWaiting": 17.0549,
+     "contextSwitches": 0,
+     "utilization": 0.0131301,
+     "overhead": 0.0104506,
+     "urgentWaiting": 24.992
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "",
+    "algorithm": "Multilevel Queue",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 78.1467,
+     "avgTurnaround": 99.1933,
+     "avgResponse": 44.9967,
+     "maxWaiting": 156.4,
+     "contextSwitches": 26.5,
+     "utilization": 0.843352,
+     "overhead": 0.139707,
+     "urgentWaiting": 79.7717
+    },
+    "sd": {
+     "avgWaiting": 21.1688,
+     "avgTurnaround": 21.8425,
+     "avgResponse": 15.3644,
+     "maxWaiting": 23.9332,
+     "contextSwitches": 5.75206,
+     "utilization": 0.0344917,
+     "overhead": 0.0289501,
+     "urgentWaiting": 30.893
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "",
+    "algorithm": "Multilevel Feedback Queue",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 72.4567,
+     "avgTurnaround": 93.5033,
+     "avgResponse": 7.21333,
+     "maxWaiting": 143.367,
+     "contextSwitches": 26.2667,
+     "utilization": 0.852579,
+     "overhead": 0.1414,
+     "urgentWaiting": 78.5344
+    },
+    "sd": {
+     "avgWaiting": 8.80555,
+     "avgTurnaround": 9.92126,
+     "avgResponse": 0.680635,
+     "maxWaiting": 20.3834,
+     "contextSwitches": 1.11211,
+     "utilization": 0.0187148,
+     "overhead": 0.0173464,
+     "urgentWaiting": 28.4464
+    }
+   },
+   {
+    "workload": "Simultaneous",
+    "setting": "",
+    "algorithm": "First Come First Served",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 59.4533,
+     "avgTurnaround": 71.9567,
+     "avgResponse": 59.4533,
+     "maxWaiting": 120.267,
+     "contextSwitches": 9,
+     "utilization": 0.930126,
+     "overhead": 0.069874,
+     "urgentWaiting": 60.8031
+    },
+    "sd": {
+     "avgWaiting": 13.1762,
+     "avgTurnaround": 15.5779,
+     "avgResponse": 13.1762,
+     "maxWaiting": 22.5525,
+     "contextSwitches": 0,
+     "utilization": 0.0146785,
+     "overhead": 0.0146785,
+     "urgentWaiting": 20.0027
+    }
+   },
+   {
+    "workload": "Simultaneous",
+    "setting": "",
+    "algorithm": "Shortest Job First",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 43.3,
+     "avgTurnaround": 55.8033,
+     "avgResponse": 43.3,
+     "maxWaiting": 111.833,
+     "contextSwitches": 9,
+     "utilization": 0.930126,
+     "overhead": 0.069874,
+     "urgentWaiting": 41.1564
+    },
+    "sd": {
+     "avgWaiting": 11.6322,
+     "avgTurnaround": 14.1712,
+     "avgResponse": 11.6322,
+     "maxWaiting": 25.6651,
+     "contextSwitches": 0,
+     "utilization": 0.0146785,
+     "overhead": 0.0146785,
+     "urgentWaiting": 20.2959
+    }
+   },
+   {
+    "workload": "Simultaneous",
+    "setting": "",
+    "algorithm": "Shortest Remaining Time First",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 43.3,
+     "avgTurnaround": 55.8033,
+     "avgResponse": 43.3,
+     "maxWaiting": 111.833,
+     "contextSwitches": 9,
+     "utilization": 0.930126,
+     "overhead": 0.069874,
+     "urgentWaiting": 41.1564
+    },
+    "sd": {
+     "avgWaiting": 11.6322,
+     "avgTurnaround": 14.1712,
+     "avgResponse": 11.6322,
+     "maxWaiting": 25.6651,
+     "contextSwitches": 0,
+     "utilization": 0.0146785,
+     "overhead": 0.0146785,
+     "urgentWaiting": 20.2959
+    }
+   },
+   {
+    "workload": "Simultaneous",
+    "setting": "",
+    "algorithm": "Round Robin",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 97.38,
+     "avgTurnaround": 109.883,
+     "avgResponse": 21.4033,
+     "maxWaiting": 137.4,
+     "contextSwitches": 33.8667,
+     "utilization": 0.7868,
+     "overhead": 0.2132,
+     "urgentWaiting": 96.5117
+    },
+    "sd": {
+     "avgWaiting": 30.2284,
+     "avgTurnaround": 32.7562,
+     "avgResponse": 1.21044,
+     "maxWaiting": 32.8419,
+     "contextSwitches": 7.08438,
+     "utilization": 0.00450381,
+     "overhead": 0.00450381,
+     "urgentWaiting": 33.5183
+    }
+   },
+   {
+    "workload": "Simultaneous",
+    "setting": "",
+    "algorithm": "Priority (non-preemptive)",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 60.09,
+     "avgTurnaround": 72.5933,
+     "avgResponse": 60.09,
+     "maxWaiting": 123.9,
+     "contextSwitches": 9,
+     "utilization": 0.930126,
+     "overhead": 0.069874,
+     "urgentWaiting": 17.725
+    },
+    "sd": {
+     "avgWaiting": 13.1369,
+     "avgTurnaround": 15.4787,
+     "avgResponse": 13.1369,
+     "maxWaiting": 24.5685,
+     "contextSwitches": 0,
+     "utilization": 0.0146785,
+     "overhead": 0.0146785,
+     "urgentWaiting": 11.4573
+    }
+   },
+   {
+    "workload": "Simultaneous",
+    "setting": "",
+    "algorithm": "Priority (preemptive)",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 60.09,
+     "avgTurnaround": 72.5933,
+     "avgResponse": 60.09,
+     "maxWaiting": 123.9,
+     "contextSwitches": 9,
+     "utilization": 0.930126,
+     "overhead": 0.069874,
+     "urgentWaiting": 17.725
+    },
+    "sd": {
+     "avgWaiting": 13.1369,
+     "avgTurnaround": 15.4787,
+     "avgResponse": 13.1369,
+     "maxWaiting": 24.5685,
+     "contextSwitches": 0,
+     "utilization": 0.0146785,
+     "overhead": 0.0146785,
+     "urgentWaiting": 11.4573
+    }
+   },
+   {
+    "workload": "Simultaneous",
+    "setting": "",
+    "algorithm": "Priority with aging",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 68.7833,
+     "avgTurnaround": 81.2867,
+     "avgResponse": 50.8333,
+     "maxWaiting": 122.1,
+     "contextSwitches": 13.3667,
+     "utilization": 0.900911,
+     "overhead": 0.0990888,
+     "urgentWaiting": 26.5894
+    },
+    "sd": {
+     "avgWaiting": 16.5333,
+     "avgTurnaround": 18.912,
+     "avgResponse": 9.57937,
+     "maxWaiting": 24.8073,
+     "contextSwitches": 1.3257,
+     "utilization": 0.0148688,
+     "overhead": 0.0148688,
+     "urgentWaiting": 18.026
+    }
+   },
+   {
+    "workload": "Simultaneous",
+    "setting": "",
+    "algorithm": "Highest Response Ratio Next",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 46.0967,
+     "avgTurnaround": 58.6,
+     "avgResponse": 46.0967,
+     "maxWaiting": 111.933,
+     "contextSwitches": 9,
+     "utilization": 0.930126,
+     "overhead": 0.069874,
+     "urgentWaiting": 46.7892
+    },
+    "sd": {
+     "avgWaiting": 13.289,
+     "avgTurnaround": 15.8095,
+     "avgResponse": 13.289,
+     "maxWaiting": 25.748,
+     "contextSwitches": 0,
+     "utilization": 0.0146785,
+     "overhead": 0.0146785,
+     "urgentWaiting": 21.9955
+    }
+   },
+   {
+    "workload": "Simultaneous",
+    "setting": "",
+    "algorithm": "Multilevel Queue",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 71.27,
+     "avgTurnaround": 83.7733,
+     "avgResponse": 57.6033,
+     "maxWaiting": 128.533,
+     "contextSwitches": 18.2667,
+     "utilization": 0.872337,
+     "overhead": 0.127663,
+     "urgentWaiting": 66.3661
+    },
+    "sd": {
+     "avgWaiting": 17.8112,
+     "avgTurnaround": 20.2198,
+     "avgResponse": 11.9986,
+     "maxWaiting": 27.3051,
+     "contextSwitches": 5.72311,
+     "utilization": 0.0310785,
+     "overhead": 0.0310785,
+     "urgentWaiting": 26.8575
+    }
+   },
+   {
+    "workload": "Simultaneous",
+    "setting": "",
+    "algorithm": "Multilevel Feedback Queue",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 86.5667,
+     "avgTurnaround": 99.07,
+     "avgResponse": 21.4033,
+     "maxWaiting": 128.633,
+     "contextSwitches": 22.2,
+     "utilization": 0.846838,
+     "overhead": 0.153162,
+     "urgentWaiting": 87.1239
+    },
+    "sd": {
+     "avgWaiting": 24.7543,
+     "avgTurnaround": 27.2297,
+     "avgResponse": 1.21044,
+     "maxWaiting": 28.1431,
+     "contextSwitches": 2.79655,
+     "utilization": 0.0140063,
+     "overhead": 0.0140063,
+     "urgentWaiting": 29.3053
+    }
+   },
+   {
+    "workload": "Staggered",
+    "setting": "",
+    "algorithm": "First Come First Served",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 17.4,
+     "avgTurnaround": 30.11,
+     "avgResponse": 17.4,
+     "maxWaiting": 37.4333,
+     "contextSwitches": 9,
+     "utilization": 0.879286,
+     "overhead": 0.0636165,
+     "urgentWaiting": 17.2177
+    },
+    "sd": {
+     "avgWaiting": 10.0327,
+     "avgTurnaround": 12.0904,
+     "avgResponse": 10.0327,
+     "maxWaiting": 17.266,
+     "contextSwitches": 0,
+     "utilization": 0.079122,
+     "overhead": 0.00816248,
+     "urgentWaiting": 11.5017
+    }
+   },
+   {
+    "workload": "Staggered",
+    "setting": "",
+    "algorithm": "Shortest Job First",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 13.86,
+     "avgTurnaround": 26.57,
+     "avgResponse": 13.86,
+     "maxWaiting": 46.4667,
+     "contextSwitches": 9,
+     "utilization": 0.879286,
+     "overhead": 0.0636165,
+     "urgentWaiting": 13.4471
+    },
+    "sd": {
+     "avgWaiting": 7.17686,
+     "avgTurnaround": 9.42484,
+     "avgResponse": 7.17686,
+     "maxWaiting": 30.7803,
+     "contextSwitches": 0,
+     "utilization": 0.079122,
+     "overhead": 0.00816248,
+     "urgentWaiting": 8.40401
+    }
+   },
+   {
+    "workload": "Staggered",
+    "setting": "",
+    "algorithm": "Shortest Remaining Time First",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 13.4133,
+     "avgTurnaround": 26.1233,
+     "avgResponse": 10.9767,
+     "maxWaiting": 51.2333,
+     "contextSwitches": 11.0333,
+     "utilization": 0.86977,
+     "overhead": 0.0771901,
+     "urgentWaiting": 12.3591
+    },
+    "sd": {
+     "avgWaiting": 7.22418,
+     "avgTurnaround": 9.47675,
+     "avgResponse": 7.1316,
+     "maxWaiting": 31.2925,
+     "contextSwitches": 1.0662,
+     "utilization": 0.076533,
+     "overhead": 0.0123361,
+     "urgentWaiting": 11.1679
+    }
+   },
+   {
+    "workload": "Staggered",
+    "setting": "",
+    "algorithm": "Round Robin",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 38.4933,
+     "avgTurnaround": 51.2033,
+     "avgResponse": 9.26,
+     "maxWaiting": 72,
+     "contextSwitches": 30.4,
+     "utilization": 0.775452,
+     "overhead": 0.184757,
+     "urgentWaiting": 35.0929
+    },
+    "sd": {
+     "avgWaiting": 21.304,
+     "avgTurnaround": 23.5215,
+     "avgResponse": 4.16832,
+     "maxWaiting": 30.3019,
+     "contextSwitches": 7.0886,
+     "utilization": 0.0406395,
+     "overhead": 0.0237739,
+     "urgentWaiting": 22.2884
+    }
+   },
+   {
+    "workload": "Staggered",
+    "setting": "",
+    "algorithm": "Priority (non-preemptive)",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 17.3,
+     "avgTurnaround": 30.01,
+     "avgResponse": 17.3,
+     "maxWaiting": 60.4667,
+     "contextSwitches": 9,
+     "utilization": 0.879286,
+     "overhead": 0.0636165,
+     "urgentWaiting": 9.31698
+    },
+    "sd": {
+     "avgWaiting": 9.89866,
+     "avgTurnaround": 11.9602,
+     "avgResponse": 9.89866,
+     "maxWaiting": 34.0757,
+     "contextSwitches": 0,
+     "utilization": 0.079122,
+     "overhead": 0.00816248,
+     "urgentWaiting": 5.84281
+    }
+   },
+   {
+    "workload": "Staggered",
+    "setting": "",
+    "algorithm": "Priority (preemptive)",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 20.8533,
+     "avgTurnaround": 33.5633,
+     "avgResponse": 13.3533,
+     "maxWaiting": 79.4667,
+     "contextSwitches": 11.9667,
+     "utilization": 0.865917,
+     "overhead": 0.0830579,
+     "urgentWaiting": 3.18786
+    },
+    "sd": {
+     "avgWaiting": 10.2389,
+     "avgTurnaround": 12.314,
+     "avgResponse": 8.90322,
+     "maxWaiting": 32.8484,
+     "contextSwitches": 1.3257,
+     "utilization": 0.0740585,
+     "overhead": 0.0119884,
+     "urgentWaiting": 3.4964
+    }
+   },
+   {
+    "workload": "Staggered",
+    "setting": "",
+    "algorithm": "Priority with aging",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 21.9067,
+     "avgTurnaround": 34.6167,
+     "avgResponse": 13.0567,
+     "maxWaiting": 68.0333,
+     "contextSwitches": 12.8,
+     "utilization": 0.861891,
+     "overhead": 0.087898,
+     "urgentWaiting": 5.65627
+    },
+    "sd": {
+     "avgWaiting": 11.7302,
+     "avgTurnaround": 13.8772,
+     "avgResponse": 8.65467,
+     "maxWaiting": 32.9362,
+     "contextSwitches": 1.78885,
+     "utilization": 0.071538,
+     "overhead": 0.0110269,
+     "urgentWaiting": 7.35294
+    }
+   },
+   {
+    "workload": "Staggered",
+    "setting": "",
+    "algorithm": "Highest Response Ratio Next",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 15.6467,
+     "avgTurnaround": 28.3567,
+     "avgResponse": 15.6467,
+     "maxWaiting": 35.4667,
+     "contextSwitches": 9,
+     "utilization": 0.879286,
+     "overhead": 0.0636165,
+     "urgentWaiting": 14.4247
+    },
+    "sd": {
+     "avgWaiting": 8.61697,
+     "avgTurnaround": 10.7839,
+     "avgResponse": 8.61697,
+     "maxWaiting": 16.4751,
+     "contextSwitches": 0,
+     "utilization": 0.079122,
+     "overhead": 0.00816248,
+     "urgentWaiting": 8.92749
+    }
+   },
+   {
+    "workload": "Staggered",
+    "setting": "",
+    "algorithm": "Multilevel Queue",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 24.12,
+     "avgTurnaround": 36.83,
+     "avgResponse": 12.98,
+     "maxWaiting": 80,
+     "contextSwitches": 14.6333,
+     "utilization": 0.851163,
+     "overhead": 0.0997967,
+     "urgentWaiting": 27.4682
+    },
+    "sd": {
+     "avgWaiting": 11.9774,
+     "avgTurnaround": 14.0984,
+     "avgResponse": 8.67014,
+     "maxWaiting": 33.2783,
+     "contextSwitches": 2.61934,
+     "utilization": 0.0703415,
+     "overhead": 0.0194653,
+     "urgentWaiting": 28.7389
+    }
+   },
+   {
+    "workload": "Staggered",
+    "setting": "",
+    "algorithm": "Multilevel Feedback Queue",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 42.46,
+     "avgTurnaround": 55.17,
+     "avgResponse": 1.38333,
+     "maxWaiting": 92.2333,
+     "contextSwitches": 24.4333,
+     "utilization": 0.803688,
+     "overhead": 0.155632,
+     "urgentWaiting": 41.9548
+    },
+    "sd": {
+     "avgWaiting": 22.9216,
+     "avgTurnaround": 25.1465,
+     "avgResponse": 0.356306,
+     "maxWaiting": 31.0591,
+     "contextSwitches": 4.24007,
+     "utilization": 0.0517548,
+     "overhead": 0.0185776,
+     "urgentWaiting": 35.6315
+    }
+   },
+   {
+    "workload": "One long, many short",
+    "setting": "",
+    "algorithm": "First Come First Served",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 67.4967,
+     "avgTurnaround": 75.8733,
+     "avgResponse": 67.4967,
+     "maxWaiting": 89.5667,
+     "contextSwitches": 9,
+     "utilization": 0.902817,
+     "overhead": 0.0971835,
+     "urgentWaiting": 66.3309
+    },
+    "sd": {
+     "avgWaiting": 2.07622,
+     "avgTurnaround": 2.44511,
+     "avgResponse": 2.07622,
+     "maxWaiting": 4.02307,
+     "contextSwitches": 0,
+     "utilization": 0.00408444,
+     "overhead": 0.00408444,
+     "urgentWaiting": 12.7888
+    }
+   },
+   {
+    "workload": "One long, many short",
+    "setting": "",
+    "algorithm": "Shortest Job First",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 64.9067,
+     "avgTurnaround": 73.2833,
+     "avgResponse": 64.9067,
+     "maxWaiting": 87.8333,
+     "contextSwitches": 9,
+     "utilization": 0.902817,
+     "overhead": 0.0971835,
+     "urgentWaiting": 64.3503
+    },
+    "sd": {
+     "avgWaiting": 1.72645,
+     "avgTurnaround": 2.10992,
+     "avgResponse": 1.72645,
+     "maxWaiting": 3.79731,
+     "contextSwitches": 0,
+     "utilization": 0.00408444,
+     "overhead": 0.00408444,
+     "urgentWaiting": 12.3052
+    }
+   },
+   {
+    "workload": "One long, many short",
+    "setting": "",
+    "algorithm": "Shortest Remaining Time First",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 15.1833,
+     "avgTurnaround": 23.56,
+     "avgResponse": 11.8067,
+     "maxWaiting": 33.7667,
+     "contextSwitches": 10,
+     "utilization": 0.893174,
+     "overhead": 0.106826,
+     "urgentWaiting": 15.4935
+    },
+    "sd": {
+     "avgWaiting": 2.10992,
+     "avgTurnaround": 2.49546,
+     "avgResponse": 1.72645,
+     "maxWaiting": 3.90122,
+     "contextSwitches": 0,
+     "utilization": 0.0044417,
+     "overhead": 0.0044417,
+     "urgentWaiting": 5.98758
+    }
+   },
+   {
+    "workload": "One long, many short",
+    "setting": "",
+    "algorithm": "Round Robin",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 20.4733,
+     "avgTurnaround": 28.85,
+     "avgResponse": 17.0967,
+     "maxWaiting": 34.0667,
+     "contextSwitches": 10,
+     "utilization": 0.893174,
+     "overhead": 0.106826,
+     "urgentWaiting": 20.1481
+    },
+    "sd": {
+     "avgWaiting": 2.44511,
+     "avgTurnaround": 2.81973,
+     "avgResponse": 2.07622,
+     "maxWaiting": 3.79594,
+     "contextSwitches": 0,
+     "utilization": 0.0044417,
+     "overhead": 0.0044417,
+     "urgentWaiting": 5.83711
+    }
+   },
+   {
+    "workload": "One long, many short",
+    "setting": "",
+    "algorithm": "Priority (non-preemptive)",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 67.3867,
+     "avgTurnaround": 75.7633,
+     "avgResponse": 67.3867,
+     "maxWaiting": 89.5333,
+     "contextSwitches": 9,
+     "utilization": 0.902817,
+     "overhead": 0.0971835,
+     "urgentWaiting": 56.694
+    },
+    "sd": {
+     "avgWaiting": 1.75789,
+     "avgTurnaround": 2.11977,
+     "avgResponse": 1.75789,
+     "maxWaiting": 3.38081,
+     "contextSwitches": 0,
+     "utilization": 0.00408444,
+     "overhead": 0.00408444,
+     "urgentWaiting": 10.1192
+    }
+   },
+   {
+    "workload": "One long, many short",
+    "setting": "",
+    "algorithm": "Priority (preemptive)",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 48.6633,
+     "avgTurnaround": 57.04,
+     "avgResponse": 47.3067,
+     "maxWaiting": 90.3333,
+     "contextSwitches": 9.8,
+     "utilization": 0.895077,
+     "overhead": 0.104923,
+     "urgentWaiting": 15.3012
+    },
+    "sd": {
+     "avgWaiting": 14.7552,
+     "avgTurnaround": 14.8481,
+     "avgResponse": 15.7285,
+     "maxWaiting": 3.34595,
+     "contextSwitches": 0.406838,
+     "utilization": 0.00633321,
+     "overhead": 0.00633321,
+     "urgentWaiting": 18.8506
+    }
+   },
+   {
+    "workload": "One long, many short",
+    "setting": "",
+    "algorithm": "Priority with aging",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 31.3067,
+     "avgTurnaround": 39.6833,
+     "avgResponse": 27.3867,
+     "maxWaiting": 60.3667,
+     "contextSwitches": 12.9667,
+     "utilization": 0.866051,
+     "overhead": 0.133949,
+     "urgentWaiting": 11.3815
+    },
+    "sd": {
+     "avgWaiting": 12.1601,
+     "avgTurnaround": 12.3152,
+     "avgResponse": 12.0412,
+     "maxWaiting": 19.3292,
+     "contextSwitches": 1.60781,
+     "utilization": 0.0145187,
+     "overhead": 0.0145187,
+     "urgentWaiting": 10.1352
+    }
+   },
+   {
+    "workload": "One long, many short",
+    "setting": "",
+    "algorithm": "Highest Response Ratio Next",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 64.9067,
+     "avgTurnaround": 73.2833,
+     "avgResponse": 64.9067,
+     "maxWaiting": 87.8333,
+     "contextSwitches": 9,
+     "utilization": 0.902817,
+     "overhead": 0.0971835,
+     "urgentWaiting": 64.3503
+    },
+    "sd": {
+     "avgWaiting": 1.72645,
+     "avgTurnaround": 2.10992,
+     "avgResponse": 1.72645,
+     "maxWaiting": 3.79731,
+     "contextSwitches": 0,
+     "utilization": 0.00408444,
+     "overhead": 0.00408444,
+     "urgentWaiting": 12.3052
+    }
+   },
+   {
+    "workload": "One long, many short",
+    "setting": "",
+    "algorithm": "Multilevel Queue",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 31.7233,
+     "avgTurnaround": 40.1,
+     "avgResponse": 29.21,
+     "maxWaiting": 65.6667,
+     "contextSwitches": 10,
+     "utilization": 0.893174,
+     "overhead": 0.106826,
+     "urgentWaiting": 29.0443
+    },
+    "sd": {
+     "avgWaiting": 14.9014,
+     "avgTurnaround": 14.999,
+     "avgResponse": 15.719,
+     "maxWaiting": 28.767,
+     "contextSwitches": 0,
+     "utilization": 0.0044417,
+     "overhead": 0.0044417,
+     "urgentWaiting": 21.367
+    }
+   },
+   {
+    "workload": "One long, many short",
+    "setting": "",
+    "algorithm": "Multilevel Feedback Queue",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 20.4733,
+     "avgTurnaround": 28.85,
+     "avgResponse": 17.0967,
+     "maxWaiting": 34.0667,
+     "contextSwitches": 10,
+     "utilization": 0.893174,
+     "overhead": 0.106826,
+     "urgentWaiting": 20.1481
+    },
+    "sd": {
+     "avgWaiting": 2.44511,
+     "avgTurnaround": 2.81973,
+     "avgResponse": 2.07622,
+     "maxWaiting": 3.79594,
+     "contextSwitches": 0,
+     "utilization": 0.0044417,
+     "overhead": 0.0044417,
+     "urgentWaiting": 5.83711
+    }
+   }
+  ]
+ },
+ {
+  "id": "A2-quantum",
+  "group": "CPU scheduling",
+  "title": "Round Robin quantum",
+  "question": "What do small and large quanta cost?",
+  "seeds": [
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009,
+   1010,
+   1011,
+   1012,
+   1013,
+   1014,
+   1015,
+   1016,
+   1017,
+   1018,
+   1019,
+   1020,
+   1021,
+   1022,
+   1023,
+   1024,
+   1025,
+   1026,
+   1027,
+   1028,
+   1029,
+   1030
+  ],
+  "config": {
+   "scheduler": "rr",
+   "contextSwitchCost": 1,
+   "cores": 1,
+   "processes": 10
+  },
+  "workload": "The Mixed workload: half long CPU bursts, half short bursts around I/O.",
+  "observations": [
+   "A quantum of 1 ms spends 48.9% of the CPU on switching; 64 ms spends 8.1%.",
+   "Average waiting is lowest at quantum 4 (89.0 ms) and average response at quantum 1 (7.0 ms).",
+   "Average response is 56.0 ms at quantum 64, where Round Robin behaves like FCFS because no burst is that long."
+  ],
+  "limitations": "The best quantum depends on this burst distribution and on a 1 ms switch.",
+  "summary": [
+   {
+    "workload": "Mixed",
+    "setting": "quantum 1",
+    "algorithm": "Round Robin",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 141.233,
+     "avgTurnaround": 162.28,
+     "avgResponse": 7.04,
+     "maxWaiting": 269.933,
+     "contextSwitches": 154.8,
+     "utilization": 0.507775,
+     "overhead": 0.488624,
+     "urgentWaiting": 152.798
+    },
+    "sd": {
+     "avgWaiting": 19.4092,
+     "avgTurnaround": 21.3174,
+     "avgResponse": 0.430397,
+     "maxWaiting": 37.4865,
+     "contextSwitches": 21.1536,
+     "utilization": 0.00525,
+     "overhead": 0.00492941,
+     "urgentWaiting": 59.786
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "quantum 2",
+    "algorithm": "Round Robin",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 105.01,
+     "avgTurnaround": 126.057,
+     "avgResponse": 9.17,
+     "maxWaiting": 195.867,
+     "contextSwitches": 82.3,
+     "utilization": 0.658124,
+     "overhead": 0.33722,
+     "urgentWaiting": 114.311
+    },
+    "sd": {
+     "avgWaiting": 13.9359,
+     "avgTurnaround": 15.8036,
+     "avgResponse": 0.647622,
+     "maxWaiting": 26.5391,
+     "contextSwitches": 10.3729,
+     "utilization": 0.00720096,
+     "overhead": 0.00545287,
+     "urgentWaiting": 41.6767
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "quantum 4",
+    "algorithm": "Round Robin",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 88.9733,
+     "avgTurnaround": 110.02,
+     "avgResponse": 13.97,
+     "maxWaiting": 156.733,
+     "contextSwitches": 45.3,
+     "utilization": 0.775404,
+     "overhead": 0.219114,
+     "urgentWaiting": 95.6972
+    },
+    "sd": {
+     "avgWaiting": 10.7323,
+     "avgTurnaround": 12.6193,
+     "avgResponse": 0.753909,
+     "maxWaiting": 22.0906,
+     "contextSwitches": 5.11354,
+     "utilization": 0.00819823,
+     "overhead": 0.00559162,
+     "urgentWaiting": 31.5047
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "quantum 8",
+    "algorithm": "Round Robin",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 90.0333,
+     "avgTurnaround": 111.08,
+     "avgResponse": 20.5067,
+     "maxWaiting": 135.667,
+     "contextSwitches": 28.1,
+     "utilization": 0.845384,
+     "overhead": 0.148638,
+     "urgentWaiting": 94.63
+    },
+    "sd": {
+     "avgWaiting": 11.1209,
+     "avgTurnaround": 12.961,
+     "avgResponse": 0.793044,
+     "maxWaiting": 19.5859,
+     "contextSwitches": 2.60437,
+     "utilization": 0.00958064,
+     "overhead": 0.00714535,
+     "urgentWaiting": 23.1359
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "quantum 16",
+    "algorithm": "Round Robin",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 100.517,
+     "avgTurnaround": 121.563,
+     "avgResponse": 34.5433,
+     "maxWaiting": 130.467,
+     "contextSwitches": 20.2333,
+     "utilization": 0.881705,
+     "overhead": 0.112065,
+     "urgentWaiting": 104.275
+    },
+    "sd": {
+     "avgWaiting": 13.835,
+     "avgTurnaround": 15.5933,
+     "avgResponse": 2.06326,
+     "maxWaiting": 17.5789,
+     "contextSwitches": 1.45468,
+     "utilization": 0.0117755,
+     "overhead": 0.00938597,
+     "urgentWaiting": 23.0616
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "quantum 32",
+    "algorithm": "Round Robin",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 100.553,
+     "avgTurnaround": 121.6,
+     "avgResponse": 52.2833,
+     "maxWaiting": 144.067,
+     "contextSwitches": 15.7,
+     "utilization": 0.904442,
+     "overhead": 0.0891639,
+     "urgentWaiting": 101.838
+    },
+    "sd": {
+     "avgWaiting": 20.5731,
+     "avgTurnaround": 22.3989,
+     "avgResponse": 7.08715,
+     "maxWaiting": 18.3997,
+     "contextSwitches": 1.17884,
+     "utilization": 0.0100424,
+     "overhead": 0.00715298,
+     "urgentWaiting": 31.47
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "quantum 64",
+    "algorithm": "Round Robin",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 90.6333,
+     "avgTurnaround": 111.68,
+     "avgResponse": 55.9567,
+     "maxWaiting": 147.6,
+     "contextSwitches": 14,
+     "utilization": 0.91274,
+     "overhead": 0.0808154,
+     "urgentWaiting": 89.2833
+    },
+    "sd": {
+     "avgWaiting": 13.4706,
+     "avgTurnaround": 15.4116,
+     "avgResponse": 9.33114,
+     "maxWaiting": 20.6908,
+     "contextSwitches": 0,
+     "utilization": 0.0131301,
+     "overhead": 0.0104506,
+     "urgentWaiting": 29.685
+    }
+   }
+  ]
+ },
+ {
+  "id": "A3-switch-cost",
+  "group": "CPU scheduling",
+  "title": "Context switch cost",
+  "question": "Which policies suffer when switching is expensive?",
+  "seeds": [
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009,
+   1010,
+   1011,
+   1012,
+   1013,
+   1014,
+   1015,
+   1016,
+   1017,
+   1018,
+   1019,
+   1020,
+   1021,
+   1022,
+   1023,
+   1024,
+   1025,
+   1026,
+   1027,
+   1028,
+   1029,
+   1030
+  ],
+  "config": {
+   "quantum": 4,
+   "cores": 1,
+   "processes": 10
+  },
+  "workload": "The Mixed workload.",
+  "observations": [
+   "Going from a free switch to 8 ms multiplies average turnaround by 3.57 for Round Robin, 3.12 for MLFQ, 2.79 for SRTF and 1.64 for FCFS.",
+   "At 8 ms per switch, Round Robin with a 4 ms quantum spends 69.2% of the CPU on switching."
+  ],
+  "limitations": "Real switches also cool the caches, which this model leaves out.",
+  "summary": [
+   {
+    "workload": "Mixed",
+    "setting": "switch 0 ms",
+    "algorithm": "First Come First Served",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 82.3833,
+     "avgTurnaround": 103.43,
+     "avgResponse": 50.9,
+     "maxWaiting": 136.467,
+     "contextSwitches": 14,
+     "utilization": 0.992966,
+     "overhead": 0,
+     "urgentWaiting": 81.245
+    },
+    "sd": {
+     "avgWaiting": 13.4658,
+     "avgTurnaround": 15.4056,
+     "avgResponse": 9.33115,
+     "maxWaiting": 20.7027,
+     "contextSwitches": 0,
+     "utilization": 0.00564219,
+     "overhead": 0,
+     "urgentWaiting": 27.8318
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "switch 0 ms",
+    "algorithm": "Round Robin",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 61.86,
+     "avgTurnaround": 82.9067,
+     "avgResponse": 9.00333,
+     "maxWaiting": 110.9,
+     "contextSwitches": 45.1667,
+     "utilization": 0.992966,
+     "overhead": 0,
+     "urgentWaiting": 66.5039
+    },
+    "sd": {
+     "avgWaiting": 8.62477,
+     "avgTurnaround": 10.4903,
+     "avgResponse": 0.572643,
+     "maxWaiting": 16.4869,
+     "contextSwitches": 5.10634,
+     "utilization": 0.00564219,
+     "overhead": 0,
+     "urgentWaiting": 23.3309
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "switch 0 ms",
+    "algorithm": "Shortest Remaining Time First",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 28.3067,
+     "avgTurnaround": 49.3533,
+     "avgResponse": 20.7367,
+     "maxWaiting": 109.5,
+     "contextSwitches": 19.8667,
+     "utilization": 0.992966,
+     "overhead": 0,
+     "urgentWaiting": 30.83
+    },
+    "sd": {
+     "avgWaiting": 4.35905,
+     "avgTurnaround": 6.30947,
+     "avgResponse": 5.45638,
+     "maxWaiting": 17.5455,
+     "contextSwitches": 0.973204,
+     "utilization": 0.00564219,
+     "overhead": 0,
+     "urgentWaiting": 25.0616
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "switch 0 ms",
+    "algorithm": "Multilevel Feedback Queue",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 52.1733,
+     "avgTurnaround": 73.22,
+     "avgResponse": 2.27,
+     "maxWaiting": 124.9,
+     "contextSwitches": 27.1,
+     "utilization": 0.992966,
+     "overhead": 0,
+     "urgentWaiting": 55.77
+    },
+    "sd": {
+     "avgWaiting": 7.25011,
+     "avgTurnaround": 8.71971,
+     "avgResponse": 0.505248,
+     "maxWaiting": 19.0287,
+     "contextSwitches": 1.32222,
+     "utilization": 0.00564219,
+     "overhead": 0,
+     "urgentWaiting": 23.8719
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "switch 1 ms",
+    "algorithm": "First Come First Served",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 90.6333,
+     "avgTurnaround": 111.68,
+     "avgResponse": 55.9567,
+     "maxWaiting": 147.6,
+     "contextSwitches": 14,
+     "utilization": 0.91274,
+     "overhead": 0.0808154,
+     "urgentWaiting": 89.2833
+    },
+    "sd": {
+     "avgWaiting": 13.4706,
+     "avgTurnaround": 15.4116,
+     "avgResponse": 9.33114,
+     "maxWaiting": 20.6908,
+     "contextSwitches": 0,
+     "utilization": 0.0131301,
+     "overhead": 0.0104506,
+     "urgentWaiting": 29.685
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "switch 1 ms",
+    "algorithm": "Round Robin",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 88.9733,
+     "avgTurnaround": 110.02,
+     "avgResponse": 13.97,
+     "maxWaiting": 156.733,
+     "contextSwitches": 45.3,
+     "utilization": 0.775404,
+     "overhead": 0.219114,
+     "urgentWaiting": 95.6972
+    },
+    "sd": {
+     "avgWaiting": 10.7323,
+     "avgTurnaround": 12.6193,
+     "avgResponse": 0.753909,
+     "maxWaiting": 22.0906,
+     "contextSwitches": 5.11354,
+     "utilization": 0.00819823,
+     "overhead": 0.00559162,
+     "urgentWaiting": 31.5047
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "switch 1 ms",
+    "algorithm": "Shortest Remaining Time First",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 37.6233,
+     "avgTurnaround": 58.67,
+     "avgResponse": 25.5067,
+     "maxWaiting": 128.667,
+     "contextSwitches": 18.6667,
+     "utilization": 0.888805,
+     "overhead": 0.104938,
+     "urgentWaiting": 40.1372
+    },
+    "sd": {
+     "avgWaiting": 4.24457,
+     "avgTurnaround": 6.18726,
+     "avgResponse": 6.72976,
+     "maxWaiting": 18.0504,
+     "contextSwitches": 1.21296,
+     "utilization": 0.0182288,
+     "overhead": 0.0155226,
+     "urgentWaiting": 28.4363
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "switch 1 ms",
+    "algorithm": "Multilevel Feedback Queue",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 72.4567,
+     "avgTurnaround": 93.5033,
+     "avgResponse": 7.21333,
+     "maxWaiting": 143.367,
+     "contextSwitches": 26.2667,
+     "utilization": 0.852579,
+     "overhead": 0.1414,
+     "urgentWaiting": 78.5344
+    },
+    "sd": {
+     "avgWaiting": 8.80555,
+     "avgTurnaround": 9.92126,
+     "avgResponse": 0.680635,
+     "maxWaiting": 20.3834,
+     "contextSwitches": 1.11211,
+     "utilization": 0.0187148,
+     "overhead": 0.0173464,
+     "urgentWaiting": 28.4464
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "switch 2 ms",
+    "algorithm": "First Come First Served",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 98.8833,
+     "avgTurnaround": 119.93,
+     "avgResponse": 61.0133,
+     "maxWaiting": 159,
+     "contextSwitches": 14,
+     "utilization": 0.844672,
+     "overhead": 0.149379,
+     "urgentWaiting": 97.3217
+    },
+    "sd": {
+     "avgWaiting": 13.4756,
+     "avgTurnaround": 15.4178,
+     "avgResponse": 9.33214,
+     "maxWaiting": 20.7065,
+     "contextSwitches": 0,
+     "utilization": 0.019785,
+     "overhead": 0.0177319,
+     "urgentWaiting": 31.5764
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "switch 2 ms",
+    "algorithm": "Round Robin",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 114.777,
+     "avgTurnaround": 135.823,
+     "avgResponse": 18.2467,
+     "maxWaiting": 201.067,
+     "contextSwitches": 45.2667,
+     "utilization": 0.636246,
+     "overhead": 0.359263,
+     "urgentWaiting": 123.936
+    },
+    "sd": {
+     "avgWaiting": 12.7955,
+     "avgTurnaround": 14.6762,
+     "avgResponse": 0.972992,
+     "maxWaiting": 27.3634,
+     "contextSwitches": 5.09857,
+     "utilization": 0.0090857,
+     "overhead": 0.00706902,
+     "urgentWaiting": 40.5849
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "switch 2 ms",
+    "algorithm": "Shortest Remaining Time First",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 48.34,
+     "avgTurnaround": 69.3867,
+     "avgResponse": 32.43,
+     "maxWaiting": 147.567,
+     "contextSwitches": 18.2667,
+     "utilization": 0.808128,
+     "overhead": 0.186193,
+     "urgentWaiting": 51.1767
+    },
+    "sd": {
+     "avgWaiting": 4.79221,
+     "avgTurnaround": 6.59094,
+     "avgResponse": 7.27448,
+     "maxWaiting": 19.004,
+     "contextSwitches": 1.11211,
+     "utilization": 0.024443,
+     "overhead": 0.0225875,
+     "urgentWaiting": 30.2907
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "switch 2 ms",
+    "algorithm": "Multilevel Feedback Queue",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 92.08,
+     "avgTurnaround": 113.127,
+     "avgResponse": 12.2267,
+     "maxWaiting": 160.533,
+     "contextSwitches": 25.9,
+     "utilization": 0.749954,
+     "overhead": 0.244757,
+     "urgentWaiting": 98.6706
+    },
+    "sd": {
+     "avgWaiting": 9.60852,
+     "avgTurnaround": 10.7207,
+     "avgResponse": 0.787372,
+     "maxWaiting": 19.3475,
+     "contextSwitches": 1.12495,
+     "utilization": 0.0267217,
+     "overhead": 0.0259041,
+     "urgentWaiting": 34.7679
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "switch 4 ms",
+    "algorithm": "First Come First Served",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 115.383,
+     "avgTurnaround": 136.43,
+     "avgResponse": 71.1267,
+     "maxWaiting": 182.867,
+     "contextSwitches": 14,
+     "utilization": 0.735307,
+     "overhead": 0.259536,
+     "urgentWaiting": 113.398
+    },
+    "sd": {
+     "avgWaiting": 13.4862,
+     "avgTurnaround": 15.4307,
+     "avgResponse": 9.33717,
+     "maxWaiting": 20.4733,
+     "contextSwitches": 0,
+     "utilization": 0.0279782,
+     "overhead": 0.0264804,
+     "urgentWaiting": 35.4492
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "switch 4 ms",
+    "algorithm": "Round Robin",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 168.89,
+     "avgTurnaround": 189.937,
+     "avgResponse": 27.8,
+     "maxWaiting": 291.367,
+     "contextSwitches": 45.3667,
+     "utilization": 0.4676,
+     "overhead": 0.529103,
+     "urgentWaiting": 181.894
+    },
+    "sd": {
+     "avgWaiting": 18.1559,
+     "avgTurnaround": 20.0656,
+     "avgResponse": 0.960244,
+     "maxWaiting": 37.9032,
+     "contextSwitches": 5.14268,
+     "utilization": 0.0087435,
+     "overhead": 0.0074236,
+     "urgentWaiting": 57.1716
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "switch 4 ms",
+    "algorithm": "Shortest Remaining Time First",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 69.92,
+     "avgTurnaround": 90.9667,
+     "avgResponse": 48.4033,
+     "maxWaiting": 182.267,
+     "contextSwitches": 17.6667,
+     "utilization": 0.688782,
+     "overhead": 0.306393,
+     "urgentWaiting": 71.6083
+    },
+    "sd": {
+     "avgWaiting": 5.16883,
+     "avgTurnaround": 6.46216,
+     "avgResponse": 5.57986,
+     "maxWaiting": 18.4034,
+     "contextSwitches": 1.09334,
+     "utilization": 0.0362761,
+     "overhead": 0.0352916,
+     "urgentWaiting": 31.1862
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "switch 4 ms",
+    "algorithm": "Multilevel Feedback Queue",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 130.39,
+     "avgTurnaround": 151.437,
+     "avgResponse": 22.0933,
+     "maxWaiting": 209.5,
+     "contextSwitches": 25.8333,
+     "utilization": 0.603778,
+     "overhead": 0.391972,
+     "urgentWaiting": 136.741
+    },
+    "sd": {
+     "avgWaiting": 13.01,
+     "avgTurnaround": 13.9099,
+     "avgResponse": 0.899783,
+     "maxWaiting": 18.5431,
+     "contextSwitches": 1.14721,
+     "utilization": 0.0333944,
+     "overhead": 0.0329754,
+     "urgentWaiting": 41.0398
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "switch 8 ms",
+    "algorithm": "First Come First Served",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 148.383,
+     "avgTurnaround": 169.43,
+     "avgResponse": 91.3533,
+     "maxWaiting": 235.9,
+     "contextSwitches": 14,
+     "utilization": 0.584476,
+     "overhead": 0.411447,
+     "urgentWaiting": 145.552
+    },
+    "sd": {
+     "avgWaiting": 13.5097,
+     "avgTurnaround": 15.4584,
+     "avgResponse": 9.35933,
+     "maxWaiting": 20.1671,
+     "contextSwitches": 0,
+     "utilization": 0.0338052,
+     "overhead": 0.0328113,
+     "urgentWaiting": 43.4411
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "switch 8 ms",
+    "algorithm": "Round Robin",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 275.293,
+     "avgTurnaround": 296.34,
+     "avgResponse": 46.92,
+     "maxWaiting": 472.133,
+     "contextSwitches": 45.3,
+     "utilization": 0.306154,
+     "overhead": 0.691692,
+     "urgentWaiting": 296.999
+    },
+    "sd": {
+     "avgWaiting": 27.3997,
+     "avgTurnaround": 29.3174,
+     "avgResponse": 1.1981,
+     "maxWaiting": 57.9784,
+     "contextSwitches": 5.15384,
+     "utilization": 0.00729433,
+     "overhead": 0.00645687,
+     "urgentWaiting": 90.49
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "switch 8 ms",
+    "algorithm": "Shortest Remaining Time First",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 116.777,
+     "avgTurnaround": 137.823,
+     "avgResponse": 82.4333,
+     "maxWaiting": 252.133,
+     "contextSwitches": 17.5667,
+     "utilization": 0.529681,
+     "overhead": 0.466648,
+     "urgentWaiting": 120.428
+    },
+    "sd": {
+     "avgWaiting": 7.45907,
+     "avgTurnaround": 8.46338,
+     "avgResponse": 7.2526,
+     "maxWaiting": 19.8055,
+     "contextSwitches": 1.04,
+     "utilization": 0.039406,
+     "overhead": 0.0385257,
+     "urgentWaiting": 40.7132
+    }
+   },
+   {
+    "workload": "Mixed",
+    "setting": "switch 8 ms",
+    "algorithm": "Multilevel Feedback Queue",
+    "runs": 30,
+    "mean": {
+     "avgWaiting": 207.173,
+     "avgTurnaround": 228.22,
+     "avgResponse": 41.9033,
+     "maxWaiting": 312.833,
+     "contextSwitches": 25.8333,
+     "utilization": 0.434528,
+     "overhead": 0.562422,
+     "urgentWaiting": 215.791
+    },
+    "sd": {
+     "avgWaiting": 19.6975,
+     "avgTurnaround": 20.351,
+     "avgResponse": 1.19496,
+     "maxWaiting": 20.2282,
+     "contextSwitches": 1.14721,
+     "utilization": 0.03374,
+     "overhead": 0.0335631,
+     "urgentWaiting": 54.8143
+    }
+   }
+  ]
+ },
+ {
+  "id": "B1-patterns",
+  "group": "Page replacement",
+  "title": "Replacement policies on five reference patterns",
+  "question": "How much does the access pattern matter?",
+  "seeds": [
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009,
+   1010,
+   1011,
+   1012,
+   1013,
+   1014,
+   1015,
+   1016,
+   1017,
+   1018,
+   1019,
+   1020,
+   1021,
+   1022,
+   1023,
+   1024,
+   1025,
+   1026,
+   1027,
+   1028,
+   1029,
+   1030
+  ],
+  "config": {
+   "frames": 6,
+   "references": 200,
+   "writes": "30%"
+  },
+  "workload": "200 references per run. Sequential and Loop are fixed patterns, so only their writes vary by seed.",
+  "observations": [
+   "A loop over seven pages in six frames defeats LRU completely: 200.0 faults in 200 references, against 39.0 for Optimal.",
+   "With locality, LRU makes 52.0 faults and FIFO 65.9. Clock lands at 59.9, using a single bit per page.",
+   "Without locality no practical policy helps much: on uniform references FIFO, LRU and Clock make 140.6, 140.8 and 141.0 faults.",
+   "Optimal is never beaten, as theory requires. It is a yardstick, because it needs the future."
+  ],
+  "limitations": "Synthetic patterns. One process, no competition for frames.",
+  "summary": [
+   {
+    "workload": "Sequential",
+    "setting": "",
+    "algorithm": "FIFO",
+    "runs": 30,
+    "mean": {
+     "faults": 200,
+     "hitRatio": 0,
+     "dirtyEvictions": 57.1
+    },
+    "sd": {
+     "faults": 0,
+     "hitRatio": 0,
+     "dirtyEvictions": 6.17196
+    }
+   },
+   {
+    "workload": "Sequential",
+    "setting": "",
+    "algorithm": "LRU",
+    "runs": 30,
+    "mean": {
+     "faults": 200,
+     "hitRatio": 0,
+     "dirtyEvictions": 57.1
+    },
+    "sd": {
+     "faults": 0,
+     "hitRatio": 0,
+     "dirtyEvictions": 6.17196
+    }
+   },
+   {
+    "workload": "Sequential",
+    "setting": "",
+    "algorithm": "Clock",
+    "runs": 30,
+    "mean": {
+     "faults": 200,
+     "hitRatio": 0,
+     "dirtyEvictions": 57.1
+    },
+    "sd": {
+     "faults": 0,
+     "hitRatio": 0,
+     "dirtyEvictions": 6.17196
+    }
+   },
+   {
+    "workload": "Sequential",
+    "setting": "",
+    "algorithm": "Optimal",
+    "runs": 30,
+    "mean": {
+     "faults": 176,
+     "hitRatio": 0.12,
+     "dirtyEvictions": 51.7667
+    },
+    "sd": {
+     "faults": 0,
+     "hitRatio": 8.46902e-17,
+     "dirtyEvictions": 5.92297
+    }
+   },
+   {
+    "workload": "Loop",
+    "setting": "",
+    "algorithm": "FIFO",
+    "runs": 30,
+    "mean": {
+     "faults": 200,
+     "hitRatio": 0,
+     "dirtyEvictions": 57.1
+    },
+    "sd": {
+     "faults": 0,
+     "hitRatio": 0,
+     "dirtyEvictions": 6.17196
+    }
+   },
+   {
+    "workload": "Loop",
+    "setting": "",
+    "algorithm": "LRU",
+    "runs": 30,
+    "mean": {
+     "faults": 200,
+     "hitRatio": 0,
+     "dirtyEvictions": 57.1
+    },
+    "sd": {
+     "faults": 0,
+     "hitRatio": 0,
+     "dirtyEvictions": 6.17196
+    }
+   },
+   {
+    "workload": "Loop",
+    "setting": "",
+    "algorithm": "Clock",
+    "runs": 30,
+    "mean": {
+     "faults": 200,
+     "hitRatio": 0,
+     "dirtyEvictions": 57.1
+    },
+    "sd": {
+     "faults": 0,
+     "hitRatio": 0,
+     "dirtyEvictions": 6.17196
+    }
+   },
+   {
+    "workload": "Loop",
+    "setting": "",
+    "algorithm": "Optimal",
+    "runs": 30,
+    "mean": {
+     "faults": 39,
+     "hitRatio": 0.805,
+     "dirtyEvictions": 27.7667
+    },
+    "sd": {
+     "faults": 0,
+     "hitRatio": 2.25841e-16,
+     "dirtyEvictions": 2.0957
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "",
+    "algorithm": "FIFO",
+    "runs": 30,
+    "mean": {
+     "faults": 65.9333,
+     "hitRatio": 0.670333,
+     "dirtyEvictions": 34.0333
+    },
+    "sd": {
+     "faults": 7.96515,
+     "hitRatio": 0.0398258,
+     "dirtyEvictions": 5.48656
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "",
+    "algorithm": "LRU",
+    "runs": 30,
+    "mean": {
+     "faults": 52,
+     "hitRatio": 0.74,
+     "dirtyEvictions": 23.6
+    },
+    "sd": {
+     "faults": 7.75486,
+     "hitRatio": 0.0387743,
+     "dirtyEvictions": 5.21668
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "",
+    "algorithm": "Clock",
+    "runs": 30,
+    "mean": {
+     "faults": 59.8667,
+     "hitRatio": 0.700667,
+     "dirtyEvictions": 29.4
+    },
+    "sd": {
+     "faults": 8.04613,
+     "hitRatio": 0.0402307,
+     "dirtyEvictions": 5.51862
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "",
+    "algorithm": "Optimal",
+    "runs": 30,
+    "mean": {
+     "faults": 31.8667,
+     "hitRatio": 0.840667,
+     "dirtyEvictions": 11.4667
+    },
+    "sd": {
+     "faults": 4.06612,
+     "hitRatio": 0.0203306,
+     "dirtyEvictions": 3.43143
+    }
+   },
+   {
+    "workload": "Uniform",
+    "setting": "",
+    "algorithm": "FIFO",
+    "runs": 30,
+    "mean": {
+     "faults": 140.633,
+     "hitRatio": 0.296833,
+     "dirtyEvictions": 52.6333
+    },
+    "sd": {
+     "faults": 6.05426,
+     "hitRatio": 0.0302713,
+     "dirtyEvictions": 6.41917
+    }
+   },
+   {
+    "workload": "Uniform",
+    "setting": "",
+    "algorithm": "LRU",
+    "runs": 30,
+    "mean": {
+     "faults": 140.8,
+     "hitRatio": 0.296,
+     "dirtyEvictions": 52.0667
+    },
+    "sd": {
+     "faults": 6.31036,
+     "hitRatio": 0.0315518,
+     "dirtyEvictions": 6.38929
+    }
+   },
+   {
+    "workload": "Uniform",
+    "setting": "",
+    "algorithm": "Clock",
+    "runs": 30,
+    "mean": {
+     "faults": 141.033,
+     "hitRatio": 0.294833,
+     "dirtyEvictions": 52.6667
+    },
+    "sd": {
+     "faults": 6.28892,
+     "hitRatio": 0.0314446,
+     "dirtyEvictions": 6.42373
+    }
+   },
+   {
+    "workload": "Uniform",
+    "setting": "",
+    "algorithm": "Optimal",
+    "runs": 30,
+    "mean": {
+     "faults": 89.6333,
+     "hitRatio": 0.551833,
+     "dirtyEvictions": 41.9
+    },
+    "sd": {
+     "faults": 3.68111,
+     "hitRatio": 0.0184056,
+     "dirtyEvictions": 5.14178
+    }
+   },
+   {
+    "workload": "Moving working set",
+    "setting": "",
+    "algorithm": "FIFO",
+    "runs": 30,
+    "mean": {
+     "faults": 20,
+     "hitRatio": 0.9,
+     "dirtyEvictions": 13.4667
+    },
+    "sd": {
+     "faults": 0,
+     "hitRatio": 4.51681e-16,
+     "dirtyEvictions": 0.730297
+    }
+   },
+   {
+    "workload": "Moving working set",
+    "setting": "",
+    "algorithm": "LRU",
+    "runs": 30,
+    "mean": {
+     "faults": 20,
+     "hitRatio": 0.9,
+     "dirtyEvictions": 13.4667
+    },
+    "sd": {
+     "faults": 0,
+     "hitRatio": 4.51681e-16,
+     "dirtyEvictions": 0.730297
+    }
+   },
+   {
+    "workload": "Moving working set",
+    "setting": "",
+    "algorithm": "Clock",
+    "runs": 30,
+    "mean": {
+     "faults": 20,
+     "hitRatio": 0.9,
+     "dirtyEvictions": 13.4667
+    },
+    "sd": {
+     "faults": 0,
+     "hitRatio": 4.51681e-16,
+     "dirtyEvictions": 0.730297
+    }
+   },
+   {
+    "workload": "Moving working set",
+    "setting": "",
+    "algorithm": "Optimal",
+    "runs": 30,
+    "mean": {
+     "faults": 20,
+     "hitRatio": 0.9,
+     "dirtyEvictions": 13.4667
+    },
+    "sd": {
+     "faults": 0,
+     "hitRatio": 4.51681e-16,
+     "dirtyEvictions": 0.730297
+    }
+   }
+  ]
+ },
+ {
+  "id": "B2-frames",
+  "group": "Page replacement",
+  "title": "Faults against number of frames",
+  "question": "When does more memory stop helping?",
+  "seeds": [
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009,
+   1010,
+   1011,
+   1012,
+   1013,
+   1014,
+   1015,
+   1016,
+   1017,
+   1018,
+   1019,
+   1020,
+   1021,
+   1022,
+   1023,
+   1024,
+   1025,
+   1026,
+   1027,
+   1028,
+   1029,
+   1030
+  ],
+  "config": {
+   "references": 200,
+   "pattern": "Locality"
+  },
+  "workload": "85% of references go to five hot pages, the rest to fifteen cold ones.",
+  "observations": [
+   "LRU makes 144.3 faults with 2 frames, 52.0 with 6 and 25.9 with 10. The largest gains come before the five hot pages fit.",
+   "With 20 frames every page fits and all policies make the same 18.0 faults, one for the first use of each page."
+  ],
+  "limitations": "The knee sits where it does because this pattern has exactly five hot pages.",
+  "summary": [
+   {
+    "workload": "Locality",
+    "setting": "2 frames",
+    "algorithm": "FIFO",
+    "runs": 30,
+    "mean": {
+     "faults": 143.967,
+     "hitRatio": 0.280167,
+     "dirtyEvictions": 52.3333
+    },
+    "sd": {
+     "faults": 7.29895,
+     "hitRatio": 0.0364948,
+     "dirtyEvictions": 6.71249
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "2 frames",
+    "algorithm": "LRU",
+    "runs": 30,
+    "mean": {
+     "faults": 144.3,
+     "hitRatio": 0.2785,
+     "dirtyEvictions": 51.5333
+    },
+    "sd": {
+     "faults": 7.38194,
+     "hitRatio": 0.0369097,
+     "dirtyEvictions": 6.63186
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "2 frames",
+    "algorithm": "Clock",
+    "runs": 30,
+    "mean": {
+     "faults": 143.967,
+     "hitRatio": 0.280167,
+     "dirtyEvictions": 52.3333
+    },
+    "sd": {
+     "faults": 7.29895,
+     "hitRatio": 0.0364948,
+     "dirtyEvictions": 6.71249
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "2 frames",
+    "algorithm": "Optimal",
+    "runs": 30,
+    "mean": {
+     "faults": 111.433,
+     "hitRatio": 0.442833,
+     "dirtyEvictions": 46.1
+    },
+    "sd": {
+     "faults": 5.87621,
+     "hitRatio": 0.0293811,
+     "dirtyEvictions": 6.83475
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "3 frames",
+    "algorithm": "FIFO",
+    "runs": 30,
+    "mean": {
+     "faults": 118.367,
+     "hitRatio": 0.408167,
+     "dirtyEvictions": 48.5
+    },
+    "sd": {
+     "faults": 7.2895,
+     "hitRatio": 0.0364475,
+     "dirtyEvictions": 6.56926
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "3 frames",
+    "algorithm": "LRU",
+    "runs": 30,
+    "mean": {
+     "faults": 116.167,
+     "hitRatio": 0.419167,
+     "dirtyEvictions": 46.9667
+    },
+    "sd": {
+     "faults": 7.15871,
+     "hitRatio": 0.0357935,
+     "dirtyEvictions": 6.58359
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "3 frames",
+    "algorithm": "Clock",
+    "runs": 30,
+    "mean": {
+     "faults": 117.3,
+     "hitRatio": 0.4135,
+     "dirtyEvictions": 48
+    },
+    "sd": {
+     "faults": 7.27371,
+     "hitRatio": 0.0363686,
+     "dirtyEvictions": 6.72617
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "3 frames",
+    "algorithm": "Optimal",
+    "runs": 30,
+    "mean": {
+     "faults": 78.4667,
+     "hitRatio": 0.607667,
+     "dirtyEvictions": 36.7333
+    },
+    "sd": {
+     "faults": 5.27671,
+     "hitRatio": 0.0263836,
+     "dirtyEvictions": 5.61361
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "4 frames",
+    "algorithm": "FIFO",
+    "runs": 30,
+    "mean": {
+     "faults": 96.1333,
+     "hitRatio": 0.519333,
+     "dirtyEvictions": 43.5333
+    },
+    "sd": {
+     "faults": 7.68668,
+     "hitRatio": 0.0384334,
+     "dirtyEvictions": 6.11236
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "4 frames",
+    "algorithm": "LRU",
+    "runs": 30,
+    "mean": {
+     "faults": 91.9333,
+     "hitRatio": 0.540333,
+     "dirtyEvictions": 40.9
+    },
+    "sd": {
+     "faults": 7.843,
+     "hitRatio": 0.039215,
+     "dirtyEvictions": 6.43455
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "4 frames",
+    "algorithm": "Clock",
+    "runs": 30,
+    "mean": {
+     "faults": 95.3667,
+     "hitRatio": 0.523167,
+     "dirtyEvictions": 42.4667
+    },
+    "sd": {
+     "faults": 8.35622,
+     "hitRatio": 0.0417811,
+     "dirtyEvictions": 5.87651
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "4 frames",
+    "algorithm": "Optimal",
+    "runs": 30,
+    "mean": {
+     "faults": 56.4667,
+     "hitRatio": 0.717667,
+     "dirtyEvictions": 27.5
+    },
+    "sd": {
+     "faults": 4.75419,
+     "hitRatio": 0.0237709,
+     "dirtyEvictions": 4.44701
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "5 frames",
+    "algorithm": "FIFO",
+    "runs": 30,
+    "mean": {
+     "faults": 79.3333,
+     "hitRatio": 0.603333,
+     "dirtyEvictions": 38.2
+    },
+    "sd": {
+     "faults": 7.52162,
+     "hitRatio": 0.0376081,
+     "dirtyEvictions": 5.44819
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "5 frames",
+    "algorithm": "LRU",
+    "runs": 30,
+    "mean": {
+     "faults": 69.3,
+     "hitRatio": 0.6535,
+     "dirtyEvictions": 32.6333
+    },
+    "sd": {
+     "faults": 8.03076,
+     "hitRatio": 0.0401538,
+     "dirtyEvictions": 5.80418
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "5 frames",
+    "algorithm": "Clock",
+    "runs": 30,
+    "mean": {
+     "faults": 75.7,
+     "hitRatio": 0.6215,
+     "dirtyEvictions": 36.3333
+    },
+    "sd": {
+     "faults": 7.65709,
+     "hitRatio": 0.0382855,
+     "dirtyEvictions": 5.95578
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "5 frames",
+    "algorithm": "Optimal",
+    "runs": 30,
+    "mean": {
+     "faults": 41.3667,
+     "hitRatio": 0.793167,
+     "dirtyEvictions": 18.1333
+    },
+    "sd": {
+     "faults": 4.44494,
+     "hitRatio": 0.0222247,
+     "dirtyEvictions": 4.0999
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "6 frames",
+    "algorithm": "FIFO",
+    "runs": 30,
+    "mean": {
+     "faults": 65.9333,
+     "hitRatio": 0.670333,
+     "dirtyEvictions": 34.0333
+    },
+    "sd": {
+     "faults": 7.96515,
+     "hitRatio": 0.0398258,
+     "dirtyEvictions": 5.48656
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "6 frames",
+    "algorithm": "LRU",
+    "runs": 30,
+    "mean": {
+     "faults": 52,
+     "hitRatio": 0.74,
+     "dirtyEvictions": 23.6
+    },
+    "sd": {
+     "faults": 7.75486,
+     "hitRatio": 0.0387743,
+     "dirtyEvictions": 5.21668
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "6 frames",
+    "algorithm": "Clock",
+    "runs": 30,
+    "mean": {
+     "faults": 59.8667,
+     "hitRatio": 0.700667,
+     "dirtyEvictions": 29.4
+    },
+    "sd": {
+     "faults": 8.04613,
+     "hitRatio": 0.0402307,
+     "dirtyEvictions": 5.51862
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "6 frames",
+    "algorithm": "Optimal",
+    "runs": 30,
+    "mean": {
+     "faults": 31.8667,
+     "hitRatio": 0.840667,
+     "dirtyEvictions": 11.4667
+    },
+    "sd": {
+     "faults": 4.06612,
+     "hitRatio": 0.0203306,
+     "dirtyEvictions": 3.43143
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "8 frames",
+    "algorithm": "FIFO",
+    "runs": 30,
+    "mean": {
+     "faults": 47.7667,
+     "hitRatio": 0.761167,
+     "dirtyEvictions": 25.0333
+    },
+    "sd": {
+     "faults": 6.74503,
+     "hitRatio": 0.0337251,
+     "dirtyEvictions": 4.14798
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "8 frames",
+    "algorithm": "LRU",
+    "runs": 30,
+    "mean": {
+     "faults": 33.4,
+     "hitRatio": 0.833,
+     "dirtyEvictions": 11.5333
+    },
+    "sd": {
+     "faults": 5.32139,
+     "hitRatio": 0.026607,
+     "dirtyEvictions": 3.38081
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "8 frames",
+    "algorithm": "Clock",
+    "runs": 30,
+    "mean": {
+     "faults": 40.0333,
+     "hitRatio": 0.799833,
+     "dirtyEvictions": 17.4667
+    },
+    "sd": {
+     "faults": 6.39765,
+     "hitRatio": 0.0319882,
+     "dirtyEvictions": 4.41575
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "8 frames",
+    "algorithm": "Optimal",
+    "runs": 30,
+    "mean": {
+     "faults": 24.0667,
+     "hitRatio": 0.879667,
+     "dirtyEvictions": 7.86667
+    },
+    "sd": {
+     "faults": 3.06182,
+     "hitRatio": 0.0153091,
+     "dirtyEvictions": 2.37419
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "10 frames",
+    "algorithm": "FIFO",
+    "runs": 30,
+    "mean": {
+     "faults": 36.5333,
+     "hitRatio": 0.817333,
+     "dirtyEvictions": 17.7
+    },
+    "sd": {
+     "faults": 5.73395,
+     "hitRatio": 0.0286697,
+     "dirtyEvictions": 2.93786
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "10 frames",
+    "algorithm": "LRU",
+    "runs": 30,
+    "mean": {
+     "faults": 25.9,
+     "hitRatio": 0.8705,
+     "dirtyEvictions": 6.66667
+    },
+    "sd": {
+     "faults": 4.04586,
+     "hitRatio": 0.0202293,
+     "dirtyEvictions": 2.39732
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "10 frames",
+    "algorithm": "Clock",
+    "runs": 30,
+    "mean": {
+     "faults": 29.2,
+     "hitRatio": 0.854,
+     "dirtyEvictions": 10.4333
+    },
+    "sd": {
+     "faults": 4.95079,
+     "hitRatio": 0.024754,
+     "dirtyEvictions": 3.54949
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "10 frames",
+    "algorithm": "Optimal",
+    "runs": 30,
+    "mean": {
+     "faults": 20.4333,
+     "hitRatio": 0.897833,
+     "dirtyEvictions": 5.56667
+    },
+    "sd": {
+     "faults": 2.31462,
+     "hitRatio": 0.0115731,
+     "dirtyEvictions": 1.92414
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "14 frames",
+    "algorithm": "FIFO",
+    "runs": 30,
+    "mean": {
+     "faults": 24.8,
+     "hitRatio": 0.876,
+     "dirtyEvictions": 7.6
+    },
+    "sd": {
+     "faults": 3.25259,
+     "hitRatio": 0.0162629,
+     "dirtyEvictions": 1.95818
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "14 frames",
+    "algorithm": "LRU",
+    "runs": 30,
+    "mean": {
+     "faults": 20.8,
+     "hitRatio": 0.896,
+     "dirtyEvictions": 2.93333
+    },
+    "sd": {
+     "faults": 3.11171,
+     "hitRatio": 0.0155586,
+     "dirtyEvictions": 1.63861
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "14 frames",
+    "algorithm": "Clock",
+    "runs": 30,
+    "mean": {
+     "faults": 22.4667,
+     "hitRatio": 0.887667,
+     "dirtyEvictions": 4.76667
+    },
+    "sd": {
+     "faults": 3.14844,
+     "hitRatio": 0.0157422,
+     "dirtyEvictions": 1.71572
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "14 frames",
+    "algorithm": "Optimal",
+    "runs": 30,
+    "mean": {
+     "faults": 18.0667,
+     "hitRatio": 0.909667,
+     "dirtyEvictions": 2.2
+    },
+    "sd": {
+     "faults": 1.25762,
+     "hitRatio": 0.0062881,
+     "dirtyEvictions": 1.21485
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "20 frames",
+    "algorithm": "FIFO",
+    "runs": 30,
+    "mean": {
+     "faults": 18.0333,
+     "hitRatio": 0.909833,
+     "dirtyEvictions": 0
+    },
+    "sd": {
+     "faults": 1.21721,
+     "hitRatio": 0.00608607,
+     "dirtyEvictions": 0
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "20 frames",
+    "algorithm": "LRU",
+    "runs": 30,
+    "mean": {
+     "faults": 18.0333,
+     "hitRatio": 0.909833,
+     "dirtyEvictions": 0
+    },
+    "sd": {
+     "faults": 1.21721,
+     "hitRatio": 0.00608607,
+     "dirtyEvictions": 0
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "20 frames",
+    "algorithm": "Clock",
+    "runs": 30,
+    "mean": {
+     "faults": 18.0333,
+     "hitRatio": 0.909833,
+     "dirtyEvictions": 0
+    },
+    "sd": {
+     "faults": 1.21721,
+     "hitRatio": 0.00608607,
+     "dirtyEvictions": 0
+    }
+   },
+   {
+    "workload": "Locality",
+    "setting": "20 frames",
+    "algorithm": "Optimal",
+    "runs": 30,
+    "mean": {
+     "faults": 18.0333,
+     "hitRatio": 0.909833,
+     "dirtyEvictions": 0
+    },
+    "sd": {
+     "faults": 1.21721,
+     "hitRatio": 0.00608607,
+     "dirtyEvictions": 0
+    }
+   }
+  ]
+ },
+ {
+  "id": "B3-belady",
+  "group": "Page replacement",
+  "title": "How common is Belady's anomaly?",
+  "question": "How often does an extra frame cause more faults?",
+  "seeds": [
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009,
+   1010
+  ],
+  "config": {
+   "stringsPerSeed": 1000,
+   "references": 30,
+   "pages": 5,
+   "frames": "1–6"
+  },
+  "workload": "Uniform random reference strings of length 30 over 5 pages.",
+  "observations": [
+   "The textbook string 1 2 3 4 1 2 5 1 2 3 4 5 gives FIFO 9 faults with 3 frames and 10 with 4.",
+   "It is rare by chance: of 10,000 random strings, 0.14% show it under FIFO and 0.06% under Clock.",
+   "LRU and Optimal show it in 0.00% and 0.00% of cases. They are stack algorithms: the pages held with n frames are always a subset of those held with n + 1."
+  ],
+  "limitations": "The share depends on string length and number of pages.",
+  "summary": [
+   {
+    "workload": "Random strings",
+    "setting": "",
+    "algorithm": "FIFO",
+    "runs": 10,
+    "mean": {
+     "anomalyShare": 0.0014
+    },
+    "sd": {
+     "anomalyShare": 0.00107497
+    }
+   },
+   {
+    "workload": "Random strings",
+    "setting": "",
+    "algorithm": "LRU",
+    "runs": 10,
+    "mean": {
+     "anomalyShare": 0
+    },
+    "sd": {
+     "anomalyShare": 0
+    }
+   },
+   {
+    "workload": "Random strings",
+    "setting": "",
+    "algorithm": "Clock",
+    "runs": 10,
+    "mean": {
+     "anomalyShare": 0.0006
+    },
+    "sd": {
+     "anomalyShare": 0.000699206
+    }
+   },
+   {
+    "workload": "Random strings",
+    "setting": "",
+    "algorithm": "Optimal",
+    "runs": 10,
+    "mean": {
+     "anomalyShare": 0
+    },
+    "sd": {
+     "anomalyShare": 0
+    }
+   }
+  ]
+ },
+ {
+  "id": "C1-fits",
+  "group": "Memory allocation",
+  "title": "First, best, worst and next fit",
+  "question": "Which strategy refuses the fewest requests, and what does the search cost?",
+  "seeds": [
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009,
+   1010,
+   1011,
+   1012,
+   1013,
+   1014,
+   1015,
+   1016,
+   1017,
+   1018,
+   1019,
+   1020,
+   1021,
+   1022,
+   1023,
+   1024,
+   1025,
+   1026,
+   1027,
+   1028,
+   1029,
+   1030,
+   1031,
+   1032,
+   1033,
+   1034,
+   1035,
+   1036,
+   1037,
+   1038,
+   1039,
+   1040
+  ],
+  "config": {
+   "memory": "1024 KB",
+   "unit": "1 KB",
+   "operations": 200,
+   "compaction": false
+  },
+  "workload": "Random allocations and releases (45% releases once four blocks are live).",
+  "observations": [
+   "Mixed sizes: refused requests are 40.5 (First Fit), 39.5 (Best Fit), 41.8 (Worst Fit), 40.1 (Next Fit).",
+   "Mostly small: refused requests are 7.3 (First Fit), 7.1 (Best Fit), 9.3 (Worst Fit), 7.8 (Next Fit).",
+   "Mostly large: refused requests are 66.3 (First Fit), 65.8 (Best Fit), 66.8 (Worst Fit), 66.7 (Next Fit).",
+   "Search effort on mixed sizes: First Fit examines 3.6 holes per request and Best Fit 4.7, which must look at every hole. The gap is small here because a refused request makes every strategy look at all holes."
+  ],
+  "limitations": "After a refusal the strategies hold different sets of blocks, so later requests meet different memory. That is part of what is being compared, but it adds noise.",
+  "summary": [
+   {
+    "workload": "Mixed sizes",
+    "setting": "",
+    "algorithm": "First Fit",
+    "runs": 40,
+    "mean": {
+     "succeeded": 72.325,
+     "failed": 40.5,
+     "meanLargestHole": 174.367,
+     "meanExternalFragmentation": 0.487478,
+     "holesExaminedPerRequest": 3.56051
+    },
+    "sd": {
+     "succeeded": 12.542,
+     "failed": 16.6055,
+     "meanLargestHole": 53.7726,
+     "meanExternalFragmentation": 0.0644272,
+     "holesExaminedPerRequest": 0.880531
+    }
+   },
+   {
+    "workload": "Mixed sizes",
+    "setting": "",
+    "algorithm": "Best Fit",
+    "runs": 40,
+    "mean": {
+     "succeeded": 73.275,
+     "failed": 39.55,
+     "meanLargestHole": 178.235,
+     "meanExternalFragmentation": 0.447355,
+     "holesExaminedPerRequest": 4.68587
+    },
+    "sd": {
+     "succeeded": 11.7669,
+     "failed": 15.8647,
+     "meanLargestHole": 53.6591,
+     "meanExternalFragmentation": 0.0561784,
+     "holesExaminedPerRequest": 0.843728
+    }
+   },
+   {
+    "workload": "Mixed sizes",
+    "setting": "",
+    "algorithm": "Worst Fit",
+    "runs": 40,
+    "mean": {
+     "succeeded": 71.05,
+     "failed": 41.775,
+     "meanLargestHole": 156.283,
+     "meanExternalFragmentation": 0.572168,
+     "holesExaminedPerRequest": 4.82315
+    },
+    "sd": {
+     "succeeded": 12.119,
+     "failed": 16.0136,
+     "meanLargestHole": 40.6582,
+     "meanExternalFragmentation": 0.0466963,
+     "holesExaminedPerRequest": 0.903803
+    }
+   },
+   {
+    "workload": "Mixed sizes",
+    "setting": "",
+    "algorithm": "Next Fit",
+    "runs": 40,
+    "mean": {
+     "succeeded": 72.7,
+     "failed": 40.125,
+     "meanLargestHole": 164.415,
+     "meanExternalFragmentation": 0.507868,
+     "holesExaminedPerRequest": 3.11686
+    },
+    "sd": {
+     "succeeded": 12.5416,
+     "failed": 16.4382,
+     "meanLargestHole": 42.0734,
+     "meanExternalFragmentation": 0.0460246,
+     "holesExaminedPerRequest": 0.825908
+    }
+   },
+   {
+    "workload": "Mostly small",
+    "setting": "",
+    "algorithm": "First Fit",
+    "runs": 40,
+    "mean": {
+     "succeeded": 105.55,
+     "failed": 7.275,
+     "meanLargestHole": 405.788,
+     "meanExternalFragmentation": 0.335393,
+     "holesExaminedPerRequest": 4.14552
+    },
+    "sd": {
+     "succeeded": 5.00743,
+     "failed": 8.5814,
+     "meanLargestHole": 148.543,
+     "meanExternalFragmentation": 0.13454,
+     "holesExaminedPerRequest": 1.21548
+    }
+   },
+   {
+    "workload": "Mostly small",
+    "setting": "",
+    "algorithm": "Best Fit",
+    "runs": 40,
+    "mean": {
+     "succeeded": 105.725,
+     "failed": 7.1,
+     "meanLargestHole": 409.971,
+     "meanExternalFragmentation": 0.314296,
+     "holesExaminedPerRequest": 6.31766
+    },
+    "sd": {
+     "succeeded": 4.91459,
+     "failed": 8.63743,
+     "meanLargestHole": 146.613,
+     "meanExternalFragmentation": 0.124046,
+     "holesExaminedPerRequest": 1.70821
+    }
+   },
+   {
+    "workload": "Mostly small",
+    "setting": "",
+    "algorithm": "Worst Fit",
+    "runs": 40,
+    "mean": {
+     "succeeded": 103.575,
+     "failed": 9.25,
+     "meanLargestHole": 236.99,
+     "meanExternalFragmentation": 0.638136,
+     "holesExaminedPerRequest": 6.98867
+    },
+    "sd": {
+     "succeeded": 5.25204,
+     "failed": 9.37468,
+     "meanLargestHole": 66.0999,
+     "meanExternalFragmentation": 0.054748,
+     "holesExaminedPerRequest": 1.66435
+    }
+   },
+   {
+    "workload": "Mostly small",
+    "setting": "",
+    "algorithm": "Next Fit",
+    "runs": 40,
+    "mean": {
+     "succeeded": 105.025,
+     "failed": 7.8,
+     "meanLargestHole": 281.203,
+     "meanExternalFragmentation": 0.548839,
+     "holesExaminedPerRequest": 2.2306
+    },
+    "sd": {
+     "succeeded": 4.63812,
+     "failed": 8.5401,
+     "meanLargestHole": 91.9591,
+     "meanExternalFragmentation": 0.0761165,
+     "holesExaminedPerRequest": 1.14403
+    }
+   },
+   {
+    "workload": "Mostly large",
+    "setting": "",
+    "algorithm": "First Fit",
+    "runs": 40,
+    "mean": {
+     "succeeded": 46.5,
+     "failed": 66.325,
+     "meanLargestHole": 151.549,
+     "meanExternalFragmentation": 0.408733,
+     "holesExaminedPerRequest": 2.75857
+    },
+    "sd": {
+     "succeeded": 12.0915,
+     "failed": 15.8929,
+     "meanLargestHole": 31.0372,
+     "meanExternalFragmentation": 0.0501636,
+     "holesExaminedPerRequest": 0.504606
+    }
+   },
+   {
+    "workload": "Mostly large",
+    "setting": "",
+    "algorithm": "Best Fit",
+    "runs": 40,
+    "mean": {
+     "succeeded": 47.025,
+     "failed": 65.8,
+     "meanLargestHole": 149.75,
+     "meanExternalFragmentation": 0.389006,
+     "holesExaminedPerRequest": 3.17233
+    },
+    "sd": {
+     "succeeded": 11.488,
+     "failed": 15.3476,
+     "meanLargestHole": 29.1548,
+     "meanExternalFragmentation": 0.0539912,
+     "holesExaminedPerRequest": 0.477526
+    }
+   },
+   {
+    "workload": "Mostly large",
+    "setting": "",
+    "algorithm": "Worst Fit",
+    "runs": 40,
+    "mean": {
+     "succeeded": 46.025,
+     "failed": 66.8,
+     "meanLargestHole": 146.711,
+     "meanExternalFragmentation": 0.42384,
+     "holesExaminedPerRequest": 3.21017
+    },
+    "sd": {
+     "succeeded": 12.2631,
+     "failed": 16.2057,
+     "meanLargestHole": 27.8995,
+     "meanExternalFragmentation": 0.0442364,
+     "holesExaminedPerRequest": 0.402732
+    }
+   },
+   {
+    "workload": "Mostly large",
+    "setting": "",
+    "algorithm": "Next Fit",
+    "runs": 40,
+    "mean": {
+     "succeeded": 46.175,
+     "failed": 66.65,
+     "meanLargestHole": 149.566,
+     "meanExternalFragmentation": 0.409665,
+     "holesExaminedPerRequest": 2.67878
+    },
+    "sd": {
+     "succeeded": 11.529,
+     "failed": 15.4331,
+     "meanLargestHole": 29.9129,
+     "meanExternalFragmentation": 0.0487492,
+     "holesExaminedPerRequest": 0.394495
+    }
+   }
+  ]
+ },
+ {
+  "id": "D1-banker",
+  "group": "Deadlock",
+  "title": "Banker's algorithm against exhaustive search",
+  "question": "Does the safety algorithm ever disagree with trying every order?",
+  "seeds": [
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009,
+   1010,
+   1011,
+   1012,
+   1013,
+   1014,
+   1015,
+   1016,
+   1017,
+   1018,
+   1019,
+   1020,
+   1021,
+   1022,
+   1023,
+   1024,
+   1025
+  ],
+  "config": {
+   "statesPerSeed": 200,
+   "processes": "3–6",
+   "resourceTypes": "1–3"
+  },
+  "workload": "Random valid allocation states, and one random request in each.",
+  "observations": [
+   "Per 200 states, 83.2 were safe and 116.8 unsafe. The safety algorithm disagreed with exhaustive search zero times.",
+   "Of 200 requests, 40.9 were granted, 44.8 had to wait for resources, 51.3 were postponed as unsafe and 63.0 exceeded the declared maximum."
+  ],
+  "limitations": "Small systems only, because the exhaustive check grows with 2ⁿ.",
+  "summary": [
+   {
+    "workload": "Random states",
+    "setting": "",
+    "algorithm": "Banker's algorithm",
+    "runs": 25,
+    "mean": {
+     "states": 200,
+     "safe": 83.24,
+     "unsafe": 116.76,
+     "granted": 40.88,
+     "mustWait": 44.8,
+     "refusedUnsafe": 51.32,
+     "invalid": 63,
+     "disagreements": 0
+    },
+    "sd": {
+     "states": 0,
+     "safe": 7.31027,
+     "unsafe": 7.31027,
+     "granted": 4.70213,
+     "mustWait": 5.40062,
+     "refusedUnsafe": 5.2259,
+     "invalid": 5.95819,
+     "disagreements": 0
+    }
+   }
+  ]
+ },
+ {
+  "id": "D2-recovery",
+  "group": "Deadlock",
+  "title": "Detection and recovery",
+  "question": "How many processes must be ended to break a deadlock?",
+  "seeds": [
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009,
+   1010,
+   1011,
+   1012,
+   1013,
+   1014,
+   1015,
+   1016,
+   1017,
+   1018,
+   1019,
+   1020,
+   1021,
+   1022,
+   1023,
+   1024,
+   1025
+  ],
+  "config": {
+   "statesPerSeed": 200,
+   "processes": 6,
+   "resourceTypes": 3,
+   "victimRule": "fewest held instances first"
+  },
+  "workload": "Random allocation and request matrices, plus the two-lock deadlock on the full kernel.",
+  "observations": [
+   "154.1 of 200 random states were deadlocked, with 4.6 processes involved on average. Detection disagreed with exhaustive search zero times.",
+   "Ending 2.65 processes on average was enough. No state stayed deadlocked after recovery.",
+   "On the full kernel, the two-lock program caused 1 detected deadlock per run and nothing was left stuck after recovery."
+  ],
+  "limitations": "The victim rule is greedy, so the number of victims is not proven minimal. Lost work is not priced.",
+  "summary": [
+   {
+    "workload": "Random matrices",
+    "setting": "",
+    "algorithm": "Detect and terminate",
+    "runs": 25,
+    "mean": {
+     "deadlocked": 154.12,
+     "membersPerDeadlock": 4.64764,
+     "victimsPerDeadlock": 2.65166,
+     "unresolved": 0,
+     "disagreements": 0,
+     "kernelDeadlocksFound": 1,
+     "kernelThreadsStuckAfterRecovery": 0
+    },
+    "sd": {
+     "deadlocked": 6.02993,
+     "membersPerDeadlock": 0.109615,
+     "victimsPerDeadlock": 0.0738066,
+     "unresolved": 0,
+     "disagreements": 0,
+     "kernelDeadlocksFound": 0,
+     "kernelThreadsStuckAfterRecovery": 0
+    }
+   }
+  ]
+ },
+ {
+  "id": "E1-disk",
+  "group": "Disk scheduling",
+  "title": "Six disk algorithms on four request patterns",
+  "question": "How far does the head travel, and who waits longest?",
+  "seeds": [
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009,
+   1010,
+   1011,
+   1012,
+   1013,
+   1014,
+   1015,
+   1016,
+   1017,
+   1018,
+   1019,
+   1020,
+   1021,
+   1022,
+   1023,
+   1024,
+   1025,
+   1026,
+   1027,
+   1028,
+   1029,
+   1030,
+   1031,
+   1032,
+   1033,
+   1034,
+   1035,
+   1036,
+   1037,
+   1038,
+   1039,
+   1040
+  ],
+  "config": {
+   "cylinders": 200,
+   "head": 80,
+   "direction": "up",
+   "msPerCylinder": 1,
+   "serviceMs": 2,
+   "requests": 40,
+   "arrivals": "one every 10 ms"
+  },
+  "workload": "40 requests that arrive while earlier ones are being served.",
+  "observations": [
+   "On random requests the head travels 2655.1 cylinders under FCFS, 574.5 under SSTF and 597.4 under LOOK.",
+   "Least travel is not the shortest worst case: the longest wait is 438.4 ms under SSTF, 368.4 ms under LOOK and 465.6 ms under C-LOOK.",
+   "Near both ends, LOOK covers 680.1 cylinders and SCAN 696.1: turning at the last request instead of at the edge saves little when requests sit at the edge anyway. On random requests the two are 597.4 and 628.3.",
+   "When requests already arrive in order, the choice hardly matters for travel: FCFS covers 177.0 cylinders and SSTF 177.0."
+  ],
+  "limitations": "Seek time is proportional to distance and rotation is a constant. Solid-state drives have no head, so none of this applies to them.",
+  "summary": [
+   {
+    "workload": "Random",
+    "setting": "",
+    "algorithm": "FCFS",
+    "runs": 40,
+    "mean": {
+     "headMovement": 2655.07,
+     "averageWait": 1131.19,
+     "longestWait": 2282.55
+    },
+    "sd": {
+     "headMovement": 390.353,
+     "averageWait": 175.826,
+     "longestWait": 387.723
+    }
+   },
+   {
+    "workload": "Random",
+    "setting": "",
+    "algorithm": "SSTF",
+    "runs": 40,
+    "mean": {
+     "headMovement": 574.525,
+     "averageWait": 149.411,
+     "longestWait": 438.45
+    },
+    "sd": {
+     "headMovement": 68.0049,
+     "averageWait": 23.0092,
+     "longestWait": 92.8909
+    }
+   },
+   {
+    "workload": "Random",
+    "setting": "",
+    "algorithm": "SCAN",
+    "runs": 40,
+    "mean": {
+     "headMovement": 628.25,
+     "averageWait": 196.544,
+     "longestWait": 466.725
+    },
+    "sd": {
+     "headMovement": 92.959,
+     "averageWait": 45.5285,
+     "longestWait": 72.5806
+    }
+   },
+   {
+    "workload": "Random",
+    "setting": "",
+    "algorithm": "C-SCAN",
+    "runs": 40,
+    "mean": {
+     "headMovement": 737.5,
+     "averageWait": 284.818,
+     "longestWait": 637.925
+    },
+    "sd": {
+     "headMovement": 56.0746,
+     "averageWait": 49.8068,
+     "longestWait": 121.242
+    }
+   },
+   {
+    "workload": "Random",
+    "setting": "",
+    "algorithm": "LOOK",
+    "runs": 40,
+    "mean": {
+     "headMovement": 597.425,
+     "averageWait": 144.884,
+     "longestWait": 368.375
+    },
+    "sd": {
+     "headMovement": 59.5517,
+     "averageWait": 19.2733,
+     "longestWait": 37.4677
+    }
+   },
+   {
+    "workload": "Random",
+    "setting": "",
+    "algorithm": "C-LOOK",
+    "runs": 40,
+    "mean": {
+     "headMovement": 654.2,
+     "averageWait": 208.686,
+     "longestWait": 465.6
+    },
+    "sd": {
+     "headMovement": 72.6436,
+     "averageWait": 22.1416,
+     "longestWait": 59.3593
+    }
+   },
+   {
+    "workload": "Clustered",
+    "setting": "",
+    "algorithm": "FCFS",
+    "runs": 40,
+    "mean": {
+     "headMovement": 743.725,
+     "averageWait": 240.459,
+     "longestWait": 429.55
+    },
+    "sd": {
+     "headMovement": 136.498,
+     "averageWait": 83.4352,
+     "longestWait": 134.112
+    }
+   },
+   {
+    "workload": "Clustered",
+    "setting": "",
+    "algorithm": "SSTF",
+    "runs": 40,
+    "mean": {
+     "headMovement": 453.8,
+     "averageWait": 48.6525,
+     "longestWait": 265.725
+    },
+    "sd": {
+     "headMovement": 71.87,
+     "averageWait": 16.673,
+     "longestWait": 95.4555
+    }
+   },
+   {
+    "workload": "Clustered",
+    "setting": "",
+    "algorithm": "SCAN",
+    "runs": 40,
+    "mean": {
+     "headMovement": 563.6,
+     "averageWait": 194.436,
+     "longestWait": 420.45
+    },
+    "sd": {
+     "headMovement": 97.5739,
+     "averageWait": 52.5203,
+     "longestWait": 65.9211
+    }
+   },
+   {
+    "workload": "Clustered",
+    "setting": "",
+    "algorithm": "C-SCAN",
+    "runs": 40,
+    "mean": {
+     "headMovement": 698.55,
+     "averageWait": 278.288,
+     "longestWait": 609.55
+    },
+    "sd": {
+     "headMovement": 143.277,
+     "averageWait": 44.2209,
+     "longestWait": 148.346
+    }
+   },
+   {
+    "workload": "Clustered",
+    "setting": "",
+    "algorithm": "LOOK",
+    "runs": 40,
+    "mean": {
+     "headMovement": 415.875,
+     "averageWait": 70.2294,
+     "longestWait": 199.275
+    },
+    "sd": {
+     "headMovement": 52.567,
+     "averageWait": 24.8276,
+     "longestWait": 52.2695
+    }
+   },
+   {
+    "workload": "Clustered",
+    "setting": "",
+    "algorithm": "C-LOOK",
+    "runs": 40,
+    "mean": {
+     "headMovement": 446.85,
+     "averageWait": 93.0294,
+     "longestWait": 226.2
+    },
+    "sd": {
+     "headMovement": 59.9083,
+     "averageWait": 35.4488,
+     "longestWait": 65.7755
+    }
+   },
+   {
+    "workload": "Sequential",
+    "setting": "",
+    "algorithm": "FCFS",
+    "runs": 40,
+    "mean": {
+     "headMovement": 177,
+     "averageWait": 7.425,
+     "longestWait": 52
+    },
+    "sd": {
+     "headMovement": 0,
+     "averageWait": 6.29645e-15,
+     "longestWait": 0
+    }
+   },
+   {
+    "workload": "Sequential",
+    "setting": "",
+    "algorithm": "SSTF",
+    "runs": 40,
+    "mean": {
+     "headMovement": 177,
+     "averageWait": 7.425,
+     "longestWait": 52
+    },
+    "sd": {
+     "headMovement": 0,
+     "averageWait": 6.29645e-15,
+     "longestWait": 0
+    }
+   },
+   {
+    "workload": "Sequential",
+    "setting": "",
+    "algorithm": "SCAN",
+    "runs": 40,
+    "mean": {
+     "headMovement": 455,
+     "averageWait": 228.125,
+     "longestWait": 325
+    },
+    "sd": {
+     "headMovement": 0,
+     "averageWait": 0,
+     "longestWait": 0
+    }
+   },
+   {
+    "workload": "Sequential",
+    "setting": "",
+    "algorithm": "C-SCAN",
+    "runs": 40,
+    "mean": {
+     "headMovement": 455,
+     "averageWait": 229.125,
+     "longestWait": 330
+    },
+    "sd": {
+     "headMovement": 0,
+     "averageWait": 0,
+     "longestWait": 0
+    }
+   },
+   {
+    "workload": "Sequential",
+    "setting": "",
+    "algorithm": "LOOK",
+    "runs": 40,
+    "mean": {
+     "headMovement": 177,
+     "averageWait": 7.425,
+     "longestWait": 52
+    },
+    "sd": {
+     "headMovement": 0,
+     "averageWait": 6.29645e-15,
+     "longestWait": 0
+    }
+   },
+   {
+    "workload": "Sequential",
+    "setting": "",
+    "algorithm": "C-LOOK",
+    "runs": 40,
+    "mean": {
+     "headMovement": 177,
+     "averageWait": 7.425,
+     "longestWait": 52
+    },
+    "sd": {
+     "headMovement": 0,
+     "averageWait": 6.29645e-15,
+     "longestWait": 0
+    }
+   },
+   {
+    "workload": "Near both ends",
+    "setting": "",
+    "algorithm": "FCFS",
+    "runs": 40,
+    "mean": {
+     "headMovement": 3838.4,
+     "averageWait": 1713.5,
+     "longestWait": 3430.65
+    },
+    "sd": {
+     "headMovement": 627.926,
+     "averageWait": 302.067,
+     "longestWait": 607.502
+    }
+   },
+   {
+    "workload": "Near both ends",
+    "setting": "",
+    "algorithm": "SSTF",
+    "runs": 40,
+    "mean": {
+     "headMovement": 637.775,
+     "averageWait": 179.949,
+     "longestWait": 424.925
+    },
+    "sd": {
+     "headMovement": 73.1183,
+     "averageWait": 17.7175,
+     "longestWait": 23.0333
+    }
+   },
+   {
+    "workload": "Near both ends",
+    "setting": "",
+    "algorithm": "SCAN",
+    "runs": 40,
+    "mean": {
+     "headMovement": 696.075,
+     "averageWait": 221.449,
+     "longestWait": 490.225
+    },
+    "sd": {
+     "headMovement": 51.8476,
+     "averageWait": 36.8344,
+     "longestWait": 66.2987
+    }
+   },
+   {
+    "workload": "Near both ends",
+    "setting": "",
+    "algorithm": "C-SCAN",
+    "runs": 40,
+    "mean": {
+     "headMovement": 730,
+     "averageWait": 302.828,
+     "longestWait": 637.55
+    },
+    "sd": {
+     "headMovement": 51.7459,
+     "averageWait": 65.9244,
+     "longestWait": 104.906
+    }
+   },
+   {
+    "workload": "Near both ends",
+    "setting": "",
+    "algorithm": "LOOK",
+    "runs": 40,
+    "mean": {
+     "headMovement": 680.125,
+     "averageWait": 187.421,
+     "longestWait": 422.65
+    },
+    "sd": {
+     "headMovement": 33.5393,
+     "averageWait": 16.2804,
+     "longestWait": 14.1177
+    }
+   },
+   {
+    "workload": "Near both ends",
+    "setting": "",
+    "algorithm": "C-LOOK",
+    "runs": 40,
+    "mean": {
+     "headMovement": 708,
+     "averageWait": 246.148,
+     "longestWait": 528.35
+    },
+    "sd": {
+     "headMovement": 72.8293,
+     "averageWait": 33.2812,
+     "longestWait": 64.9953
+    }
+   }
+  ]
+ },
+ {
+  "id": "F1-memory",
+  "group": "Integrated systems",
+  "title": "More memory, same work",
+  "question": "What does RAM buy, and when does it stop?",
+  "seeds": [
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009,
+   1010,
+   1011,
+   1012
+  ],
+  "config": {
+   "replacement": "LRU, Clock and FIFO",
+   "diskServiceMs": 4
+  },
+  "workload": "Six processes, 8 pages each. 120 ms of CPU work per process, one memory reference about every 2 ms.",
+  "observations": [
+   "With 8 frames for 48 virtual pages the machine finishes in 1583.4 ms at 45.5% CPU; with 48 frames in 939.8 ms at 76.6%.",
+   "Doubling memory from 8 to 16 frames cuts LRU faults from 238.0 to 144.3. From 24 to 48 they go from 98.4 to 47.0.",
+   "At 16 frames, faults are 144.3 for LRU, 146.8 for Clock and 151.3 for FIFO."
+  ],
+  "limitations": "Replacement is global: any process can lose a frame to any other.",
+  "summary": [
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "8 frames",
+    "algorithm": "LRU",
+    "runs": 12,
+    "mean": {
+     "makespan": 1583.42,
+     "cpuUtilization": 0.45503,
+     "faultRate": 0.658036,
+     "pageFaults": 238,
+     "avgTurnaround": 1467.63,
+     "throughputPerSecond": 3.79192,
+     "switchOverhead": 0.164693
+    },
+    "sd": {
+     "makespan": 43.8229,
+     "cpuUtilization": 0.0125229,
+     "faultRate": 0.0235489,
+     "pageFaults": 8.61289,
+     "avgTurnaround": 47.379,
+     "throughputPerSecond": 0.104357,
+     "switchOverhead": 0.00541734
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "8 frames",
+    "algorithm": "CLOCK",
+    "runs": 12,
+    "mean": {
+     "makespan": 1587.5,
+     "cpuUtilization": 0.453981,
+     "faultRate": 0.659979,
+     "pageFaults": 238.75,
+     "avgTurnaround": 1467.28,
+     "throughputPerSecond": 3.78317,
+     "switchOverhead": 0.163183
+    },
+    "sd": {
+     "makespan": 51.5849,
+     "cpuUtilization": 0.0146953,
+     "faultRate": 0.0177365,
+     "pageFaults": 8.0693,
+     "avgTurnaround": 50.6928,
+     "throughputPerSecond": 0.12246,
+     "switchOverhead": 0.0054109
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "8 frames",
+    "algorithm": "FIFO",
+    "runs": 12,
+    "mean": {
+     "makespan": 1608.25,
+     "cpuUtilization": 0.44797,
+     "faultRate": 0.671253,
+     "pageFaults": 242.75,
+     "avgTurnaround": 1503.28,
+     "throughputPerSecond": 3.73308,
+     "switchOverhead": 0.162371
+    },
+    "sd": {
+     "makespan": 41.7789,
+     "cpuUtilization": 0.0117026,
+     "faultRate": 0.0256941,
+     "pageFaults": 8.2696,
+     "avgTurnaround": 53.346,
+     "throughputPerSecond": 0.0975213,
+     "switchOverhead": 0.00526383
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "12 frames",
+    "algorithm": "LRU",
+    "runs": 12,
+    "mean": {
+     "makespan": 1291.42,
+     "cpuUtilization": 0.559028,
+     "faultRate": 0.507067,
+     "pageFaults": 183.333,
+     "avgTurnaround": 1146.71,
+     "throughputPerSecond": 4.65857,
+     "switchOverhead": 0.188649
+    },
+    "sd": {
+     "makespan": 70.1718,
+     "cpuUtilization": 0.0301619,
+     "faultRate": 0.0426314,
+     "pageFaults": 14.5873,
+     "avgTurnaround": 75.7669,
+     "throughputPerSecond": 0.251349,
+     "switchOverhead": 0.00940627
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "12 frames",
+    "algorithm": "CLOCK",
+    "runs": 12,
+    "mean": {
+     "makespan": 1293.25,
+     "cpuUtilization": 0.557612,
+     "faultRate": 0.503594,
+     "pageFaults": 182.167,
+     "avgTurnaround": 1157.08,
+     "throughputPerSecond": 4.64676,
+     "switchOverhead": 0.18268
+    },
+    "sd": {
+     "makespan": 54.1448,
+     "cpuUtilization": 0.0228176,
+     "faultRate": 0.0333178,
+     "pageFaults": 12.6191,
+     "avgTurnaround": 74.5802,
+     "throughputPerSecond": 0.190147,
+     "switchOverhead": 0.00286524
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "12 frames",
+    "algorithm": "FIFO",
+    "runs": 12,
+    "mean": {
+     "makespan": 1327.17,
+     "cpuUtilization": 0.543601,
+     "faultRate": 0.523729,
+     "pageFaults": 189.333,
+     "avgTurnaround": 1198.21,
+     "throughputPerSecond": 4.53,
+     "switchOverhead": 0.178758
+    },
+    "sd": {
+     "makespan": 62.0716,
+     "cpuUtilization": 0.0254861,
+     "faultRate": 0.0414723,
+     "pageFaults": 13.687,
+     "avgTurnaround": 78.1056,
+     "throughputPerSecond": 0.212384,
+     "switchOverhead": 0.00753018
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "16 frames",
+    "algorithm": "LRU",
+    "runs": 12,
+    "mean": {
+     "makespan": 1107.42,
+     "cpuUtilization": 0.651157,
+     "faultRate": 0.398808,
+     "pageFaults": 144.25,
+     "avgTurnaround": 1001.97,
+     "throughputPerSecond": 5.42631,
+     "switchOverhead": 0.210433
+    },
+    "sd": {
+     "makespan": 44.6368,
+     "cpuUtilization": 0.0269378,
+     "faultRate": 0.0251762,
+     "pageFaults": 9.13659,
+     "avgTurnaround": 40.6293,
+     "throughputPerSecond": 0.224482,
+     "switchOverhead": 0.00851485
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "16 frames",
+    "algorithm": "CLOCK",
+    "runs": 12,
+    "mean": {
+     "makespan": 1103,
+     "cpuUtilization": 0.653918,
+     "faultRate": 0.405906,
+     "pageFaults": 146.833,
+     "avgTurnaround": 1006.61,
+     "throughputPerSecond": 5.44931,
+     "switchOverhead": 0.211123
+    },
+    "sd": {
+     "makespan": 48.9118,
+     "cpuUtilization": 0.0283699,
+     "faultRate": 0.0243982,
+     "pageFaults": 9.23268,
+     "avgTurnaround": 50.7402,
+     "throughputPerSecond": 0.236416,
+     "switchOverhead": 0.00814178
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "16 frames",
+    "algorithm": "FIFO",
+    "runs": 12,
+    "mean": {
+     "makespan": 1133,
+     "cpuUtilization": 0.636801,
+     "faultRate": 0.418297,
+     "pageFaults": 151.333,
+     "avgTurnaround": 1034.01,
+     "throughputPerSecond": 5.30667,
+     "switchOverhead": 0.20671
+    },
+    "sd": {
+     "makespan": 53.4994,
+     "cpuUtilization": 0.0305149,
+     "faultRate": 0.0277738,
+     "pageFaults": 10.6202,
+     "avgTurnaround": 56.0437,
+     "throughputPerSecond": 0.254291,
+     "switchOverhead": 0.00978582
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "24 frames",
+    "algorithm": "LRU",
+    "runs": 12,
+    "mean": {
+     "makespan": 968.917,
+     "cpuUtilization": 0.743227,
+     "faultRate": 0.271998,
+     "pageFaults": 98.4167,
+     "avgTurnaround": 914.653,
+     "throughputPerSecond": 6.19356,
+     "switchOverhead": 0.22981
+    },
+    "sd": {
+     "makespan": 13.4127,
+     "cpuUtilization": 0.0101509,
+     "faultRate": 0.0210626,
+     "pageFaults": 8.26227,
+     "avgTurnaround": 15.0708,
+     "throughputPerSecond": 0.0845907,
+     "switchOverhead": 0.00189968
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "24 frames",
+    "algorithm": "CLOCK",
+    "runs": 12,
+    "mean": {
+     "makespan": 969.75,
+     "cpuUtilization": 0.742604,
+     "faultRate": 0.273574,
+     "pageFaults": 99,
+     "avgTurnaround": 911.139,
+     "throughputPerSecond": 6.18837,
+     "switchOverhead": 0.229544
+    },
+    "sd": {
+     "makespan": 14.239,
+     "cpuUtilization": 0.0107562,
+     "faultRate": 0.0206028,
+     "pageFaults": 8.25723,
+     "avgTurnaround": 15.908,
+     "throughputPerSecond": 0.0896349,
+     "switchOverhead": 0.00352785
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "24 frames",
+    "algorithm": "FIFO",
+    "runs": 12,
+    "mean": {
+     "makespan": 990.25,
+     "cpuUtilization": 0.72736,
+     "faultRate": 0.305714,
+     "pageFaults": 110.583,
+     "avgTurnaround": 930.014,
+     "throughputPerSecond": 6.06134,
+     "switchOverhead": 0.225611
+    },
+    "sd": {
+     "makespan": 20.2221,
+     "cpuUtilization": 0.0144941,
+     "faultRate": 0.0202459,
+     "pageFaults": 7.48888,
+     "avgTurnaround": 26.9555,
+     "throughputPerSecond": 0.120784,
+     "switchOverhead": 0.00973774
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "32 frames",
+    "algorithm": "LRU",
+    "runs": 12,
+    "mean": {
+     "makespan": 950.083,
+     "cpuUtilization": 0.757877,
+     "faultRate": 0.194213,
+     "pageFaults": 70.25,
+     "avgTurnaround": 917.931,
+     "throughputPerSecond": 6.31565,
+     "switchOverhead": 0.223924
+    },
+    "sd": {
+     "makespan": 8.00521,
+     "cpuUtilization": 0.00637057,
+     "faultRate": 0.0178139,
+     "pageFaults": 6.57993,
+     "avgTurnaround": 13.7291,
+     "throughputPerSecond": 0.0530881,
+     "switchOverhead": 0.00371792
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "32 frames",
+    "algorithm": "CLOCK",
+    "runs": 12,
+    "mean": {
+     "makespan": 952.917,
+     "cpuUtilization": 0.755612,
+     "faultRate": 0.203123,
+     "pageFaults": 73.5,
+     "avgTurnaround": 923.75,
+     "throughputPerSecond": 6.29676,
+     "switchOverhead": 0.224658
+    },
+    "sd": {
+     "makespan": 6.92109,
+     "cpuUtilization": 0.00549284,
+     "faultRate": 0.0207909,
+     "pageFaults": 7.87978,
+     "avgTurnaround": 10.6153,
+     "throughputPerSecond": 0.0457737,
+     "switchOverhead": 0.00398276
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "32 frames",
+    "algorithm": "FIFO",
+    "runs": 12,
+    "mean": {
+     "makespan": 954.167,
+     "cpuUtilization": 0.754627,
+     "faultRate": 0.21565,
+     "pageFaults": 78.0833,
+     "avgTurnaround": 917.514,
+     "throughputPerSecond": 6.28856,
+     "switchOverhead": 0.225242
+    },
+    "sd": {
+     "makespan": 7.44475,
+     "cpuUtilization": 0.00587371,
+     "faultRate": 0.0228372,
+     "pageFaults": 9.13991,
+     "avgTurnaround": 11.4061,
+     "throughputPerSecond": 0.0489475,
+     "switchOverhead": 0.00313334
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "48 frames",
+    "algorithm": "LRU",
+    "runs": 12,
+    "mean": {
+     "makespan": 939.75,
+     "cpuUtilization": 0.76619,
+     "faultRate": 0.129994,
+     "pageFaults": 47,
+     "avgTurnaround": 914.417,
+     "throughputPerSecond": 6.38492,
+     "switchOverhead": 0.216813
+    },
+    "sd": {
+     "makespan": 6.01702,
+     "cpuUtilization": 0.00491204,
+     "faultRate": 0.00416686,
+     "pageFaults": 0.738549,
+     "avgTurnaround": 7.20918,
+     "throughputPerSecond": 0.0409337,
+     "switchOverhead": 0.00238623
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "48 frames",
+    "algorithm": "CLOCK",
+    "runs": 12,
+    "mean": {
+     "makespan": 939.75,
+     "cpuUtilization": 0.76619,
+     "faultRate": 0.129994,
+     "pageFaults": 47,
+     "avgTurnaround": 914.417,
+     "throughputPerSecond": 6.38492,
+     "switchOverhead": 0.216813
+    },
+    "sd": {
+     "makespan": 6.01702,
+     "cpuUtilization": 0.00491204,
+     "faultRate": 0.00416686,
+     "pageFaults": 0.738549,
+     "avgTurnaround": 7.20918,
+     "throughputPerSecond": 0.0409337,
+     "switchOverhead": 0.00238623
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "48 frames",
+    "algorithm": "FIFO",
+    "runs": 12,
+    "mean": {
+     "makespan": 939.75,
+     "cpuUtilization": 0.76619,
+     "faultRate": 0.129994,
+     "pageFaults": 47,
+     "avgTurnaround": 914.417,
+     "throughputPerSecond": 6.38492,
+     "switchOverhead": 0.216813
+    },
+    "sd": {
+     "makespan": 6.01702,
+     "cpuUtilization": 0.00491204,
+     "faultRate": 0.00416686,
+     "pageFaults": 0.738549,
+     "avgTurnaround": 7.20918,
+     "throughputPerSecond": 0.0409337,
+     "switchOverhead": 0.00238623
+    }
+   }
+  ]
+ },
+ {
+  "id": "F2-disk-latency",
+  "group": "Integrated systems",
+  "title": "A slower disk",
+  "question": "How sensitive is a paging machine to disk speed?",
+  "seeds": [
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009,
+   1010,
+   1011,
+   1012
+  ],
+  "config": {
+   "frames": 16,
+   "replacement": "lru"
+  },
+  "workload": "Six processes, 8 pages each. 120 ms of CPU work per process, one memory reference about every 2 ms.",
+  "observations": [
+   "Raising the transfer time from 1 to 32 ms stretches the run from 974.9 to 5475.5 ms and drops CPU utilisation from 73.9% to 13.5%.",
+   "Faults per reference do not grow with it (44.3% at 1 ms, 33.5% at 32 ms). The run is longer because each fault costs more, not because there are more of them."
+  ],
+  "limitations": "One disk serves paging only, one request at a time.",
+  "summary": [
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "1 ms per transfer",
+    "algorithm": "LRU",
+    "runs": 12,
+    "mean": {
+     "makespan": 974.917,
+     "cpuUtilization": 0.738553,
+     "faultRate": 0.443066,
+     "pageFaults": 160.333,
+     "avgTurnaround": 945.361,
+     "throughputPerSecond": 6.15461,
+     "switchOverhead": 0.260591
+    },
+    "sd": {
+     "makespan": 6.30236,
+     "cpuUtilization": 0.00476825,
+     "faultRate": 0.023287,
+     "pageFaults": 10.0935,
+     "avgTurnaround": 9.55865,
+     "throughputPerSecond": 0.0397354,
+     "switchOverhead": 0.00515978
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "2 ms per transfer",
+    "algorithm": "LRU",
+    "runs": 12,
+    "mean": {
+     "makespan": 978.25,
+     "cpuUtilization": 0.736059,
+     "faultRate": 0.440896,
+     "pageFaults": 159.583,
+     "avgTurnaround": 940.208,
+     "throughputPerSecond": 6.13382,
+     "switchOverhead": 0.258761
+    },
+    "sd": {
+     "makespan": 8.49733,
+     "cpuUtilization": 0.0063801,
+     "faultRate": 0.023607,
+     "pageFaults": 10.698,
+     "avgTurnaround": 13.5641,
+     "throughputPerSecond": 0.0531675,
+     "switchOverhead": 0.00544694
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "4 ms per transfer",
+    "algorithm": "LRU",
+    "runs": 12,
+    "mean": {
+     "makespan": 1107.42,
+     "cpuUtilization": 0.651157,
+     "faultRate": 0.398808,
+     "pageFaults": 144.25,
+     "avgTurnaround": 1001.97,
+     "throughputPerSecond": 5.42631,
+     "switchOverhead": 0.210433
+    },
+    "sd": {
+     "makespan": 44.6368,
+     "cpuUtilization": 0.0269378,
+     "faultRate": 0.0251762,
+     "pageFaults": 9.13659,
+     "avgTurnaround": 40.6293,
+     "throughputPerSecond": 0.224482,
+     "switchOverhead": 0.00851485
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "8 ms per transfer",
+    "algorithm": "LRU",
+    "runs": 12,
+    "mean": {
+     "makespan": 1696.25,
+     "cpuUtilization": 0.426232,
+     "faultRate": 0.360889,
+     "pageFaults": 130.5,
+     "avgTurnaround": 1501.13,
+     "throughputPerSecond": 3.55193,
+     "switchOverhead": 0.105213
+    },
+    "sd": {
+     "makespan": 115.247,
+     "cpuUtilization": 0.0284659,
+     "faultRate": 0.0304014,
+     "pageFaults": 10.7492,
+     "avgTurnaround": 125.688,
+     "throughputPerSecond": 0.237216,
+     "switchOverhead": 0.00873943
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "16 ms per transfer",
+    "algorithm": "LRU",
+    "runs": 12,
+    "mean": {
+     "makespan": 2927,
+     "cpuUtilization": 0.251656,
+     "faultRate": 0.345031,
+     "pageFaults": 124.667,
+     "avgTurnaround": 2606.62,
+     "throughputPerSecond": 2.09714,
+     "switchOverhead": 0.0486396
+    },
+    "sd": {
+     "makespan": 439.36,
+     "cpuUtilization": 0.0413906,
+     "faultRate": 0.0553791,
+     "pageFaults": 19.2606,
+     "avgTurnaround": 451.154,
+     "throughputPerSecond": 0.344922,
+     "switchOverhead": 0.00622606
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "32 ms per transfer",
+    "algorithm": "LRU",
+    "runs": 12,
+    "mean": {
+     "makespan": 5475.5,
+     "cpuUtilization": 0.13474,
+     "faultRate": 0.334665,
+     "pageFaults": 121,
+     "avgTurnaround": 4877.53,
+     "throughputPerSecond": 1.12283,
+     "switchOverhead": 0.0220583
+    },
+    "sd": {
+     "makespan": 882.626,
+     "cpuUtilization": 0.0222924,
+     "faultRate": 0.0544616,
+     "pageFaults": 19.7668,
+     "avgTurnaround": 904.147,
+     "throughputPerSecond": 0.18577,
+     "switchOverhead": 0.00161023
+    }
+   }
+  ]
+ },
+ {
+  "id": "F3-switch-duration",
+  "group": "Integrated systems",
+  "title": "Slower context switches on the whole machine",
+  "question": "Do switches still matter when processes also wait for pages?",
+  "seeds": [
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009,
+   1010,
+   1011,
+   1012
+  ],
+  "config": {
+   "frames": "48 (all pages fit)",
+   "quantum": 4
+  },
+  "workload": "Six processes, 8 pages each. 120 ms of CPU work per process, one memory reference about every 2 ms.",
+  "observations": [
+   "The run takes 752.3 ms with free switches and 2354.0 ms at 8 ms each, when 69.4% of CPU time goes to switching.",
+   "CPU time left for programs falls from 95.7% to 30.6%."
+  ],
+  "limitations": "Eight ms is far beyond real hardware, where a switch takes microseconds. It makes the effect visible.",
+  "summary": [
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "switch 0 ms",
+    "algorithm": "Round Robin",
+    "runs": 12,
+    "mean": {
+     "makespan": 752.333,
+     "cpuUtilization": 0.957085,
+     "faultRate": 0.129994,
+     "pageFaults": 47,
+     "avgTurnaround": 723.292,
+     "throughputPerSecond": 7.97571,
+     "switchOverhead": 0
+    },
+    "sd": {
+     "makespan": 6.32934,
+     "cpuUtilization": 0.00806393,
+     "faultRate": 0.00416686,
+     "pageFaults": 0.738549,
+     "avgTurnaround": 8.06856,
+     "throughputPerSecond": 0.0671994,
+     "switchOverhead": 0
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "switch 1 ms",
+    "algorithm": "Round Robin",
+    "runs": 12,
+    "mean": {
+     "makespan": 939.75,
+     "cpuUtilization": 0.76619,
+     "faultRate": 0.129994,
+     "pageFaults": 47,
+     "avgTurnaround": 914.417,
+     "throughputPerSecond": 6.38492,
+     "switchOverhead": 0.216813
+    },
+    "sd": {
+     "makespan": 6.01702,
+     "cpuUtilization": 0.00491204,
+     "faultRate": 0.00416686,
+     "pageFaults": 0.738549,
+     "avgTurnaround": 7.20918,
+     "throughputPerSecond": 0.0409337,
+     "switchOverhead": 0.00238623
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "switch 2 ms",
+    "algorithm": "Round Robin",
+    "runs": 12,
+    "mean": {
+     "makespan": 1131.67,
+     "cpuUtilization": 0.636247,
+     "faultRate": 0.129994,
+     "pageFaults": 47,
+     "avgTurnaround": 1106.49,
+     "throughputPerSecond": 5.30206,
+     "switchOverhead": 0.360965
+    },
+    "sd": {
+     "makespan": 6.1101,
+     "cpuUtilization": 0.00343528,
+     "faultRate": 0.00416686,
+     "pageFaults": 0.738549,
+     "avgTurnaround": 7.68228,
+     "throughputPerSecond": 0.0286274,
+     "switchOverhead": 0.00302786
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "switch 4 ms",
+    "algorithm": "Round Robin",
+    "runs": 12,
+    "mean": {
+     "makespan": 1537,
+     "cpuUtilization": 0.468461,
+     "faultRate": 0.129994,
+     "pageFaults": 47,
+     "avgTurnaround": 1513.56,
+     "throughputPerSecond": 3.90385,
+     "switchOverhead": 0.531539
+    },
+    "sd": {
+     "makespan": 9.51554,
+     "cpuUtilization": 0.00289559,
+     "faultRate": 0.00416686,
+     "pageFaults": 0.738549,
+     "avgTurnaround": 11.241,
+     "throughputPerSecond": 0.0241299,
+     "switchOverhead": 0.00289559
+    }
+   },
+   {
+    "workload": "Six processes, 8 pages each",
+    "setting": "switch 8 ms",
+    "algorithm": "Round Robin",
+    "runs": 12,
+    "mean": {
+     "makespan": 2354,
+     "cpuUtilization": 0.305881,
+     "faultRate": 0.129994,
+     "pageFaults": 47,
+     "avgTurnaround": 2317.31,
+     "throughputPerSecond": 2.54901,
+     "switchOverhead": 0.694119
+    },
+    "sd": {
+     "makespan": 19.0311,
+     "cpuUtilization": 0.00246781,
+     "faultRate": 0.00416686,
+     "pageFaults": 0.738549,
+     "avgTurnaround": 20.8831,
+     "throughputPerSecond": 0.0205651,
+     "switchOverhead": 0.00246781
+    }
+   }
+  ]
+ },
+ {
+  "id": "F4-multiprogramming",
+  "group": "Integrated systems",
+  "title": "Degree of multiprogramming and thrashing",
+  "question": "Does adding processes always keep the CPU busier?",
+  "seeds": [
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009,
+   1010,
+   1011,
+   1012
+  ],
+  "config": {
+   "frames": 24,
+   "replacement": "lru"
+  },
+  "workload": "n processes with 8 pages and occasional I/O. 120 ms of CPU work per process, one memory reference about every 2 ms.",
+  "observations": [
+   "CPU utilisation rises from 41.9% with one process to a peak of 71.8% with 4, then falls to 55.7% with 12.",
+   "The fall is thrashing: the fault rate goes from 17.0% at the peak to 51.1%, and the processes queue for the disk instead of computing."
+  ],
+  "limitations": "All processes start together and no working-set control suspends any of them.",
+  "summary": [
+   {
+    "workload": "n processes with 8 pages and occasional I/O",
+    "setting": "1 process",
+    "algorithm": "LRU",
+    "runs": 12,
+    "mean": {
+     "makespan": 286.25,
+     "cpuUtilization": 0.419311,
+     "faultRate": 0.128564,
+     "pageFaults": 7.66667,
+     "avgTurnaround": 286.25,
+     "throughputPerSecond": 3.49426,
+     "switchOverhead": 0
+    },
+    "sd": {
+     "makespan": 4.51513,
+     "cpuUtilization": 0.0067055,
+     "faultRate": 0.0102103,
+     "pageFaults": 0.492366,
+     "avgTurnaround": 4.51513,
+     "throughputPerSecond": 0.0558792,
+     "switchOverhead": 0
+    }
+   },
+   {
+    "workload": "n processes with 8 pages and occasional I/O",
+    "setting": "2 processes",
+    "algorithm": "LRU",
+    "runs": 12,
+    "mean": {
+     "makespan": 407,
+     "cpuUtilization": 0.590929,
+     "faultRate": 0.129879,
+     "pageFaults": 15.5833,
+     "avgTurnaround": 403.083,
+     "throughputPerSecond": 4.9244,
+     "switchOverhead": 0.161381
+    },
+    "sd": {
+     "makespan": 18.9497,
+     "cpuUtilization": 0.0292923,
+     "faultRate": 0.00690634,
+     "pageFaults": 0.514929,
+     "avgTurnaround": 20.5756,
+     "throughputPerSecond": 0.244102,
+     "switchOverhead": 0.0103213
+    }
+   },
+   {
+    "workload": "n processes with 8 pages and occasional I/O",
+    "setting": "3 processes",
+    "algorithm": "LRU",
+    "runs": 12,
+    "mean": {
+     "makespan": 508.417,
+     "cpuUtilization": 0.708329,
+     "faultRate": 0.130011,
+     "pageFaults": 23.4167,
+     "avgTurnaround": 495.5,
+     "throughputPerSecond": 5.90274,
+     "switchOverhead": 0.215556
+    },
+    "sd": {
+     "makespan": 9.97687,
+     "cpuUtilization": 0.013811,
+     "faultRate": 0.00370696,
+     "pageFaults": 0.514929,
+     "avgTurnaround": 9.26217,
+     "throughputPerSecond": 0.115091,
+     "switchOverhead": 0.00657172
+    }
+   },
+   {
+    "workload": "n processes with 8 pages and occasional I/O",
+    "setting": "4 processes",
+    "algorithm": "LRU",
+    "runs": 12,
+    "mean": {
+     "makespan": 669,
+     "cpuUtilization": 0.717743,
+     "faultRate": 0.170241,
+     "pageFaults": 40.9167,
+     "avgTurnaround": 645.583,
+     "throughputPerSecond": 5.98119,
+     "switchOverhead": 0.233343
+    },
+    "sd": {
+     "makespan": 13.3757,
+     "cpuUtilization": 0.0138656,
+     "faultRate": 0.0130212,
+     "pageFaults": 3.08835,
+     "avgTurnaround": 10.2144,
+     "throughputPerSecond": 0.115547,
+     "switchOverhead": 0.00517117
+    }
+   },
+   {
+    "workload": "n processes with 8 pages and occasional I/O",
+    "setting": "6 processes",
+    "algorithm": "LRU",
+    "runs": 12,
+    "mean": {
+     "makespan": 1030.75,
+     "cpuUtilization": 0.698873,
+     "faultRate": 0.274072,
+     "pageFaults": 99.1667,
+     "avgTurnaround": 972.542,
+     "throughputPerSecond": 5.82394,
+     "switchOverhead": 0.248965
+    },
+    "sd": {
+     "makespan": 24.3689,
+     "cpuUtilization": 0.0162494,
+     "faultRate": 0.0202917,
+     "pageFaults": 8.00946,
+     "avgTurnaround": 29.0827,
+     "throughputPerSecond": 0.135412,
+     "switchOverhead": 0.00476421
+    }
+   },
+   {
+    "workload": "n processes with 8 pages and occasional I/O",
+    "setting": "8 processes",
+    "algorithm": "LRU",
+    "runs": 12,
+    "mean": {
+     "makespan": 1436.5,
+     "cpuUtilization": 0.66879,
+     "faultRate": 0.363305,
+     "pageFaults": 176.083,
+     "avgTurnaround": 1321.4,
+     "throughputPerSecond": 5.57325,
+     "switchOverhead": 0.256955
+    },
+    "sd": {
+     "makespan": 41.2255,
+     "cpuUtilization": 0.0189741,
+     "faultRate": 0.0239645,
+     "pageFaults": 13.1941,
+     "avgTurnaround": 37.6871,
+     "throughputPerSecond": 0.158117,
+     "switchOverhead": 0.00483365
+    }
+   },
+   {
+    "workload": "n processes with 8 pages and occasional I/O",
+    "setting": "12 processes",
+    "algorithm": "LRU",
+    "runs": 12,
+    "mean": {
+     "makespan": 2586.67,
+     "cpuUtilization": 0.557417,
+     "faultRate": 0.510698,
+     "pageFaults": 369.583,
+     "avgTurnaround": 2300.77,
+     "throughputPerSecond": 4.64515,
+     "switchOverhead": 0.234641
+    },
+    "sd": {
+     "makespan": 97.388,
+     "cpuUtilization": 0.0207788,
+     "faultRate": 0.0247908,
+     "pageFaults": 21.475,
+     "avgTurnaround": 115.845,
+     "throughputPerSecond": 0.173156,
+     "switchOverhead": 0.00726727
+    }
+   }
+  ]
+ },
+ {
+  "id": "F5-io-and-scheduling",
+  "group": "Integrated systems",
+  "title": "I/O and scheduling together",
+  "question": "Which policy keeps both the CPU and the disk busy?",
+  "seeds": [
+   1001,
+   1002,
+   1003,
+   1004,
+   1005,
+   1006,
+   1007,
+   1008,
+   1009,
+   1010,
+   1011,
+   1012
+  ],
+  "config": {
+   "frames": "48 (all pages fit)",
+   "quantum": 4
+  },
+  "workload": "Three number crunchers and three processes that use the disk every 4 ms. 120 ms of CPU work per cruncher and 40 ms per disk user, one memory reference about every 2 ms.",
+  "observations": [
+   "Average turnaround is 515.5 ms (First Come First Served), 560.9 ms (Round Robin), 416.9 ms (Shortest Remaining Time First), 540.4 ms (Multilevel Feedback Queue). Shortest Remaining Time First is lowest.",
+   "The whole batch takes 623.5 ms (First Come First Served), 665.0 ms (Round Robin), 627.2 ms (Shortest Remaining Time First), 628.3 ms (Multilevel Feedback Queue)."
+  ],
+  "limitations": "SRTF compares the CPU time left before the next I/O, not the remaining total, and is told it exactly.",
+  "summary": [
+   {
+    "workload": "Three number crunchers and three processes that use the disk every 4 ms",
+    "setting": "",
+    "algorithm": "First Come First Served",
+    "runs": 12,
+    "mean": {
+     "makespan": 623.5,
+     "cpuUtilization": 0.770703,
+     "faultRate": 0.173701,
+     "pageFaults": 41.6667,
+     "avgTurnaround": 515.486,
+     "throughputPerSecond": 9.63379,
+     "switchOverhead": 0.110657
+    },
+    "sd": {
+     "makespan": 21.4794,
+     "cpuUtilization": 0.0271082,
+     "faultRate": 0.00419678,
+     "pageFaults": 1.37069,
+     "avgTurnaround": 14.136,
+     "throughputPerSecond": 0.338852,
+     "switchOverhead": 0.00563836
+    }
+   },
+   {
+    "workload": "Three number crunchers and three processes that use the disk every 4 ms",
+    "setting": "",
+    "algorithm": "Round Robin",
+    "runs": 12,
+    "mean": {
+     "makespan": 665,
+     "cpuUtilization": 0.72202,
+     "faultRate": 0.173701,
+     "pageFaults": 41.6667,
+     "avgTurnaround": 560.875,
+     "throughputPerSecond": 9.02525,
+     "switchOverhead": 0.229782
+    },
+    "sd": {
+     "makespan": 11.9773,
+     "cpuUtilization": 0.0130336,
+     "faultRate": 0.00419678,
+     "pageFaults": 1.37069,
+     "avgTurnaround": 10.264,
+     "throughputPerSecond": 0.16292,
+     "switchOverhead": 0.00550625
+    }
+   },
+   {
+    "workload": "Three number crunchers and three processes that use the disk every 4 ms",
+    "setting": "",
+    "algorithm": "Shortest Remaining Time First",
+    "runs": 12,
+    "mean": {
+     "makespan": 627.167,
+     "cpuUtilization": 0.765652,
+     "faultRate": 0.173701,
+     "pageFaults": 41.6667,
+     "avgTurnaround": 416.903,
+     "throughputPerSecond": 9.57065,
+     "switchOverhead": 0.156453
+    },
+    "sd": {
+     "makespan": 13.0163,
+     "cpuUtilization": 0.0160274,
+     "faultRate": 0.00419678,
+     "pageFaults": 1.37069,
+     "avgTurnaround": 13.5806,
+     "throughputPerSecond": 0.200342,
+     "switchOverhead": 0.00722459
+    }
+   },
+   {
+    "workload": "Three number crunchers and three processes that use the disk every 4 ms",
+    "setting": "",
+    "algorithm": "Multilevel Feedback Queue",
+    "runs": 12,
+    "mean": {
+     "makespan": 628.25,
+     "cpuUtilization": 0.764667,
+     "faultRate": 0.173701,
+     "pageFaults": 41.6667,
+     "avgTurnaround": 540.375,
+     "throughputPerSecond": 9.55833,
+     "switchOverhead": 0.13702
+    },
+    "sd": {
+     "makespan": 18.9647,
+     "cpuUtilization": 0.0231331,
+     "faultRate": 0.00419678,
+     "pageFaults": 1.37069,
+     "avgTurnaround": 15.9545,
+     "throughputPerSecond": 0.289164,
+     "switchOverhead": 0.00886794
+    }
+   }
+  ]
+ }
+]

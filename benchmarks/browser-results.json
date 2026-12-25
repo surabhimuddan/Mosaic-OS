@@ -1,0 +1,33 @@
+{
+  "first interaction after navigation, ms": 332,
+  "idle desktop, 1x": {
+    "fps": 60,
+    "p95": 16.8,
+    "worst": 16.8,
+    "longTasks": 0
+  },
+  "12 busy processes and System Monitor, 1x": {
+    "fps": 60,
+    "p95": 16.7,
+    "worst": 16.8,
+    "longTasks": 0
+  },
+  "the same at 10x": {
+    "fps": 56,
+    "p95": 33.3,
+    "worst": 50.1,
+    "longTasks": 3
+  },
+  "the same at maximum speed": {
+    "fps": 52,
+    "p95": 33.4,
+    "worst": 100,
+    "longTasks": 7
+  },
+  "X-Ray at maximum speed": {
+    "fps": 60,
+    "p95": 16.7,
+    "worst": 33.4,
+    "longTasks": 0
+  }
+}
