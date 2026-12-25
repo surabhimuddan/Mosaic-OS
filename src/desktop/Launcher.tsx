@@ -19,6 +19,8 @@ function LauncherPanel() {
   const matches = APPS.filter(
     (a) => !q || `${a.title} ${a.description} ${a.keywords ?? ''}`.toLowerCase().includes(q),
   );
+  // What Enter opens: a match in a title counts for more than one in a description or keyword.
+  const best = matches.find((a) => a.title.toLowerCase().includes(q)) ?? matches[0];
   const launch = (id: string) => {
     close();
     openApp(id);
@@ -58,7 +60,7 @@ function LauncherPanel() {
         aria-label="Search apps"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && matches[0] && launch(matches[0].id)}
+        onKeyDown={(e) => e.key === 'Enter' && best && launch(best.id)}
       />
       <div className="launch-list">
         {GROUPS.map((g) => {

@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import { REPORT_FORM } from '../apps/report/form';
 import type { Instr } from '../kernel/core/types';
 import { deferred } from './deferred';
 
@@ -317,6 +318,25 @@ export const APPS: AppDef[] = [
     },
     () => import('../apps/settings/SettingsApp'),
   ),
+  ...(REPORT_FORM
+    ? [
+        app(
+          {
+            id: 'report',
+            title: 'Report a Bug',
+            process: 'report',
+            description: 'Tell the maker about a problem or an idea',
+            group: 'System',
+            size: [620, 560],
+            pages: 1,
+            startup: 1,
+            desktop: true,
+            keywords: 'contact feedback issue help support problem idea',
+          },
+          () => import('../apps/report/ReportApp'),
+        ),
+      ]
+    : []),
 ];
 
 export const appById = (id: string): AppDef => {
