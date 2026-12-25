@@ -1,0 +1,89 @@
+import { useEffect, useState } from 'react';
+import { loadPrefs } from '../storage/db';
+import { startKernelClient, useKernel } from '../stores/kernel';
+import { prefersReducedMotion, setPrefs, usePrefs } from '../stores/prefs';
+import { loadProgress } from '../stores/progress';
+import { Button } from '../ui/controls';
+import { BootScreen, type BootStep } from './BootScreen';
+import { Desktop } from './Desktop';
+import { bootMachine, startDesktop } from './controller';
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Module-level so that React's development double mount cannot boot two machines. */
+let booting: Promise<void> | null = null;
+
+export function Os() {
+  const theme = usePrefs((p) => p.theme);
+  const motion = usePrefs((p) => p.motion);
+  const failure = useKernel((s) => s.failure);
+  const [steps, setSteps] = useState<BootStep[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.motion = prefersReducedMotion(motion) ? 'reduced' : 'full';
+  }, [theme, motion]);
+
+  useEffect(() => {
+    let alive = true;
+    const run = async () => {
+      const started = performance.now();
+      /** Each line of the boot screen is a real operation with its measured duration. */
+      const step = async (label: string, work: () => Promise<string | void> | string | void) => {
+        const t = performance.now();
+        const detail = await work();
+        setSteps((s) => [...s, { label, detail: detail || undefined, ms: performance.now() - t }]);
+      };
+      await step('Open local storage', async () => {
+        usePrefs.setState(await loadPrefs());
+        await loadProgress();
+      });
+      const first = !usePrefs.getState().booted;
+      await step('Start the kernel worker', () => startKernelClient());
+      await step('Boot the simulated machine', async () => {
+        await bootMachine();
+        const v = useKernel.getState().live;
+        return v
+          ? `${v.config.frames} frames, ${v.config.scheduler} scheduler, seed ${v.config.seed}`
+          : undefined;
+      });
+      await step('Mount the virtual file system', () => {
+        const { live } = useKernel.getState();
+        return live ? `${live.fs.usedBlocks} of ${live.fs.totalBlocks} blocks in use` : undefined;
+      });
+      await step('Load fonts', async () => void (await Promise.race([document.fonts?.ready, wait(1500)])));
+      const hold = prefersReducedMotion(usePrefs.getState().motion) ? 0 : first ? 2100 : 600;
+      await wait(Math.max(0, hold - (performance.now() - started)));
+      if (first) setPrefs({ booted: true });
+    };
+    booting ??= run();
+    booting.then(() => alive && setReady(true)).catch((e: Error) => alive && setError(e.message));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => (ready ? startDesktop() : undefined), [ready]);
+
+  const problem = error ?? failure;
+  if (problem)
+    return (
+      <main className="fatal">
+        <h1>MOSAIC OS could not start</h1>
+        <p>{problem}</p>
+        <p className="muted">
+          Reload the page. If it happens again, your browser may block web workers for this site.
+        </p>
+        <Button kind="primary" onClick={() => location.reload()}>
+          Reload
+        </Button>
+      </main>
+    );
+  return ready ? (
+    <Desktop />
+  ) : (
+    <BootScreen steps={steps} onSkip={() => useKernel.getState().live && setReady(true)} />
+  );
+}

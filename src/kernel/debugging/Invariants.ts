@@ -20,8 +20,14 @@ export const INVARIANTS: Invariant[] = [
   {
     name: 'RUNNING threads are exactly those executing on a CPU',
     check: (s) => {
-      const running = live(s).filter((t) => t.state === 'RUNNING').map((t) => t.tid).sort();
-      const onCpu = s.cpus.filter((c) => c.phase === 'run').map((c) => c.tid!).sort();
+      const running = live(s)
+        .filter((t) => t.state === 'RUNNING')
+        .map((t) => t.tid)
+        .sort();
+      const onCpu = s.cpus
+        .filter((c) => c.phase === 'run')
+        .map((c) => c.tid!)
+        .sort();
       return running.join() === onCpu.join() ? [] : [`RUNNING {${running}} but CPUs run {${onCpu}}`];
     },
   },
@@ -29,7 +35,10 @@ export const INVARIANTS: Invariant[] = [
     name: 'The ready queue holds exactly the READY threads that are not being switched in',
     check: (s) => {
       const switching = new Set(s.cpus.filter((c) => c.phase === 'switch').map((c) => c.tid));
-      const ready = live(s).filter((t) => t.state === 'READY' && !switching.has(t.tid)).map((t) => t.tid).sort((a, b) => a - b);
+      const ready = live(s)
+        .filter((t) => t.state === 'READY' && !switching.has(t.tid))
+        .map((t) => t.tid)
+        .sort((a, b) => a - b);
       const queued = [...s.ready].sort((a, b) => a - b);
       return ready.join() === queued.join() ? [] : [`READY {${ready}} but queue {${queued}}`];
     },
@@ -45,13 +54,22 @@ export const INVARIANTS: Invariant[] = [
     name: 'No burst, waiting or blocked time is negative',
     check: (s) =>
       [...s.threads.values()]
-        .filter((t) => (t.remaining ?? 0) < 0 || t.burstTail < 0 || t.readyTime < 0 || t.blockedTime < 0 || t.cpuTime < 0)
+        .filter(
+          (t) =>
+            (t.remaining ?? 0) < 0 ||
+            t.burstTail < 0 ||
+            t.readyTime < 0 ||
+            t.blockedTime < 0 ||
+            t.cpuTime < 0,
+        )
         .map((t) => `thread ${t.tid}: remaining=${t.remaining} tail=${t.burstTail}`),
   },
   {
     name: 'CPU busy + idle + switching time equals elapsed time',
     check: (s) =>
-      s.cpus.filter((c) => c.busy + c.idle + c.switching !== c.since).map((c) => `CPU ${c.id}: ${c.busy}+${c.idle}+${c.switching} != ${c.since}`),
+      s.cpus
+        .filter((c) => c.busy + c.idle + c.switching !== c.since)
+        .map((c) => `CPU ${c.id}: ${c.busy}+${c.idle}+${c.switching} != ${c.since}`),
   },
   {
     name: 'A finished single-threaded process satisfies turnaround = cpu + ready + blocked + suspended',
@@ -72,7 +90,8 @@ export const INVARIANTS: Invariant[] = [
         if (p.threads.some((t) => s.threads.get(t)?.state !== 'TERMINATED')) bad.push('live thread');
         if (s.memory.tables.has(p.pid)) bad.push('page table');
         if (s.memory.frames.some((f) => f.pid === p.pid && !f.busy)) bad.push('frame');
-        if ([...s.mutexes.values()].some((m) => m.owner !== null && p.threads.includes(m.owner))) bad.push('mutex');
+        if ([...s.mutexes.values()].some((m) => m.owner !== null && p.threads.includes(m.owner)))
+          bad.push('mutex');
         if (p.openFiles.length) bad.push('open file');
         return bad.map((b) => `P${p.pid} still has a ${b}`);
       }),
@@ -85,17 +104,21 @@ export const INVARIANTS: Invariant[] = [
         table.forEach((e, page) => {
           if (!e.present) return;
           const f = s.memory.frames[e.frame!];
-          if (f?.pid !== pid || f.page !== page) bad.push(`P${pid} page ${page} maps to frame ${e.frame}, owned by P${f?.pid} page ${f?.page}`);
+          if (f?.pid !== pid || f.page !== page)
+            bad.push(`P${pid} page ${page} maps to frame ${e.frame}, owned by P${f?.pid} page ${f?.page}`);
         });
       for (const f of s.memory.frames)
-        if (f.pid !== null && !f.busy && s.memory.tables.get(f.pid)?.[f.page!]?.frame !== f.id) bad.push(`frame ${f.id} is not mapped by P${f.pid}`);
+        if (f.pid !== null && !f.busy && s.memory.tables.get(f.pid)?.[f.page!]?.frame !== f.id)
+          bad.push(`frame ${f.id} is not mapped by P${f.pid}`);
       return bad;
     },
   },
   {
     name: 'Every TLB entry matches a present page',
     check: (s) =>
-      s.memory.tlb.filter((x) => s.memory.tables.get(x.pid)?.[x.page]?.frame !== x.frame).map((x) => `stale entry P${x.pid} page ${x.page} → frame ${x.frame}`),
+      s.memory.tlb
+        .filter((x) => s.memory.tables.get(x.pid)?.[x.page]?.frame !== x.frame)
+        .map((x) => `stale entry P${x.pid} page ${x.page} → frame ${x.frame}`),
   },
   {
     name: 'The TLB never exceeds its capacity',
@@ -107,7 +130,9 @@ export const INVARIANTS: Invariant[] = [
       const used = [...s.memory.tables.values()].flatMap((t) => t.map((e) => e.slot));
       const all = [...used, ...s.memory.freeSlots];
       if (new Set(all).size !== all.length) return ['duplicate slot'];
-      return all.length === s.memory.nextSlot && s.memory.nextSlot <= s.config.swapSlots ? [] : [`${all.length} slots tracked, ${s.memory.nextSlot} issued`];
+      return all.length === s.memory.nextSlot && s.memory.nextSlot <= s.config.swapSlots
+        ? []
+        : [`${all.length} slots tracked, ${s.memory.nextSlot} issued`];
     },
   },
   {
@@ -116,7 +141,9 @@ export const INVARIANTS: Invariant[] = [
       const owner = new Map<number, string>();
       const bad: string[] = [];
       for (const n of s.fs.inodes.values())
-        for (const b of n.extent.indexBlock === null ? n.extent.blocks : [n.extent.indexBlock, ...n.extent.blocks]) {
+        for (const b of n.extent.indexBlock === null
+          ? n.extent.blocks
+          : [n.extent.indexBlock, ...n.extent.blocks]) {
           if (owner.has(b)) bad.push(`block ${b} belongs to ${owner.get(b)} and ${n.name}`);
           owner.set(b, n.name);
         }
@@ -132,18 +159,27 @@ export const INVARIANTS: Invariant[] = [
       [...s.mutexes.values()].flatMap((m) => {
         const bad: string[] = [];
         if (m.owner === null && m.waiters.length) bad.push(`${m.name} is free but has waiters`);
-        if (m.owner !== null && s.threads.get(m.owner)?.state === 'TERMINATED') bad.push(`${m.name} is owned by a dead thread`);
-        for (const w of m.waiters) if (s.threads.get(w)?.wait?.target !== m.name) bad.push(`thread ${w} queues for ${m.name} without waiting on it`);
+        if (m.owner !== null && s.threads.get(m.owner)?.state === 'TERMINATED')
+          bad.push(`${m.name} is owned by a dead thread`);
+        for (const w of m.waiters)
+          if (s.threads.get(w)?.wait?.target !== m.name)
+            bad.push(`thread ${w} queues for ${m.name} without waiting on it`);
         return bad;
       }),
   },
   {
     name: 'Semaphore values are non-negative, and nobody waits on a positive one',
-    check: (s) => [...s.semaphores.values()].filter((x) => x.value < 0 || (x.value > 0 && x.waiters.length)).map((x) => `${x.name}=${x.value} with ${x.waiters.length} waiting`),
+    check: (s) =>
+      [...s.semaphores.values()]
+        .filter((x) => x.value < 0 || (x.value > 0 && x.waiters.length))
+        .map((x) => `${x.name}=${x.value} with ${x.waiters.length} waiting`),
   },
   {
     name: 'Channel buffers stay within capacity',
-    check: (s) => [...s.channels.values()].filter((c) => c.buffer.length > c.capacity).map((c) => `${c.name}: ${c.buffer.length}/${c.capacity}`),
+    check: (s) =>
+      [...s.channels.values()]
+        .filter((c) => c.buffer.length > c.capacity)
+        .map((c) => `${c.name}: ${c.buffer.length}/${c.capacity}`),
   },
   {
     name: 'The next event is never in the past',
@@ -166,5 +202,8 @@ export function checkInvariants(s: KernelState): InvariantReport[] {
 
 export function assertInvariants(s: KernelState): void {
   const bad = checkInvariants(s).filter((r) => r.violations.length);
-  if (bad.length) throw new Error(`t=${s.now} step=${s.step}\n${bad.map((b) => `${b.name}: ${b.violations.join('; ')}`).join('\n')}`);
+  if (bad.length)
+    throw new Error(
+      `t=${s.now} step=${s.step}\n${bad.map((b) => `${b.name}: ${b.violations.join('; ')}`).join('\n')}`,
+    );
 }

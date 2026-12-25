@@ -29,24 +29,68 @@ type Op =
 export type VmInstr = Op & { text: string; region: Region; label?: string };
 
 /** Program builders. `text` is the pseudocode line shown to the student. */
-export const read = (v: string, r: string, text = `${r} = ${v}`): Op & { text: string } => ({ k: 'read', v, r, text });
-export const write = (v: string, f: (r: Regs) => number, text: string): Op & { text: string } => ({ k: 'write', v, f, text });
-export const calc = (r: string, f: (r: Regs) => number, text: string): Op & { text: string } => ({ k: 'calc', r, f, text });
-export const branch = (f: (r: Regs) => boolean, to: string, text: string): Op & { text: string } => ({ k: 'branch', f, to, text });
+export const read = (v: string, r: string, text = `${r} = ${v}`): Op & { text: string } => ({
+  k: 'read',
+  v,
+  r,
+  text,
+});
+export const write = (v: string, f: (r: Regs) => number, text: string): Op & { text: string } => ({
+  k: 'write',
+  v,
+  f,
+  text,
+});
+export const calc = (r: string, f: (r: Regs) => number, text: string): Op & { text: string } => ({
+  k: 'calc',
+  r,
+  f,
+  text,
+});
+export const branch = (f: (r: Regs) => boolean, to: string, text: string): Op & { text: string } => ({
+  k: 'branch',
+  f,
+  to,
+  text,
+});
 export const jump = (to: string, text = `goto ${to}`): Op & { text: string } => ({ k: 'jump', to, text });
 export const lock = (m: string): Op & { text: string } => ({ k: 'lock', m, text: `lock(${m})` });
 export const unlock = (m: string): Op & { text: string } => ({ k: 'unlock', m, text: `unlock(${m})` });
 export const wait = (s: string): Op & { text: string } => ({ k: 'wait', s, text: `wait(${s})` });
 export const signal = (s: string): Op & { text: string } => ({ k: 'signal', s, text: `signal(${s})` });
-export const cwait = (c: string, m: string): Op & { text: string } => ({ k: 'cwait', c, m, text: `${c}.wait()` });
-export const csignal = (c: string, all = false): Op & { text: string } => ({ k: 'csignal', c, all, text: `${c}.${all ? 'broadcast' : 'signal'}()` });
-export const put = (b: string, f: (r: Regs) => number, text: string): Op & { text: string } => ({ k: 'put', b, f, text });
-export const take = (b: string, r: string, text: string): Op & { text: string } => ({ k: 'take', b, r, text });
+export const cwait = (c: string, m: string): Op & { text: string } => ({
+  k: 'cwait',
+  c,
+  m,
+  text: `${c}.wait()`,
+});
+export const csignal = (c: string, all = false): Op & { text: string } => ({
+  k: 'csignal',
+  c,
+  all,
+  text: `${c}.${all ? 'broadcast' : 'signal'}()`,
+});
+export const put = (b: string, f: (r: Regs) => number, text: string): Op & { text: string } => ({
+  k: 'put',
+  b,
+  f,
+  text,
+});
+export const take = (b: string, r: string, text: string): Op & { text: string } => ({
+  k: 'take',
+  b,
+  r,
+  text,
+});
 export const work = (text: string, tag?: string): Op & { text: string } => ({ k: 'work', text, tag });
 
 /** Tag instructions with the part of the critical-section protocol they belong to. */
-export const region = (name: Region, ops: (Op & { text: string; label?: string })[]): VmInstr[] => ops.map((o) => ({ ...o, region: name }));
-export const at = <T extends { text: string }>(label: string, op: T): T & { label: string } => ({ ...op, label });
+export const region = (name: Region, ops: (Op & { text: string; label?: string })[]): VmInstr[] =>
+  ops.map((o) => ({ ...o, region: name }));
+export const at = <T extends { text: string }>(label: string, op: T): T & { label: string } => ({
+  ...op,
+  label,
+});
 
 export interface VmProblem {
   id: string;
@@ -91,15 +135,20 @@ export function createVm(p: VmProblem): VmState {
     threads: p.threads.map(() => ({ pc: 0, regs: {}, status: 'ready', on: null, waited: 0 })),
     shared: { ...p.shared },
     mutexes: Object.fromEntries((p.mutexes ?? []).map((m) => [m, createMutex(m)])),
-    semaphores: Object.fromEntries(Object.entries(p.semaphores ?? {}).map(([n, v]) => [n, createSemaphore(n, v)])),
+    semaphores: Object.fromEntries(
+      Object.entries(p.semaphores ?? {}).map(([n, v]) => [n, createSemaphore(n, v)]),
+    ),
     conditions: Object.fromEntries((p.conditions ?? []).map((c) => [c, []])),
-    buffers: Object.fromEntries(Object.entries(p.buffers ?? {}).map(([n, capacity]) => [n, { capacity, items: [] }])),
+    buffers: Object.fromEntries(
+      Object.entries(p.buffers ?? {}).map(([n, capacity]) => [n, { capacity, items: [] }]),
+    ),
     last: null,
     violation: null,
   };
 }
 
-export const runnable = (s: VmState): number[] => s.threads.flatMap((t, i) => (t.status === 'ready' ? [i] : []));
+export const runnable = (s: VmState): number[] =>
+  s.threads.flatMap((t, i) => (t.status === 'ready' ? [i] : []));
 export const finished = (s: VmState): boolean => s.threads.every((t) => t.status === 'done');
 /** Nothing can run but somebody is still waiting. */
 export const stuck = (s: VmState): boolean => !finished(s) && runnable(s).length === 0;
@@ -187,7 +236,8 @@ export function stepVm(p: VmProblem, prev: VmState, i: number): VmState {
       const x = s.semaphores[ins.s];
       const next = semSignal(x);
       wake(next);
-      effect = next === null ? `${ins.s}: ${x.value - 1} → ${x.value}` : `permit handed to ${p.threads[next].name}`;
+      effect =
+        next === null ? `${ins.s}: ${x.value - 1} → ${x.value}` : `permit handed to ${p.threads[next].name}`;
       break;
     }
     case 'cwait': {
@@ -206,7 +256,9 @@ export function stepVm(p: VmProblem, prev: VmState, i: number): VmState {
         if (mutexAcquire(s.mutexes[cw.m], w) === 'acquired') settle(w);
         else s.threads[w].on = cw.m;
       }
-      effect = woken.length ? `woke ${woken.map((w) => p.threads[w].name).join(', ')}` : 'nobody is waiting; the signal is lost';
+      effect = woken.length
+        ? `woke ${woken.map((w) => p.threads[w].name).join(', ')}`
+        : 'nobody is waiting; the signal is lost';
       break;
     }
     case 'put': {
@@ -220,7 +272,8 @@ export function stepVm(p: VmProblem, prev: VmState, i: number): VmState {
       const b = s.buffers[ins.b];
       const v = b.items.shift();
       t.regs[ins.r] = v ?? -1;
-      effect = v === undefined ? 'took from an EMPTY buffer' : `took ${v}; ${b.items.length}/${b.capacity} used`;
+      effect =
+        v === undefined ? 'took from an EMPTY buffer' : `took ${v}; ${b.items.length}/${b.capacity} used`;
       if (v === undefined) s.violation = `${p.threads[i].name} consumed from an empty buffer (underflow)`;
       break;
     }
@@ -234,7 +287,9 @@ export function stepVm(p: VmProblem, prev: VmState, i: number): VmState {
     if (j !== i && u.status !== 'done') u.waited++;
   });
   s.last = { thread: i, text: ins.text, effect };
-  for (const b of Object.values(s.buffers)) if (b.items.length > b.capacity) s.violation ??= `buffer holds ${b.items.length} items but has ${b.capacity} slots (overflow)`;
+  for (const b of Object.values(s.buffers))
+    if (b.items.length > b.capacity)
+      s.violation ??= `buffer holds ${b.items.length} items but has ${b.capacity} slots (overflow)`;
   for (const inv of p.invariants) s.violation ??= inv.check(s, p);
   return s;
 }
@@ -250,11 +305,14 @@ export const mutualExclusion: VmProblem['invariants'][number] = {
 
 /** Threads in a lock cycle, or null. */
 export function lockCycle(s: VmState): number[] | null {
-  const edges = Object.values(s.mutexes).flatMap((m) => (m.owner === null ? [] : m.waiters.map((w) => ({ from: w, to: m.owner! }))));
+  const edges = Object.values(s.mutexes).flatMap((m) =>
+    m.owner === null ? [] : m.waiters.map((w) => ({ from: w, to: m.owner! })),
+  );
   return findWaitCycle(edges);
 }
 
-export type SchedulePolicy = { kind: 'round-robin'; quantum: number } | { kind: 'script'; order: number[] } | { kind: 'sequential' };
+export type SchedulePolicy =
+  { kind: 'round-robin'; quantum: number } | { kind: 'script'; order: number[] } | { kind: 'sequential' };
 
 /** Run to completion, deadlock, violation or the step limit under a deterministic schedule. */
 export function runVm(p: VmProblem, policy: SchedulePolicy, maxSteps = 2000): VmState[] {
@@ -265,7 +323,8 @@ export function runVm(p: VmProblem, policy: SchedulePolicy, maxSteps = 2000): Vm
   while (s.step < maxSteps && !finished(s) && !stuck(s) && !s.violation) {
     const ok = runnable(s);
     let pick: number;
-    if (policy.kind === 'script' && s.step < policy.order.length && ok.includes(policy.order[s.step])) pick = policy.order[s.step];
+    if (policy.kind === 'script' && s.step < policy.order.length && ok.includes(policy.order[s.step]))
+      pick = policy.order[s.step];
     else if (policy.kind === 'round-robin') {
       if (!ok.includes(cur) || used >= policy.quantum) {
         const n = s.threads.length;
@@ -294,10 +353,19 @@ export interface Exploration {
   outcomes: { outcome: string; schedules: bigint | null }[];
   violation: { message: string; schedule: number[] } | null;
   deadlock: { schedule: number[]; blocked: string[] } | null;
+  /** Threads can still run, but from here no schedule ever lets everybody finish: they spin forever. */
+  livelock: { schedule: number[] } | null;
 }
 
 const keyOf = (s: VmState): string =>
-  JSON.stringify([s.threads.map((t) => [t.pc, t.status, t.regs]), s.shared, Object.values(s.mutexes).map((m) => [m.owner, m.waiters]), Object.values(s.semaphores).map((x) => [x.value, x.waiters]), s.conditions, s.buffers]);
+  JSON.stringify([
+    s.threads.map((t) => [t.pc, t.status, t.regs]),
+    s.shared,
+    Object.values(s.mutexes).map((m) => [m.owner, m.waiters]),
+    Object.values(s.semaphores).map((x) => [x.value, x.waiters]),
+    s.conditions,
+    s.buffers,
+  ]);
 
 /**
  * Exhaustive search of every reachable interleaving (breadth first, so the schedules it reports are
@@ -318,7 +386,7 @@ export function explore(p: VmProblem, maxStates = 60_000): Exploration {
   let complete = true;
   const trace = (key: string): number[] => {
     const out: number[] = [];
-    for (let k: string | null = key; k !== null; ) {
+    for (let k: string | null = key; k !== null;) {
       const n: Node = seen.get(k)!;
       if (n.by >= 0) out.unshift(n.by);
       k = n.parent;
@@ -336,7 +404,12 @@ export function explore(p: VmProblem, maxStates = 60_000): Exploration {
       }
       if (stuck(s)) {
         node.outcome = 'deadlock';
-        deadlock ??= { schedule: trace(key), blocked: s.threads.flatMap((t, i) => (t.status === 'blocked' ? [`${p.threads[i].name} waits for ${t.on}`] : [])) };
+        deadlock ??= {
+          schedule: trace(key),
+          blocked: s.threads.flatMap((t, i) =>
+            t.status === 'blocked' ? [`${p.threads[i].name} waits for ${t.on}`] : [],
+          ),
+        };
         continue;
       }
       for (const i of runnable(s)) {
@@ -356,6 +429,20 @@ export function explore(p: VmProblem, maxStates = 60_000): Exploration {
       }
     }
     queue = nextQueue;
+  }
+
+  // Walk backwards from the terminal states. Whatever is never reached cannot end.
+  let livelock: Exploration['livelock'] = null;
+  if (complete) {
+    const before = new Map<string, string[]>();
+    for (const [k, n] of seen) for (const c of n.next) before.set(c, [...(before.get(c) ?? []), k]);
+    const canEnd = new Set([...seen].filter(([, n]) => n.outcome !== null).map(([k]) => k));
+    for (const k of canEnd) for (const b of before.get(k) ?? []) canEnd.add(b); // a Set iterates over later additions
+    for (const k of seen.keys())
+      if (!canEnd.has(k)) {
+        livelock = { schedule: trace(k) };
+        break;
+      }
   }
 
   // Count schedules per outcome by dynamic programming over the state graph, when it has no cycles.
@@ -389,6 +476,7 @@ export function explore(p: VmProblem, maxStates = 60_000): Exploration {
     complete,
     violation,
     deadlock,
+    livelock,
     outcomes: names.map((outcome) => ({ outcome, schedules: cyclic ? null : (root?.get(outcome) ?? 0n) })),
   };
 }

@@ -1,6 +1,11 @@
 export const FIT_STRATEGIES = ['first', 'best', 'worst', 'next'] as const;
 export type FitStrategy = (typeof FIT_STRATEGIES)[number];
-export const FIT_NAMES: Record<FitStrategy, string> = { first: 'First Fit', best: 'Best Fit', worst: 'Worst Fit', next: 'Next Fit' };
+export const FIT_NAMES: Record<FitStrategy, string> = {
+  first: 'First Fit',
+  best: 'Best Fit',
+  worst: 'Worst Fit',
+  next: 'Next Fit',
+};
 
 export interface MemoryBlock {
   start: number;
@@ -38,7 +43,8 @@ export type AllocateResult =
   | { ok: false; probes: number; reason: string; compactionWouldHelp: boolean };
 
 export function createContiguous(total: number, unit = 1, reserved = 0): ContiguousState {
-  if (total < 1 || unit < 1 || reserved < 0 || reserved >= total) throw new Error('Invalid memory dimensions');
+  if (total < 1 || unit < 1 || reserved < 0 || reserved >= total)
+    throw new Error('Invalid memory dimensions');
   const blocks: MemoryBlock[] = [];
   if (reserved) blocks.push({ start: 0, size: reserved, owner: 'kernel', requested: reserved });
   blocks.push({ start: reserved, size: total - reserved, owner: null, requested: 0 });
@@ -46,7 +52,12 @@ export function createContiguous(total: number, unit = 1, reserved = 0): Contigu
 }
 
 /** Pure: returns a new state. `probes` counts holes examined, a proxy for search effort. */
-export function allocate(s: ContiguousState, owner: string, requested: number, strategy: FitStrategy): AllocateResult {
+export function allocate(
+  s: ContiguousState,
+  owner: string,
+  requested: number,
+  strategy: FitStrategy,
+): AllocateResult {
   if (!Number.isInteger(requested) || requested < 1) throw new Error('The size must be a positive integer');
   if (s.blocks.some((b) => b.owner === owner)) throw new Error(`${owner} already has a block`);
   const size = Math.ceil(requested / s.unit) * s.unit;
@@ -61,7 +72,12 @@ export function allocate(s: ContiguousState, owner: string, requested: number, s
   for (const h of holes) {
     probes++;
     if (h.size < size) continue;
-    if (!chosen || (strategy === 'best' && h.size < chosen.size) || (strategy === 'worst' && h.size > chosen.size)) chosen = h;
+    if (
+      !chosen ||
+      (strategy === 'best' && h.size < chosen.size) ||
+      (strategy === 'worst' && h.size > chosen.size)
+    )
+      chosen = h;
     if (strategy === 'first' || strategy === 'next') break;
   }
   if (!chosen) {
@@ -70,7 +86,10 @@ export function allocate(s: ContiguousState, owner: string, requested: number, s
       ok: false,
       probes,
       compactionWouldHelp: free >= size,
-      reason: free >= size ? `External fragmentation: ${free} units are free but the largest hole is ${Math.max(0, ...holes.map((h) => h.size))}` : `Out of memory: ${size} units needed, ${free} free`,
+      reason:
+        free >= size
+          ? `External fragmentation: ${free} units are free but the largest hole is ${Math.max(0, ...holes.map((h) => h.size))}`
+          : `Out of memory: ${size} units needed, ${free} free`,
     };
   }
   const { start, size: holeSize } = chosen;
@@ -108,7 +127,10 @@ function coalesce(blocks: MemoryBlock[]): MemoryBlock[] {
 export function release(s: ContiguousState, owner: string): ContiguousState {
   if (owner === 'kernel') throw new Error('Kernel memory cannot be released');
   if (!s.blocks.some((b) => b.owner === owner)) throw new Error(`${owner} has no block`);
-  return { ...s, blocks: coalesce(s.blocks.map((b) => (b.owner === owner ? { ...b, owner: null, requested: 0 } : b))) };
+  return {
+    ...s,
+    blocks: coalesce(s.blocks.map((b) => (b.owner === owner ? { ...b, owner: null, requested: 0 } : b))),
+  };
 }
 
 /** Slide every allocation down. `moved` is the number of units copied: the cost of compaction. */
@@ -157,7 +179,16 @@ export interface FitRun {
 /** Run a request sequence. Freeing something whose allocation failed is ignored, so all strategies see the same input. */
 export function runFit(ops: MemoryOp[], strategy: FitStrategy, total: number, unit = 1): FitRun {
   let state = createContiguous(total, unit);
-  const run: FitRun = { strategy, state, succeeded: 0, failed: 0, probes: 0, peakExternalIndex: 0, meanExternalIndex: 0, log: [] };
+  const run: FitRun = {
+    strategy,
+    state,
+    succeeded: 0,
+    failed: 0,
+    probes: 0,
+    peakExternalIndex: 0,
+    meanExternalIndex: 0,
+    log: [],
+  };
   let sum = 0;
   for (const op of ops) {
     let ok = true;
@@ -193,11 +224,17 @@ export function fitIntoPartitions(partitions: number[], processes: number[], str
   const free = [...partitions];
   let cursor = 0;
   return processes.map((size) => {
-    const order = strategy === 'next' ? free.map((_, i) => (cursor + i) % free.length) : free.map((_, i) => i);
+    const order =
+      strategy === 'next' ? free.map((_, i) => (cursor + i) % free.length) : free.map((_, i) => i);
     let best = -1;
     for (const i of order) {
       if (free[i] < size) continue;
-      if (best < 0 || (strategy === 'best' && free[i] < free[best]) || (strategy === 'worst' && free[i] > free[best])) best = i;
+      if (
+        best < 0 ||
+        (strategy === 'best' && free[i] < free[best]) ||
+        (strategy === 'worst' && free[i] > free[best])
+      )
+        best = i;
       if (strategy === 'first' || strategy === 'next') break;
     }
     if (best >= 0) {

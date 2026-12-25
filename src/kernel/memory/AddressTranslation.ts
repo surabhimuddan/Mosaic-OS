@@ -1,3 +1,4 @@
+import { plural } from '../core/text';
 export interface Translation {
   page: number;
   offset: number;
@@ -8,19 +9,45 @@ export interface Translation {
 }
 
 /** Split a virtual address and map it through a single-level page table (null = not resident). */
-export function translate(address: number, pageSize: number, pageTable: readonly (number | null)[]): Translation {
+export function translate(
+  address: number,
+  pageSize: number,
+  pageTable: readonly (number | null)[],
+): Translation {
   if (!Number.isInteger(pageSize) || pageSize < 1) throw new Error('Page size must be a positive integer');
-  if (!Number.isInteger(address) || address < 0) throw new Error('The address must be a non-negative integer');
+  if (!Number.isInteger(address) || address < 0)
+    throw new Error('The address must be a non-negative integer');
   const page = Math.floor(address / pageSize);
   const offset = address % pageSize;
   const split = `page = ⌊${address} / ${pageSize}⌋ = ${page}, offset = ${address} mod ${pageSize} = ${offset}`;
   if (page >= pageTable.length)
-    return { page, offset, frame: null, physical: null, status: 'invalid', explanation: `${split}. The process has only ${pageTable.length} page(s), so this is an invalid reference and the process is trapped.` };
+    return {
+      page,
+      offset,
+      frame: null,
+      physical: null,
+      status: 'invalid',
+      explanation: `${split}. The process has only ${plural(pageTable.length, 'page')}, so this is an invalid reference and the process is trapped.`,
+    };
   const frame = pageTable[page];
   if (frame === null)
-    return { page, offset, frame, physical: null, status: 'page-fault', explanation: `${split}. The valid bit is 0: page fault. The OS loads the page and the instruction is retried.` };
+    return {
+      page,
+      offset,
+      frame,
+      physical: null,
+      status: 'page-fault',
+      explanation: `${split}. The valid bit is 0: page fault. The OS loads the page and the instruction is retried.`,
+    };
   const physical = frame * pageSize + offset;
-  return { page, offset, frame, physical, status: 'ok', explanation: `${split}. Page ${page} is in frame ${frame}, so physical = ${frame} × ${pageSize} + ${offset} = ${physical}` };
+  return {
+    page,
+    offset,
+    frame,
+    physical,
+    status: 'ok',
+    explanation: `${split}. Page ${page} is in frame ${frame}, so physical = ${frame} × ${pageSize} + ${offset} = ${physical}`,
+  };
 }
 
 /**

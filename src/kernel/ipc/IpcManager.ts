@@ -69,12 +69,22 @@ export class IpcManager {
   private sent(t: Thread, c: Channel, data: string): void {
     c.sent++;
     this.k.s.counters.messages++;
-    this.k.emit('MESSAGE_SENT', `${this.k.procs.tlabel(t)} → ${c.name}: "${data}"`, { pid: t.pid, tid: t.tid, resource: c.name, data: { data, buffered: c.buffer.length, capacity: c.capacity } });
+    this.k.emit('MESSAGE_SENT', `${this.k.procs.tlabel(t)} → ${c.name}: "${data}"`, {
+      pid: t.pid,
+      tid: t.tid,
+      resource: c.name,
+      data: { data, buffered: c.buffer.length, capacity: c.capacity },
+    });
   }
 
   private deliver(t: Thread, c: Channel, m: { from: number; data: string }): void {
     t.regs.msg = m.data;
-    this.k.emit('MESSAGE_RECEIVED', `${this.k.procs.tlabel(t)} ← ${c.name}: "${m.data}"`, { pid: t.pid, tid: t.tid, resource: c.name, data: { data: m.data, from: m.from, buffered: c.buffer.length } });
+    this.k.emit('MESSAGE_RECEIVED', `${this.k.procs.tlabel(t)} ← ${c.name}: "${m.data}"`, {
+      pid: t.pid,
+      tid: t.tid,
+      resource: c.name,
+      data: { data: m.data, from: m.from, buffered: c.buffer.length },
+    });
   }
 
   forget(tid: Tid): void {

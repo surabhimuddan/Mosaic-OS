@@ -25,7 +25,15 @@ export interface TransferCost {
  * loop. The device starts the next unit when the CPU has collected the previous one.
  */
 export function compareTransfer(m: TransferModel): { polling: TransferCost; interrupts: TransferCost } {
-  if (m.units < 1 || m.units > 10000 || m.deviceUs < 1 || m.pollUs <= 0 || m.pollIntervalUs < 0 || m.interruptUs < 0) throw new Error('Invalid device model');
+  if (
+    m.units < 1 ||
+    m.units > 10000 ||
+    m.deviceUs < 1 ||
+    m.pollUs <= 0 ||
+    m.pollIntervalUs < 0 ||
+    m.interruptUs < 0
+  )
+    throw new Error('Invalid device model');
   let t = 0;
   let cpu = 0;
   let polls = 0;
@@ -44,6 +52,12 @@ export function compareTransfer(m: TransferModel): { polling: TransferCost; inte
   const intElapsed = m.units * (m.deviceUs + m.interruptUs);
   return {
     polling: { elapsedUs: t, cpuUs: cpu, cpuShare: cpu / t, events: polls, latencyUs: late / m.units },
-    interrupts: { elapsedUs: intElapsed, cpuUs: m.units * m.interruptUs, cpuShare: (m.units * m.interruptUs) / intElapsed, events: m.units, latencyUs: m.interruptUs },
+    interrupts: {
+      elapsedUs: intElapsed,
+      cpuUs: m.units * m.interruptUs,
+      cpuShare: (m.units * m.interruptUs) / intElapsed,
+      events: m.units,
+      latencyUs: m.interruptUs,
+    },
   };
 }

@@ -1,3 +1,4 @@
+import { plural } from '../core/text';
 import type { DiskAlgorithmId } from '../core/SystemConfig';
 
 export interface DiskPick {
@@ -74,14 +75,24 @@ export function pickNext(
     const tied = all.filter((i) => Math.abs(pending[i] - head) === dist);
     const i = tied.find((k) => towards(direction)(pending[k])) ?? tied[0];
     const c = pending[i];
-    return at(i, [c], c === head ? direction : c > head ? 1 : -1, `it is the closest, ${dist} cylinder(s) away`);
+    return at(
+      i,
+      [c],
+      c === head ? direction : c > head ? 1 : -1,
+      `it is the closest, ${plural(dist, 'cylinder')} away`,
+    );
   }
 
   const word = direction === 1 ? 'higher' : 'lower';
   const ahead = all.filter((i) => towards(direction)(pending[i]));
   if (ahead.length) {
     const i = nearest(ahead);
-    return at(i, [pending[i]], direction, `it is the next request in the current direction (towards ${word} cylinders)`);
+    return at(
+      i,
+      [pending[i]],
+      direction,
+      `it is the next request in the current direction (towards ${word} cylinders)`,
+    );
   }
 
   const end = direction === 1 ? geo.max : geo.min;
@@ -90,16 +101,38 @@ export function pickNext(
     const back = (direction * -1) as 1 | -1;
     const i = nearest(all);
     return algorithm === 'scan'
-      ? at(i, end === head ? [pending[i]] : [end, pending[i]], back, `nothing is left towards ${word} cylinders, so the head runs to cylinder ${end} and reverses`)
-      : at(i, [pending[i]], back, `nothing is left towards ${word} cylinders, so the head reverses immediately`);
+      ? at(
+          i,
+          end === head ? [pending[i]] : [end, pending[i]],
+          back,
+          `nothing is left towards ${word} cylinders, so the head runs to cylinder ${end} and reverses`,
+        )
+      : at(
+          i,
+          [pending[i]],
+          back,
+          `nothing is left towards ${word} cylinders, so the head reverses immediately`,
+        );
   }
   // Circular variants: jump back and keep serving in the same direction.
-  const i = all.reduce((b, k) => (direction === 1 ? pending[k] < pending[b] : pending[k] > pending[b]) ? k : b);
+  const i = all.reduce((b, k) =>
+    (direction === 1 ? pending[k] < pending[b] : pending[k] > pending[b]) ? k : b,
+  );
   if (algorithm === 'cscan') {
     const path = [end, start, pending[i]].filter((c, k, a) => c !== (k === 0 ? head : a[k - 1]));
-    return at(i, path, direction, `nothing is left towards ${word} cylinders, so the head runs to ${end}, returns to ${start} and continues`);
+    return at(
+      i,
+      path,
+      direction,
+      `nothing is left towards ${word} cylinders, so the head runs to ${end}, returns to ${start} and continues`,
+    );
   }
-  return at(i, [pending[i]], direction, `nothing is left towards ${word} cylinders, so the head returns to the furthest request, ${pending[i]}`);
+  return at(
+    i,
+    [pending[i]],
+    direction,
+    `nothing is left towards ${word} cylinders, so the head returns to the furthest request, ${pending[i]}`,
+  );
 }
 
 export interface DiskStep {
@@ -168,7 +201,13 @@ export function simulateDisk(algorithm: DiskAlgorithmId, input: DiskRunInput): D
       now = future[0].arrival;
       continue;
     }
-    const p = pickNext(algorithm, pending.map((r) => r.cylinder), head, direction, { min, max });
+    const p = pickNext(
+      algorithm,
+      pending.map((r) => r.cylinder),
+      head,
+      direction,
+      { min, max },
+    );
     const [req] = pending.splice(p.index, 1);
     const seekMs = p.distance ? startup + p.distance * perCyl : 0;
     total += p.distance;

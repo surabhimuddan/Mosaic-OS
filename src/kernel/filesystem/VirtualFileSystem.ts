@@ -116,7 +116,8 @@ export class VirtualFileSystem {
 
   pathOf(id: number): string {
     const parts: string[] = [];
-    for (let n = this.fs.inodes.get(id); n && n.id !== this.fs.root; n = this.fs.inodes.get(n.parent)) parts.unshift(n.name);
+    for (let n = this.fs.inodes.get(id); n && n.id !== this.fs.root; n = this.fs.inodes.get(n.parent))
+      parts.unshift(n.name);
     return `/${parts.join('/')}`;
   }
 

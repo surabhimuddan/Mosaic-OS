@@ -24,11 +24,30 @@ const drain = (k: Kernel) => {
 describe('subsystems working together', () => {
   it('a page fault blocks, does disk I/O, wakes the process and retries the same instruction', () => {
     const k = new Kernel({ frames: 4 });
-    const pid = spawn(k, 'A', [{ op: 'MEM', addr: 2048 }, { op: 'COMPUTE', ms: 2 }], { pages: 4 });
+    const pid = spawn(
+      k,
+      'A',
+      [
+        { op: 'MEM', addr: 2048 },
+        { op: 'COMPUTE', ms: 2 },
+      ],
+      { pages: 4 },
+    );
     spawn(k, 'B', [{ op: 'COMPUTE', ms: 5 }]);
     drain(k);
-    const mine = k.rec.log.items.filter((e) => e.pid === pid || e.type === 'INTERRUPT_HANDLED').map((e) => e.type);
-    const order = ['PAGE_FAULT', 'PROCESS_BLOCKED', 'IO_STARTED', 'INTERRUPT_HANDLED', 'PAGE_LOADED', 'PROCESS_READY', 'PROCESS_DISPATCHED', 'TLB_MISS'] as const;
+    const mine = k.rec.log.items
+      .filter((e) => e.pid === pid || e.type === 'INTERRUPT_HANDLED')
+      .map((e) => e.type);
+    const order = [
+      'PAGE_FAULT',
+      'PROCESS_BLOCKED',
+      'IO_STARTED',
+      'INTERRUPT_HANDLED',
+      'PAGE_LOADED',
+      'PROCESS_READY',
+      'PROCESS_DISPATCHED',
+      'TLB_MISS',
+    ] as const;
     let at = mine.indexOf('PAGE_FAULT') - 1;
     for (const t of order) {
       at = mine.indexOf(t, at + 1);
@@ -41,7 +60,16 @@ describe('subsystems working together', () => {
 
   it('dirty victims cost a write-back before the read', () => {
     const k = new Kernel({ frames: 1, tlbEntries: 0 });
-    spawn(k, 'A', [{ op: 'MEM', addr: 0, write: true }, { op: 'MEM', addr: 1024 }, { op: 'MEM', addr: 0 }], { pages: 2 });
+    spawn(
+      k,
+      'A',
+      [
+        { op: 'MEM', addr: 0, write: true },
+        { op: 'MEM', addr: 1024 },
+        { op: 'MEM', addr: 0 },
+      ],
+      { pages: 2 },
+    );
     drain(k);
     expect(k.s.counters).toMatchObject({ pageFaults: 3, evictions: 2, dirtyEvictions: 1 });
     expect(k.s.disk.served).toBe(4);
@@ -49,15 +77,35 @@ describe('subsystems working together', () => {
 
   it('many processes on one frame make progress instead of stealing it from each other', () => {
     const k = new Kernel({ frames: 1, quantum: 1 });
-    for (let i = 0; i < 4; i++) spawn(k, `P${i}`, Array.from({ length: 6 }, (_, j) => ({ op: 'MEM', addr: (j % 2) * 1024, write: true }) as Instr), { pages: 2 });
+    for (let i = 0; i < 4; i++)
+      spawn(
+        k,
+        `P${i}`,
+        Array.from({ length: 6 }, (_, j) => ({ op: 'MEM', addr: (j % 2) * 1024, write: true }) as Instr),
+        { pages: 2 },
+      );
     drain(k);
     expect(k.s.counters.completed).toBe(4);
   });
 
   it('termination returns frames, slots, locks and files, and wakes the next lock owner', () => {
     const k = new Kernel({ frames: 8 });
-    const a = spawn(k, 'A', [{ op: 'MEM', addr: 0 }, { op: 'ACQUIRE', name: 'L' }, { op: 'OPEN', path: '/f', create: true }, { op: 'SLEEP', ms: 1000 }], { pages: 3 });
-    const b = spawn(k, 'B', [{ op: 'SLEEP', ms: 50 }, { op: 'ACQUIRE', name: 'L' }, { op: 'RELEASE', name: 'L' }]);
+    const a = spawn(
+      k,
+      'A',
+      [
+        { op: 'MEM', addr: 0 },
+        { op: 'ACQUIRE', name: 'L' },
+        { op: 'OPEN', path: '/f', create: true },
+        { op: 'SLEEP', ms: 1000 },
+      ],
+      { pages: 3 },
+    );
+    const b = spawn(k, 'B', [
+      { op: 'SLEEP', ms: 50 },
+      { op: 'ACQUIRE', name: 'L' },
+      { op: 'RELEASE', name: 'L' },
+    ]);
     k.advanceTo(100);
     expect(k.thread(k.proc(b).threads[0]).wait?.reason).toBe('mutex');
     k.dispatch({ type: 'kill', pid: a });
@@ -69,7 +117,9 @@ describe('subsystems working together', () => {
 
   it('refuses a process larger than the backing store and kills out-of-range references', () => {
     const k = new Kernel({ swapSlots: 4 });
-    expect(k.dispatch({ type: 'spawn', spec: { name: 'big', program: [], pages: 5 } })).toMatchObject({ ok: false });
+    expect(k.dispatch({ type: 'spawn', spec: { name: 'big', program: [], pages: 5 } })).toMatchObject({
+      ok: false,
+    });
     expect(k.s.processes.size).toBe(0);
     const pid = spawn(k, 'wild', [{ op: 'MEM', addr: 999999 }], { pages: 1 });
     drain(k);
@@ -82,7 +132,12 @@ describe('subsystems working together', () => {
     drain(k);
     expect(k.s.counters.created).toBe(8);
     const p = new Kernel();
-    const parent = spawn(p, 'p', [{ op: 'FORK', child: [{ op: 'COMPUTE', ms: 5 }] }, { op: 'WAIT_CHILD' }, { op: 'COMPUTE', ms: 1 }, { op: 'WAIT_CHILD' }]);
+    const parent = spawn(p, 'p', [
+      { op: 'FORK', child: [{ op: 'COMPUTE', ms: 5 }] },
+      { op: 'WAIT_CHILD' },
+      { op: 'COMPUTE', ms: 1 },
+      { op: 'WAIT_CHILD' },
+    ]);
     drain(p);
     expect(p.thread(p.proc(parent).threads[0]).regs).toMatchObject({ fork: 2, wait: -1 });
     expect(p.proc(2).reaped).toBe(true);
@@ -90,7 +145,11 @@ describe('subsystems working together', () => {
 
   it('a child that exits first stays a zombie until its parent waits', () => {
     const k = new Kernel();
-    spawn(k, 'p', [{ op: 'FORK', child: [{ op: 'COMPUTE', ms: 1 }] }, { op: 'SLEEP', ms: 20 }, { op: 'WAIT_CHILD' }]);
+    spawn(k, 'p', [
+      { op: 'FORK', child: [{ op: 'COMPUTE', ms: 1 }] },
+      { op: 'SLEEP', ms: 20 },
+      { op: 'WAIT_CHILD' },
+    ]);
     k.advanceTo(10);
     expect(k.proc(2)).toMatchObject({ completedAt: 1, reaped: false });
     k.dispatch({ type: 'reap' });
@@ -101,7 +160,10 @@ describe('subsystems working together', () => {
 
   it('suspension moves READY and WAITING processes sideways and resume restores them', () => {
     const k = new Kernel();
-    const a = spawn(k, 'A', [{ op: 'IO', ms: 10 }, { op: 'COMPUTE', ms: 1 }]);
+    const a = spawn(k, 'A', [
+      { op: 'IO', ms: 10 },
+      { op: 'COMPUTE', ms: 1 },
+    ]);
     k.advanceTo(2);
     k.dispatch({ type: 'suspend', pid: a });
     const t = k.thread(k.proc(a).threads[0]);
@@ -118,8 +180,14 @@ describe('subsystems working together', () => {
   it('a shared counter loses updates between kernel threads unless a mutex protects it', () => {
     const run = (locked: boolean) => {
       const k = new Kernel({ scheduler: 'rr', quantum: 1 });
-      const inc: Instr[] = [{ op: 'READ_SHARED', name: 'x', reg: 'r' }, { op: 'ADD', reg: 'r', value: 1 }, { op: 'WRITE_SHARED', name: 'x', reg: 'r' }];
-      const body: Instr[] = Array.from({ length: 5 }, () => (locked ? [{ op: 'ACQUIRE', name: 'm' } as Instr, ...inc, { op: 'RELEASE', name: 'm' } as Instr] : inc)).flat();
+      const inc: Instr[] = [
+        { op: 'READ_SHARED', name: 'x', reg: 'r' },
+        { op: 'ADD', reg: 'r', value: 1 },
+        { op: 'WRITE_SHARED', name: 'x', reg: 'r' },
+      ];
+      const body: Instr[] = Array.from({ length: 5 }, () =>
+        locked ? [{ op: 'ACQUIRE', name: 'm' } as Instr, ...inc, { op: 'RELEASE', name: 'm' } as Instr] : inc,
+      ).flat();
       spawn(k, 'counter', body, { threads: [body] });
       drain(k);
       return k.s.shared.get('x');
@@ -131,10 +199,22 @@ describe('subsystems working together', () => {
   it('bounded channels block a fast sender and keep order', () => {
     const k = new Kernel();
     k.dispatch({ type: 'channel', name: 'c', capacity: 1 });
-    spawn(k, 'S', [1, 2, 3].map((n) => ({ op: 'SEND', channel: 'c', data: `m${n}` })));
-    spawn(k, 'R', [1, 2, 3].flatMap(() => [{ op: 'COMPUTE', ms: 5 } as Instr, { op: 'RECV', channel: 'c' } as Instr]));
+    spawn(
+      k,
+      'S',
+      [1, 2, 3].map((n) => ({ op: 'SEND', channel: 'c', data: `m${n}` })),
+    );
+    spawn(
+      k,
+      'R',
+      [1, 2, 3].flatMap(() => [{ op: 'COMPUTE', ms: 5 } as Instr, { op: 'RECV', channel: 'c' } as Instr]),
+    );
     drain(k);
-    expect(k.rec.log.items.filter((e) => e.type === 'MESSAGE_RECEIVED').map((e) => e.data!.data)).toEqual(['m1', 'm2', 'm3']);
+    expect(k.rec.log.items.filter((e) => e.type === 'MESSAGE_RECEIVED').map((e) => e.data!.data)).toEqual([
+      'm1',
+      'm2',
+      'm3',
+    ]);
     expect(k.rec.log.items.some((e) => e.type === 'PROCESS_BLOCKED' && e.data!.reason === 'send')).toBe(true);
   });
 
@@ -146,16 +226,31 @@ describe('subsystems working together', () => {
     expect(buildView(k).deadlock).toHaveLength(2);
     expect(k.dispatch({ type: 'recoverDeadlock' }).ok).toBe(true);
     drain(k);
-    expect([...k.s.processes.values()].filter((p) => p.terminationReason === 'finished its program')).toHaveLength(1);
+    expect(
+      [...k.s.processes.values()].filter((p) => p.terminationReason === 'finished its program'),
+    ).toHaveLength(1);
     expect(k.dispatch({ type: 'recoverDeadlock' }).ok).toBe(false);
   });
 
   it('a file write goes system call → allocation → disk → interrupt → ready', () => {
     const k = new Kernel({ fileAllocation: 'linked' });
-    const pid = spawn(k, 'ed', [{ op: 'OPEN', path: '/n.txt', create: true }, { op: 'WRITE', content: 'z'.repeat(600) }, { op: 'CLOSE' }]);
+    const pid = spawn(k, 'ed', [
+      { op: 'OPEN', path: '/n.txt', create: true },
+      { op: 'WRITE', content: 'z'.repeat(600) },
+      { op: 'CLOSE' },
+    ]);
     drain(k);
     const t = types(k);
-    const seq = ['FILE_OPENED', 'FILE_WRITTEN', 'SYSTEM_CALL', 'IO_REQUESTED', 'PROCESS_BLOCKED', 'IO_STARTED', 'INTERRUPT_HANDLED', 'FILE_CLOSED'] as const;
+    const seq = [
+      'FILE_OPENED',
+      'FILE_WRITTEN',
+      'SYSTEM_CALL',
+      'IO_REQUESTED',
+      'PROCESS_BLOCKED',
+      'IO_STARTED',
+      'INTERRUPT_HANDLED',
+      'FILE_CLOSED',
+    ] as const;
     let at = -1;
     for (const x of seq) expect((at = t.indexOf(x, at + 1)), x).toBeGreaterThan(-1);
     expect(k.s.disk.served).toBe(3);
@@ -197,7 +292,14 @@ describe('explanations and views', () => {
   it('never throw or print "undefined", for every event of a busy run', () => {
     const s = new Session(makeConfig({ ...DESKTOP_CONFIG, frames: 10, kernelFrames: 1 }));
     const sh = new Shell(s, () => 1);
-    for (const c of ['spawn a --burst 40 --memory 8 --io', 'spawn b --burst 30 --memory 8 --disk --io 5', 'deadlock create', 'fork 2', 'scheduler mlfq']) sh.exec(c);
+    for (const c of [
+      'spawn a --burst 40 --memory 8 --io',
+      'spawn b --burst 30 --memory 8 --disk --io 5',
+      'deadlock create',
+      'fork 2',
+      'scheduler mlfq',
+    ])
+      sh.exec(c);
     s.run();
     const seen = new Set<string>();
     for (const e of s.kernel.rec.log.items) {
@@ -219,7 +321,17 @@ describe('explanations and views', () => {
 
   it('a branch is independent of the run it came from', () => {
     const s = new Session({});
-    s.dispatch({ type: 'spawn', spec: { name: 'x', program: [{ op: 'COMPUTE', ms: 3 }, { op: 'IO', ms: 4 }, { op: 'COMPUTE', ms: 3 }] } });
+    s.dispatch({
+      type: 'spawn',
+      spec: {
+        name: 'x',
+        program: [
+          { op: 'COMPUTE', ms: 3 },
+          { op: 'IO', ms: 4 },
+          { op: 'COMPUTE', ms: 3 },
+        ],
+      },
+    });
     s.run();
     const step = s.step;
     const b = s.branch(4);
@@ -236,7 +348,11 @@ describe('terminal', () => {
   const run = (line: string) => sh.exec(line).output.join('\n');
   beforeEach(() => {
     s = new Session({ frames: 16, init: true });
-    sh = new Shell(s, () => 1, () => 'today');
+    sh = new Shell(
+      s,
+      () => 1,
+      () => 'today',
+    );
     run('mkdir /home');
   });
 

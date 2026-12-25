@@ -1,3 +1,4 @@
+import { plural } from '../core/text';
 import type { Kernel } from '../core/Kernel';
 import type { DiskRequest, Pid, Thread, Tid } from '../core/types';
 import { DISK_NAMES, pickNext } from './DiskScheduler';
@@ -22,10 +23,19 @@ export class IOManager {
   request(t: Thread, device: 'io' | 'printer', ms: number): void {
     const { s } = this.k;
     s.counters.ioRequests++;
-    this.k.emit('IO_REQUESTED', `${this.k.procs.tlabel(t)} requested ${ms} ms of ${device}`, { pid: t.pid, tid: t.tid, resource: device, data: { ms } });
+    this.k.emit('IO_REQUESTED', `${this.k.procs.tlabel(t)} requested ${ms} ms of ${device}`, {
+      pid: t.pid,
+      tid: t.tid,
+      resource: device,
+      data: { ms },
+    });
     this.k.procs.block(t, { reason: device }, `${device} request of ${ms} ms`);
     if (device === 'io') {
-      this.k.emit('IO_STARTED', `${device} started for ${this.k.procs.tlabel(t)}`, { pid: t.pid, tid: t.tid, resource: device });
+      this.k.emit('IO_STARTED', `${device} started for ${this.k.procs.tlabel(t)}`, {
+        pid: t.pid,
+        tid: t.tid,
+        resource: device,
+      });
       this.k.queue.push('IO_COMPLETED', s.now + ms, { pid: t.pid, tid: t.tid, resource: 'io' });
     } else {
       s.printer.queue.push({ tid: t.tid, ms });
@@ -44,7 +54,10 @@ export class IOManager {
     const job = printer.queue.shift();
     if (!job) return;
     printer.current = job.tid;
-    this.k.emit('IO_STARTED', `printer started for ${this.k.procs.tlabel(this.k.thread(job.tid))}`, { tid: job.tid, resource: 'printer' });
+    this.k.emit('IO_STARTED', `printer started for ${this.k.procs.tlabel(this.k.thread(job.tid))}`, {
+      tid: job.tid,
+      resource: 'printer',
+    });
     printer.event = this.k.queue.push('IO_COMPLETED', now + job.ms, { tid: job.tid, resource: 'printer' });
   }
 
@@ -57,17 +70,30 @@ export class IOManager {
     const t = this.k.s.threads.get(tid);
     if (t && t.state !== 'TERMINATED') {
       this.interrupt(device, `request of ${this.k.procs.tlabel(t)} finished`, tid);
-      this.k.emit('IO_COMPLETED', `${device} finished for ${this.k.procs.tlabel(t)}`, { pid: t.pid, tid, resource: device });
+      this.k.emit('IO_COMPLETED', `${device} finished for ${this.k.procs.tlabel(t)}`, {
+        pid: t.pid,
+        tid,
+        resource: device,
+      });
       this.k.procs.wake(tid, `${device} completed`);
     }
     if (device === 'printer') this.startPrinter();
   }
 
   /** Issue one or more disk requests; the thread wakes when all are done. */
-  diskRequest(t: Thread, reqs: { cylinder: number; write: boolean }[], label: string, purpose: 'thread' | 'file' = 'thread'): void {
+  diskRequest(
+    t: Thread,
+    reqs: { cylinder: number; write: boolean }[],
+    label: string,
+    purpose: 'thread' | 'file' = 'thread',
+  ): void {
     this.k.s.counters.ioRequests += reqs.length;
     t.pendingIo = reqs.length;
-    this.k.emit('IO_REQUESTED', `${this.k.procs.tlabel(t)} issued ${reqs.length} disk request(s): ${label}`, { pid: t.pid, tid: t.tid, resource: 'disk', data: { cylinders: reqs.map((r) => r.cylinder) } });
+    this.k.emit(
+      'IO_REQUESTED',
+      `${this.k.procs.tlabel(t)} issued ${plural(reqs.length, 'disk request')}: ${label}`,
+      { pid: t.pid, tid: t.tid, resource: 'disk', data: { cylinders: reqs.map((r) => r.cylinder) } },
+    );
     this.k.procs.block(t, { reason: 'disk' }, `disk: ${label}`);
     for (const r of reqs) this.submit({ ...r, purpose, pid: t.pid, tid: t.tid, label });
   }
@@ -80,20 +106,44 @@ export class IOManager {
   }
 
   pageIn(pid: Pid, page: number, slot: number, frame: number): void {
-    this.submit({ cylinder: this.slotCylinder(slot), write: false, purpose: 'page-in', pid, tid: null, frame, label: `page ${page} in` });
+    this.submit({
+      cylinder: this.slotCylinder(slot),
+      write: false,
+      purpose: 'page-in',
+      pid,
+      tid: null,
+      frame,
+      label: `page ${page} in`,
+    });
   }
 
   pageOut(pid: Pid, page: number, slot: number, frame: number): void {
-    this.submit({ cylinder: this.slotCylinder(slot), write: true, purpose: 'page-out', pid, tid: null, frame, label: `page ${page} out` });
+    this.submit({
+      cylinder: this.slotCylinder(slot),
+      write: true,
+      purpose: 'page-out',
+      pid,
+      tid: null,
+      frame,
+      label: `page ${page} out`,
+    });
   }
 
   /** Write-back nobody waits for. */
   flushPage(pid: Pid, slot: number): void {
-    this.submit({ cylinder: this.slotCylinder(slot), write: true, purpose: 'flush', pid, tid: null, label: 'swap-out' });
+    this.submit({
+      cylinder: this.slotCylinder(slot),
+      write: true,
+      purpose: 'flush',
+      pid,
+      tid: null,
+      label: 'swap-out',
+    });
   }
 
   flushBlocks(pid: Pid, cylinders: number[], write: boolean, label: string): void {
-    for (const cylinder of cylinders) this.submit({ cylinder, write, purpose: 'flush', pid, tid: null, label });
+    for (const cylinder of cylinders)
+      this.submit({ cylinder, write, purpose: 'flush', pid, tid: null, label });
   }
 
   private submit(r: Omit<DiskRequest, 'id' | 'submittedAt'>): void {
@@ -125,12 +175,26 @@ export class IOManager {
     d.current = { ...req, startedAt: s.now, finishAt: s.now + service, from: d.head };
     d.totalWait += s.now - req.submittedAt;
     d.headMovement += p.distance;
-    this.k.emit('IO_STARTED', `Disk head ${d.head} → ${req.cylinder} (${p.distance} cylinders) for ${req.label}`, {
-      pid: req.pid ?? undefined,
-      tid: req.tid ?? undefined,
-      resource: 'disk',
-      data: { algorithm: DISK_NAMES[algo], head: d.head, chosen: req.cylinder, pending: cylinders, reason: p.reason, distance: p.distance, direction: p.direction, service, waited: s.now - req.submittedAt },
-    });
+    this.k.emit(
+      'IO_STARTED',
+      `Disk head ${d.head} → ${req.cylinder} (${p.distance} cylinders) for ${req.label}`,
+      {
+        pid: req.pid ?? undefined,
+        tid: req.tid ?? undefined,
+        resource: 'disk',
+        data: {
+          algorithm: DISK_NAMES[algo],
+          head: d.head,
+          chosen: req.cylinder,
+          pending: cylinders,
+          reason: p.reason,
+          distance: p.distance,
+          direction: p.direction,
+          service,
+          waited: s.now - req.submittedAt,
+        },
+      },
+    );
     d.direction = p.direction;
     this.k.queue.push('DISK_COMPLETED', s.now + service, { resource: req.id });
   }
@@ -144,12 +208,17 @@ export class IOManager {
     d.busy += s.now - r.startedAt;
     d.served++;
     this.interrupt('disk', `${r.label} at cylinder ${r.cylinder} finished`, r.tid);
-    this.k.emit('IO_COMPLETED', `Disk finished ${r.write ? 'writing' : 'reading'} cylinder ${r.cylinder} (${r.label})`, { pid: r.pid ?? undefined, tid: r.tid ?? undefined, resource: 'disk', data: { purpose: r.purpose } });
+    this.k.emit(
+      'IO_COMPLETED',
+      `Disk finished ${r.write ? 'writing' : 'reading'} cylinder ${r.cylinder} (${r.label})`,
+      { pid: r.pid ?? undefined, tid: r.tid ?? undefined, resource: 'disk', data: { purpose: r.purpose } },
+    );
     if (r.purpose === 'page-in') this.k.mem.onPageIn(r.frame!);
     else if (r.purpose === 'page-out') this.k.mem.onPageOut(r.frame!);
     else if (r.tid !== null) {
       const t = s.threads.get(r.tid);
-      if (t && t.state !== 'TERMINATED' && --t.pendingIo === 0) this.k.procs.wake(t.tid, `${r.label} finished`);
+      if (t && t.state !== 'TERMINATED' && --t.pendingIo === 0)
+        this.k.procs.wake(t.tid, `${r.label} finished`);
     }
     this.kick();
   }

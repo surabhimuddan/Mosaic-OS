@@ -1,5 +1,13 @@
 import type { FileAllocationId } from '../core/SystemConfig';
-import { directAccessBlocks, freeSpace, markExtent, planAllocation, sequentialAccessBlocks, type Extent, type FreeSpace } from './BlockAllocator';
+import {
+  directAccessBlocks,
+  freeSpace,
+  markExtent,
+  planAllocation,
+  sequentialAccessBlocks,
+  type Extent,
+  type FreeSpace,
+} from './BlockAllocator';
 
 export type FileOp = { type: 'create'; name: string; blocks: number } | { type: 'delete'; name: string };
 
@@ -12,7 +20,12 @@ export interface FileLabState {
 
 /** Apply create and delete operations to an isolated disk under one allocation strategy. */
 export function runFileOps(ops: FileOp[], strategy: FileAllocationId, totalBlocks: number): FileLabState {
-  const st: FileLabState = { strategy, bitmap: Array.from({ length: totalBlocks }, () => false), files: [], log: [] };
+  const st: FileLabState = {
+    strategy,
+    bitmap: Array.from({ length: totalBlocks }, () => false),
+    files: [],
+    log: [],
+  };
   for (const op of ops) {
     const at = st.files.findIndex((f) => f.name === op.name);
     if (op.type === 'create') {
@@ -28,7 +41,10 @@ export function runFileOps(ops: FileOp[], strategy: FileAllocationId, totalBlock
       markExtent(st.bitmap, plan.extent, true);
       st.files.push({ name: op.name, extent: plan.extent });
       const { blocks, indexBlock } = plan.extent;
-      st.log.push({ ok: true, text: `create ${op.name} (${op.blocks}): blocks ${blocks.join(', ')}${indexBlock === null ? '' : `, index block ${indexBlock}`}` });
+      st.log.push({
+        ok: true,
+        text: `create ${op.name} (${op.blocks}): blocks ${blocks.join(', ')}${indexBlock === null ? '' : `, index block ${indexBlock}`}`,
+      });
     } else if (at < 0) st.log.push({ ok: false, text: `${op.name} does not exist` });
     else {
       markExtent(st.bitmap, st.files[at].extent, false);

@@ -7,11 +7,14 @@ export interface Extent {
 }
 
 export type AllocationOutcome =
-  | { ok: true; extent: Extent; scanned: number }
-  | { ok: false; reason: string; scanned: number };
+  { ok: true; extent: Extent; scanned: number } | { ok: false; reason: string; scanned: number };
 
 /** First fit over a free-space bitmap. `true` means the block is in use. Does not modify the bitmap. */
-export function planAllocation(bitmap: readonly boolean[], count: number, strategy: FileAllocationId): AllocationOutcome {
+export function planAllocation(
+  bitmap: readonly boolean[],
+  count: number,
+  strategy: FileAllocationId,
+): AllocationOutcome {
   let scanned = 0;
   if (count === 0) return { ok: true, extent: { blocks: [], indexBlock: null }, scanned };
   if (strategy === 'contiguous') {
@@ -26,7 +29,11 @@ export function planAllocation(bitmap: readonly boolean[], count: number, strate
       }
       if (run === count) {
         const start = i - count + 1;
-        return { ok: true, scanned, extent: { blocks: Array.from({ length: count }, (_, k) => start + k), indexBlock: null } };
+        return {
+          ok: true,
+          scanned,
+          extent: { blocks: Array.from({ length: count }, (_, k) => start + k), indexBlock: null },
+        };
       }
     }
     return {
@@ -44,7 +51,8 @@ export function planAllocation(bitmap: readonly boolean[], count: number, strate
     scanned++;
     if (!bitmap[i]) got.push(i);
   }
-  if (got.length < need) return { ok: false, scanned, reason: `disk full: ${need} blocks needed, ${got.length} free` };
+  if (got.length < need)
+    return { ok: false, scanned, reason: `disk full: ${need} blocks needed, ${got.length} free` };
   return strategy === 'indexed'
     ? { ok: true, scanned, extent: { indexBlock: got[0], blocks: got.slice(1) } }
     : { ok: true, scanned, extent: { blocks: got, indexBlock: null } };
