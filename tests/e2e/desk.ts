@@ -15,6 +15,20 @@ export const test = base.extend<{ quiet: void }>({
 });
 export { expect };
 
+declare global {
+  interface Window {
+    /** What the security policy has refused so far, see `watchPolicy`. */
+    blocked: string[];
+  }
+}
+export const watchPolicy = (page: Page) =>
+  page.addInitScript(() => {
+    window.blocked = [];
+    document.addEventListener('securitypolicyviolation', (e) =>
+      window.blocked.push(`${e.effectiveDirective} ${e.blockedURI}`),
+    );
+  });
+
 /** Leave the boot screen, which may finish before the click lands, and wait for the desktop. */
 export async function skipBoot(page: Page): Promise<void> {
   await page

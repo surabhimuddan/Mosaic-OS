@@ -26,7 +26,19 @@ The output is in `dist`. Opening `dist/index.html` directly from the file system
 
 `vercel.json` sets the build command, the output folder and long caching for hashed assets.
 
+## Security
+
+`vercel.json` sends these headers, and `npm run preview` sends the same ones, so the browser tests run under them:
+
+- **Content-Security-Policy** allows scripts, styles and connections from the site itself only. An injected script would not run and could not send data elsewhere.
+- **frame-ancestors** and **X-Frame-Options** stop other sites from showing the app in a frame.
+- **nosniff**, **Referrer-Policy**, **Permissions-Policy** and the cross-origin headers switch off what the app does not use.
+
+What this cannot do: every browser that runs the app has a copy of its built code, so that code can be read and copied. The build is minified and has no source maps. Keep the repository private to keep the readable source private, and never put a secret in this code. If you add a service such as Supabase later, its access rules must hold on the server.
+
 ## GitHub Pages (free for public repositories)
+
+A public repository shows the whole source to everybody, and Pages cannot send the headers above. Prefer Vercel if either matters.
 
 Pages serves a project under `/<repository>/`, so the build must know that prefix.
 

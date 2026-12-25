@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+// The site's security policy forbids generating code from text, so Zod must not try to.
+z.config({ jitless: true });
+
 export const SCHEDULERS = [
   'fcfs',
   'sjf',

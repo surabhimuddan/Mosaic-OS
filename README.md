@@ -97,4 +97,4 @@ React windows ── commands ──▶ Web Worker: Session ▶ Kernel ▶ event
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). The bundled fonts have their own open licences.
+All rights reserved, see [LICENSE](LICENSE). Bundled libraries and fonts keep their own open licences, which every build lists in `third-party-licenses.md`.
