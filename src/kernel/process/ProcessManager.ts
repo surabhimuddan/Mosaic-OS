@@ -100,7 +100,7 @@ export class ProcessManager {
     return proc;
   }
 
-  private addThread(proc: Process, program: Instr[], name: string): Thread {
+  private addThread(proc: Process, program: readonly Instr[], name: string): Thread {
     const { s } = this.k;
     const t: Thread = {
       tid: s.nextTid++,

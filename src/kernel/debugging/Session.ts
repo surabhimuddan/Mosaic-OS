@@ -2,7 +2,7 @@ import type { Command, CommandResult } from '../core/Commands';
 import type { LogEvent, SimEvent } from '../core/EventTypes';
 import { Kernel } from '../core/Kernel';
 import type { SystemConfig } from '../core/SystemConfig';
-import type { KernelState, Time } from '../core/types';
+import type { Instr, KernelState, Time } from '../core/types';
 import { Recorder } from '../metrics/Timeline';
 
 /** A command plus exactly where in the run it was applied. */
@@ -120,7 +120,7 @@ export class Session {
     this.snapshots.push({
       step: this.kernel.s.step,
       journalIndex: this.journal.length,
-      state: structuredClone(this.kernel.s),
+      state: cloneState(this.kernel.s),
     });
     if (this.snapshots.length > MAX_SNAPSHOTS) {
       this.snapshots = this.snapshots.filter((_, i) => i % 2 === 0);
@@ -136,7 +136,7 @@ export class Session {
     const target = Math.max(0, Math.min(step, this.kernel.s.step));
     let base = this.snapshots[0];
     for (const s of this.snapshots) if (s.step <= target) base = s;
-    return replay(structuredClone(base.state), this.journal.slice(base.journalIndex), target).s;
+    return replay(cloneState(base.state), this.journal.slice(base.journalIndex), target).s;
   }
 
   /** Log entries that existed at a past step. */
@@ -181,6 +181,18 @@ export class Session {
       Math.min(step, this.step),
     );
   }
+}
+
+/**
+ * A checkpoint. Programs are never changed in place, only replaced, so copies share them; they are most
+ * of the state by size. Everything else is cloned.
+ */
+export function cloneState(s: KernelState): KernelState {
+  const programs = new Map([...s.threads.values()].map((t) => [t.tid, t.program]));
+  const threads = new Map([...s.threads].map(([tid, t]) => [tid, { ...t, program: [] as readonly Instr[] }]));
+  const copy = structuredClone({ ...s, threads });
+  for (const t of copy.threads.values()) t.program = programs.get(t.tid)!;
+  return copy;
 }
 
 function replay(state: KernelState, journal: JournalEntry[], target: number): Kernel {
