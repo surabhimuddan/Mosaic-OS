@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "MOSAIC OS — see what happens beneath the desktop. An interactive, deterministic operating systems simulator that runs entirely in the browser.",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "engines": {
     "node": ">=20.19.0"
   },

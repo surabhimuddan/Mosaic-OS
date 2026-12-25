@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, open, start, test } from './desk';
+import { expect, open, start, test, watchPolicy } from './desk';
 
 test('a recorded run is saved, restored exactly and branched', async ({ page }) => {
   await start(page);
@@ -139,6 +139,8 @@ test('reduced motion is respected', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduced');
 });
 
+test.beforeEach(({ page }) => watchPolicy(page));
+
 const APPS = [
   'Guided Labs',
   'Scheduler Lab',
@@ -184,6 +186,8 @@ for (const half of [0, 1])
         .click();
     }
     expect(found).toEqual([]);
+    // Nothing the app itself does may run into its security policy.
+    expect(await page.evaluate(() => window.blocked)).toEqual([]);
   });
 
 test('an early click on Skip is remembered', async ({ page }) => {
