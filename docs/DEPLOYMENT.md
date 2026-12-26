@@ -102,4 +102,4 @@ jobs:
 
 ## The welcome card
 
-A card with the tutorial, a message and a LinkedIn link greets at every visit. Its links are the two constants at the top of `src/desktop/WelcomeCard.tsx`. While `TUTORIAL` is empty, the card says that the video is on its way. The picture is `src/desktop/tutorial.webp`; it is part of the site, so nothing is requested from YouTube or LinkedIn until someone clicks.
+A card with the tutorial, a message and a LinkedIn link greets at every visit. Its links are the two constants at the top of `src/desktop/WelcomeCard.tsx`. The picture is `src/desktop/tutorial.webp`; it is part of the site, so nothing is requested from YouTube or LinkedIn until someone clicks.

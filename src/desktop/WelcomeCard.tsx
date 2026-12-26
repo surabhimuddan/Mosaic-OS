@@ -5,8 +5,8 @@ import { Button, IconButton } from '../ui/controls';
 import { openApp } from './controller';
 import poster from './tutorial.webp';
 
-/** The tutorial on YouTube. While this is empty, the card says that the video is on its way. */
-export const TUTORIAL: string = '';
+/** The tutorial on YouTube. */
+export const TUTORIAL = 'https://youtu.be/moZnEx3_chA';
 export const LINKEDIN = 'https://www.linkedin.com/in/surabhi-muddan-m210107/';
 
 /** The name on the card, laid in tiles like the logo. A letter in the pattern picks the colour of a tile. */
@@ -61,7 +61,7 @@ function LinkedIn() {
   );
 }
 
-/** A business card on the desktop at every visit: the tutorial, a word from the maker, and three ways in. */
+/** A business card on the desktop at every visit: the tutorial, a word from its creator, and three ways in. */
 export function WelcomeCard() {
   const open = useUi((s) => s.welcome);
   return open ? <Card /> : null;
@@ -81,7 +81,6 @@ function Card() {
     return () => document.removeEventListener('keydown', escape, true);
   }, []);
   const video = { href: TUTORIAL, target: '_blank', rel: 'noopener noreferrer' };
-  const picture = <img src={poster} width="880" height="495" alt="" />;
   return (
     <div className="card-place">
       <aside ref={ref} className="card" aria-label="Welcome" tabIndex={-1}>
@@ -101,36 +100,26 @@ function Card() {
               <p>
                 <strong>Surabhi Muddan</strong>
                 <br />
-                Maker of MOSAIC OS
+                Creator, MOSAIC OS
               </p>
               <LinkedIn />
             </footer>
           </section>
           <section className="card-video">
-            {TUTORIAL ? (
-              <a className="card-poster" {...video} tabIndex={-1} aria-hidden="true">
-                {picture}
-                <span>
-                  <Play size={26} fill="currentColor" />
-                </span>
-              </a>
-            ) : (
-              <div className="card-poster" aria-hidden="true">
-                {picture}
-              </div>
-            )}
+            <a className="card-poster" {...video} tabIndex={-1} aria-hidden="true">
+              <img src={poster} width="880" height="495" alt="" />
+              <span>
+                <Play size={26} fill="currentColor" />
+              </span>
+            </a>
             <h2>Not sure where to start?</h2>
             <p>
               This video might be the push you need. The timestamps are in its description, so you can jump
               straight to the part you want.
             </p>
-            {TUTORIAL ? (
-              <a className="btn primary" {...video}>
-                <Play size={15} fill="currentColor" /> Watch the tutorial on YouTube
-              </a>
-            ) : (
-              <p className="card-soon">The video is on its way.</p>
-            )}
+            <a className="btn primary" {...video}>
+              <Play size={15} fill="currentColor" /> Watch the tutorial on YouTube
+            </a>
             <div className="card-ways">
               <Button
                 onClick={() => {

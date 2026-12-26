@@ -158,6 +158,16 @@ test('the welcome card greets at every visit, fits every screen and is accessibl
     await card.getByText('Nothing touches your real computer').scrollIntoViewIfNeeded();
     await expect(card.getByText('Nothing touches your real computer')).toBeInViewport({ ratio: 1 });
   }
+  // Both links open a page of their own, and the desktop stays. The answers are made up, so no network is needed.
+  await page.context().route(/youtu|linkedin/, (r) => r.fulfill({ body: 'another site' }));
+  for (const [name, url] of [
+    ['Watch the tutorial on YouTube', 'https://youtu.be/moZnEx3_chA'],
+    [/on LinkedIn/, 'https://www.linkedin.com/in/surabhi-muddan-m210107/'],
+  ] as const) {
+    const [tab] = await Promise.all([page.waitForEvent('popup'), card.getByRole('link', { name }).click()]);
+    await expect(tab).toHaveURL(url);
+    await tab.close();
+  }
   const { violations } = await new AxeBuilder({ page }).include('.card').analyze();
   expect(violations).toEqual([]);
   await x.click();
