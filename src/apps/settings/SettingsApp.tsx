@@ -19,6 +19,7 @@ import { backupSchema, parseJson, type Prefs } from '../../storage/schemas';
 import { call, command, useKernel } from '../../stores/kernel';
 import { bootConfig, setPrefs, usePrefs } from '../../stores/prefs';
 import { confirm, notify, useUi } from '../../stores/ui';
+import { minimizeWindow, useWindows } from '../../stores/windows';
 import { REPORT_FORM } from '../report/form';
 import { Button, Check, NumberField, Panel, Segmented, Select, Tabs } from '../../ui/controls';
 import { download } from '../../ui/format';
@@ -443,7 +444,15 @@ function About() {
         </dl>
       </Panel>
       <Panel title="Tutorial and creator">
-        <Button onClick={() => useUi.setState({ welcome: true })}>Show the welcome card</Button>
+        <Button
+          onClick={() => {
+            // The card lies on the desktop, under the windows.
+            for (const w of useWindows.getState().windows) minimizeWindow(w.id);
+            useUi.setState({ welcome: true });
+          }}
+        >
+          Show the welcome card
+        </Button>
       </Panel>
       {REPORT_FORM && (
         <Panel title="Found a bug, or have an idea?">
