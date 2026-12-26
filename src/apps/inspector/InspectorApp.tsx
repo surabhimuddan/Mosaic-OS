@@ -19,6 +19,8 @@ type Tab = 'events' | 'time' | 'runs' | 'checks';
 
 export default function InspectorApp({ params }: AppProps) {
   const [tab, setTab] = useState<Tab>((params.tab as Tab) ?? 'events');
+  // What was picked or held belongs to one machine; after a reboot or a replay those events are gone.
+  const epoch = useKernel((s) => s.epoch);
   return (
     <div className="app">
       <Tabs
@@ -33,9 +35,9 @@ export default function InspectorApp({ params }: AppProps) {
         ]}
       />
       {tab === 'events' ? (
-        <Events />
+        <Events key={epoch} />
       ) : tab === 'time' ? (
-        <TimeTravel />
+        <TimeTravel key={epoch} />
       ) : tab === 'runs' ? (
         <Runs />
       ) : (
@@ -77,6 +79,8 @@ function Events() {
       .reverse();
   }, [source, group, pid, query]);
   if (!view) return null;
+  // A finished process leaves the table after a while, but its events can still be filtered.
+  const gone = pid !== '' && !view.processes.some((p) => String(p.pid) === pid);
   return (
     <div className="split">
       <div className="page">
@@ -93,6 +97,7 @@ function Events() {
             onChange={setPid}
             options={[
               { value: '', label: 'All' },
+              ...(gone ? [{ value: pid, label: `P${pid} (finished)` }] : []),
               ...view.processes.map((p) => ({ value: String(p.pid), label: `P${p.pid} ${p.name}` })),
             ]}
           />
@@ -213,13 +218,13 @@ function TimeTravel() {
           commands. The live run stays as it is until you branch.
         </p>
         <div className="row">
-          <Button disabled={!past} onClick={() => past && void branchFrom(past.view.step)}>
+          <Button disabled={!past} onClick={() => past && branchFrom(past.view.step)}>
             Branch from here
           </Button>
           <Button
             onClick={() => {
               returnToLive();
-              void call('stepInstruction', {});
+              void call('stepInstruction', {}).catch(() => undefined);
             }}
           >
             Step one instruction
@@ -278,6 +283,8 @@ function TimeTravel() {
   );
 }
 
+const REFUSED = 'This browser refuses to store data. Private windows often do.';
+
 type StoredRun = Awaited<ReturnType<typeof listRuns>>[number];
 
 function Runs() {
@@ -286,31 +293,53 @@ function Runs() {
   const refresh = () => void listRuns().then(setRuns);
   useEffect(refresh, []);
   const save = async () => {
-    const run = await call('save', {
-      name: name.trim() || `Run at ${useKernel.getState().live?.now ?? 0} ms`,
-    });
-    if (await putRun(run)) {
+    try {
+      const run = await call('save', {
+        name: name.trim() || `Run at ${useKernel.getState().live?.now ?? 0} ms`,
+      });
+      if (!(await putRun(run))) throw new Error(REFUSED);
       setName('');
       refresh();
       notify('Run saved', `${run.step} events, ${plural(run.journal.length, 'command')}`, 'good');
-    } else notify('Not saved', 'This browser refuses to store data. Private windows often do.', 'bad');
+    } catch (e) {
+      notify('Not saved', (e as Error).message, 'bad');
+    }
+  };
+  const exportRun = (r: StoredRun) => {
+    try {
+      download(
+        `${r.name.replace(/[^\p{L}\p{N}_-]+/gu, '-')}.json`,
+        JSON.stringify(savedRunSchema.parse(r)),
+        'application/json',
+      );
+    } catch {
+      notify(
+        'Cannot export this run',
+        'It was saved by an older version in a form that is no longer valid.',
+        'bad',
+      );
+    }
   };
   const load = (run: StoredRun) =>
     confirm({
       title: `Replay “${run.name}”?`,
       body: 'The current machine is replaced by the recorded one. Your own files are stored first and return at the next reboot.',
       confirm: 'Replay',
-      onConfirm: () =>
-        void restoreRun(savedRunSchema.parse(run)).catch((e: Error) =>
-          notify('Replay failed', e.message, 'bad'),
-        ),
+      onConfirm: () => {
+        const checked = savedRunSchema.safeParse(run);
+        if (!checked.success)
+          return notify('Replay failed', 'This run was saved in a form that is no longer valid.', 'bad');
+        restoreRun(checked.data).catch((e: Error) => notify('Replay failed', e.message, 'bad'));
+      },
     });
   const importFile = async (f: File | undefined) => {
     if (!f) return;
     try {
       if (f.size > 20_000_000) throw new Error('This file is larger than 20 MB.');
-      await putRun(parseJson(savedRunSchema, await f.text()));
+      const run = parseJson(savedRunSchema, await f.text());
+      if (!(await putRun(run))) throw new Error(REFUSED);
       refresh();
+      notify(`Imported “${run.name}”`, `${run.step} events. Press Replay to rebuild it.`, 'good');
     } catch (e) {
       notify('Cannot import this run', (e as Error).message, 'bad');
     }
@@ -369,16 +398,7 @@ function Runs() {
                 <Button small onClick={() => load(r)}>
                   Replay
                 </Button>
-                <Button
-                  small
-                  onClick={() =>
-                    download(
-                      `${r.name.replace(/[^\w-]+/g, '-')}.json`,
-                      JSON.stringify(savedRunSchema.parse(r)),
-                      'application/json',
-                    )
-                  }
-                >
+                <Button small onClick={() => exportRun(r)}>
                   Export
                 </Button>
                 <Button
@@ -412,10 +432,13 @@ function Checks() {
   const [reports, setReports] = useState<InvariantReport[] | null>(null);
   const [at, setAt] = useState(0);
   const run = () =>
-    void call('invariants', {}).then((r) => {
-      setReports(r);
-      setAt(useKernel.getState().live?.now ?? 0);
-    });
+    void call('invariants', {}).then(
+      (r) => {
+        setReports(r);
+        setAt(useKernel.getState().live?.now ?? 0);
+      },
+      () => undefined,
+    );
   useEffect(run, []);
   const bad = reports?.filter((r) => r.violations.length) ?? [];
   return (

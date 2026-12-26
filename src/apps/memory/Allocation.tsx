@@ -84,48 +84,60 @@ const START: MemoryOp[] = [
   { type: 'free', id: 'B' },
   { type: 'free', id: 'D' },
 ];
-const nextName = (used: Set<string>) =>
-  [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].find((c) => !used.has(c)) ?? `P${used.size}`;
+/** A to Z, then P26, P27, … */
+export function nextName(used: Set<string>): string {
+  for (let i = 0; ; i++) {
+    const name = i < 26 ? String.fromCharCode(65 + i) : `P${i}`;
+    if (!used.has(name)) return name;
+  }
+}
 
-export function Contiguous() {
-  const [ops, setOps] = useState<MemoryOp[]>(START);
-  const [strategy, setStrategy] = useState<FitStrategy>('first');
-  const [unit, setUnit] = useState('1');
-  const [size, setSize] = useState(70);
-  /** Compactions are recorded as positions in the operation list. */
-  const [compactAt, setCompactAt] = useState<number[]>([]);
-  const view = useMemo(() => {
-    let s: ContiguousState = createContiguous(TOTAL, Number(unit));
-    const log: { text: string; ok: boolean }[] = [];
-    let moved = 0;
-    const squeeze = (i: number) => {
-      if (!compactAt.includes(i)) return;
+export type MemoryStep = MemoryOp | { type: 'compact' };
+
+/** The whole history under one strategy, so that changing the strategy replays the same requests. */
+export function replaySteps(steps: MemoryStep[], strategy: FitStrategy, unit: number) {
+  let s: ContiguousState = createContiguous(TOTAL, unit);
+  const log: { text: string; ok: boolean }[] = [];
+  let moved = 0;
+  for (const o of steps) {
+    if (o.type === 'compact') {
       const c = compact(s);
       s = c.state;
       moved += c.moved;
       log.push({ ok: true, text: `Compaction moved ${c.moved} KB and merged all holes` });
-    };
-    ops.forEach((o, i) => {
-      squeeze(i);
-      if (o.type === 'free') {
-        s = release(s, o.id);
-        log.push({ ok: true, text: `Freed ${o.id}` });
-      } else {
-        const r = allocate(s, o.id, o.size, strategy);
-        if (r.ok) s = r.state;
-        log.push({
-          ok: r.ok,
-          text: r.ok
-            ? r.explanation
-            : `${o.id} (${o.size} KB) refused: ${r.reason}${r.compactionWouldHelp ? '. Compaction would make room.' : ''}`,
-        });
-      }
-    });
-    squeeze(ops.length);
-    return { s, log, moved, stats: memoryStats(s) };
-  }, [ops, strategy, unit, compactAt]);
-  const used = new Set(ops.filter((o) => o.type === 'alloc').map((o) => o.id));
-  const all = useMemo(() => FIT_STRATEGIES.map((f) => runFit(ops, f, TOTAL, Number(unit))), [ops, unit]);
+    } else if (o.type === 'free') {
+      // Freed under the strategy it was placed with; under this one the request may have been refused.
+      const there = s.blocks.some((b) => b.owner === o.id);
+      if (there) s = release(s, o.id);
+      log.push({
+        ok: true,
+        text: there ? `Freed ${o.id}` : `${o.id} was refused, so there is nothing to free`,
+      });
+    } else {
+      const r = allocate(s, o.id, o.size, strategy);
+      if (r.ok) s = r.state;
+      log.push({
+        ok: r.ok,
+        text: r.ok
+          ? r.explanation
+          : `${o.id} (${o.size} KB) refused: ${r.reason}${r.compactionWouldHelp ? '. Compaction would make room.' : ''}`,
+      });
+    }
+  }
+  return { s, log, moved, stats: memoryStats(s) };
+}
+
+export function Contiguous() {
+  const [ops, setOps] = useState<MemoryStep[]>(START);
+  const [strategy, setStrategy] = useState<FitStrategy>('first');
+  const [unit, setUnit] = useState('1');
+  const [size, setSize] = useState(70);
+  const view = useMemo(() => replaySteps(ops, strategy, Number(unit)), [ops, strategy, unit]);
+  const used = new Set(ops.flatMap((o) => (o.type === 'alloc' ? [o.id] : [])));
+  const all = useMemo(() => {
+    const requests = ops.filter((o) => o.type !== 'compact');
+    return FIT_STRATEGIES.map((f) => runFit(requests, f, TOTAL, Number(unit)));
+  }, [ops, unit]);
   const free = (id: string) => setOps([...ops, { type: 'free', id }]);
   return (
     <div className="page">
@@ -146,24 +158,16 @@ export function Contiguous() {
         <Button kind="primary" onClick={() => setOps([...ops, { type: 'alloc', id: nextName(used), size }])}>
           Allocate
         </Button>
-        <Button onClick={() => setCompactAt([...compactAt, ops.length])}>Compact</Button>
         <Button
-          disabled={!ops.length}
-          onClick={() => {
-            setOps(ops.slice(0, -1));
-            setCompactAt(compactAt.filter((i) => i < ops.length));
-          }}
+          disabled={!ops.length || ops.at(-1)?.type === 'compact'}
+          onClick={() => setOps([...ops, { type: 'compact' }])}
         >
+          Compact
+        </Button>
+        <Button disabled={!ops.length} onClick={() => setOps(ops.slice(0, -1))}>
           Undo
         </Button>
-        <Button
-          onClick={() => {
-            setOps([]);
-            setCompactAt([]);
-          }}
-        >
-          Clear
-        </Button>
+        <Button onClick={() => setOps([])}>Clear</Button>
       </div>
       <Panel title="Memory map">
         <MemoryBar blocks={view.s.blocks} total={TOTAL} onPick={free} />
@@ -209,13 +213,13 @@ export function Contiguous() {
   );
 }
 
+const EMPTY_BUDDY = {
+  s: createBuddy(1024, 32),
+  text: 'One free block of 1024 KB. Requests are rounded up to a power of two.',
+};
+
 export function Buddy() {
-  const [states, setStates] = useState<{ s: BuddyState; text: string }[]>(() => [
-    {
-      s: createBuddy(1024, 32),
-      text: 'One free block of 1024 KB. Requests are rounded up to a power of two.',
-    },
-  ]);
+  const [states, setStates] = useState<{ s: BuddyState; text: string }[]>([EMPTY_BUDDY]);
   const [size, setSize] = useState(100);
   const [error, setError] = useState<string | null>(null);
   const { s, text } = states[states.length - 1];
@@ -250,7 +254,7 @@ export function Buddy() {
         </Button>
         <Button
           onClick={() => {
-            setStates(states.slice(0, 1));
+            setStates([EMPTY_BUDDY]);
             setError(null);
           }}
         >

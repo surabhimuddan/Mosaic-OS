@@ -30,7 +30,12 @@ export const useUi = create<UiStore>(() => ({
 let nextId = 1;
 export function notify(title: string, body?: string, tone: Notice['tone'] = 'info'): void {
   const n: Notice = { id: nextId++, title, body, tone, at: Date.now() };
-  useUi.setState((s) => ({ history: [n, ...s.history].slice(0, 40), toasts: [...s.toasts, n].slice(-3) }));
+  // The same message again replaces the first one instead of filling the screen with copies.
+  const other = (x: Notice) => x.title !== title || x.body !== body;
+  useUi.setState((s) => ({
+    history: [n, ...s.history.filter((x, i) => i > 0 || other(x))].slice(0, 40),
+    toasts: [...s.toasts.filter(other), n].slice(-3),
+  }));
   setTimeout(() => dismissToast(n.id), 5200);
 }
 export const dismissToast = (id: number) =>

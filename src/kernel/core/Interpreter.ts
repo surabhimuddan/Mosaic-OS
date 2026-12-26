@@ -1,4 +1,5 @@
 import type { Kernel } from './Kernel';
+import { plural } from './text';
 import type { Cpu, Instr, Thread } from './types';
 
 /** What happened to the thread after an instruction took effect. */
@@ -212,7 +213,7 @@ export class Interpreter {
         this.syscall(
           t,
           ins,
-          `${ins.pages} pages`,
+          plural(ins.pages, 'page'),
           base < 0 ? 'refused: backing store full' : 'extend the address space',
           String(base),
         );
@@ -220,7 +221,7 @@ export class Interpreter {
       }
       case 'FREE': {
         const n = k.mem.shrink(t.pid, ins.pages);
-        this.syscall(t, ins, `${ins.pages} pages`, 'release the highest pages', String(n));
+        this.syscall(t, ins, plural(ins.pages, 'page'), 'release the highest pages', String(n));
         return next();
       }
 

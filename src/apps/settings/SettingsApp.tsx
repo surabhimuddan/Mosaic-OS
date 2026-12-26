@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { bootMachine, openApp } from '../../desktop/controller';
+import { openApp, reboot } from '../../desktop/controller';
 import { DEFAULT_FILES } from '../../desktop/defaultFiles';
 import type { AppProps } from '../../desktop/registry';
 import {
@@ -16,7 +16,7 @@ import { DISK_NAMES } from '../../kernel/io/DiskScheduler';
 import { POLICIES } from '../../kernel/scheduling';
 import { clearAll, exportBackup, restoreBackup } from '../../storage/db';
 import { backupSchema, parseJson, type Prefs } from '../../storage/schemas';
-import { call, command } from '../../stores/kernel';
+import { call, command, useKernel } from '../../stores/kernel';
 import { bootConfig, setPrefs, usePrefs } from '../../stores/prefs';
 import { confirm, notify } from '../../stores/ui';
 import { REPORT_FORM } from '../report/form';
@@ -124,15 +124,36 @@ function Look() {
 const opts = <T extends string>(ids: readonly T[], name: (id: T) => string) =>
   ids.map((value) => ({ value, label: name(value) }));
 
+const FORM_KEYS = [
+  'scheduler',
+  'quantum',
+  'contextSwitchCost',
+  'syscallCost',
+  'cores',
+  'priorityOrder',
+  'frames',
+  'kernelFrames',
+  'pageSize',
+  'replacement',
+  'tlbEntries',
+  'tlbAsid',
+  'diskAlgorithm',
+  'seekCylindersPerMs',
+  'diskServiceMs',
+  'fileAllocation',
+  'seed',
+] as const satisfies readonly (keyof SystemConfig)[];
+const pickForm = (c: SystemConfig): Partial<SystemConfig> =>
+  Object.fromEntries(FORM_KEYS.map((k) => [k, c[k]]));
+
 function Machine() {
-  const stored = usePrefs((p) => p.config);
-  const [draft, setDraft] = useState<SystemConfig>(() => ({ ...bootConfig() }));
-  const current = stored ?? DESKTOP_CONFIG;
-  const changed = (Object.keys(draft) as (keyof SystemConfig)[]).filter(
-    (k) => JSON.stringify(draft[k]) !== JSON.stringify(current[k]),
-  );
+  // The running machine, which the terminal and the labs can change too, not only this form.
+  const current = useKernel((s) => s.live?.config) ?? bootConfig();
+  const [edits, setEdits] = useState<Partial<SystemConfig>>({});
+  const draft: SystemConfig = { ...current, ...edits };
+  const changed = FORM_KEYS.filter((k) => draft[k] !== current[k]);
   const cold = changed.filter((k) => !(HOT_CONFIG as readonly string[]).includes(k));
-  const set = <K extends keyof SystemConfig>(k: K, v: SystemConfig[K]) => setDraft((d) => ({ ...d, [k]: v }));
+  const set = <K extends keyof SystemConfig>(k: K, v: SystemConfig[K]) => setEdits((d) => ({ ...d, [k]: v }));
   const number = (
     k: { [K in keyof SystemConfig]: SystemConfig[K] extends number ? K : never }[keyof SystemConfig],
     label: string,
@@ -150,7 +171,8 @@ function Machine() {
   }
 
   const apply = async () => {
-    const config = makeConfig(draft);
+    // Only what this form shows: a replayed run may differ from the user's machine in other ways.
+    const config = makeConfig({ ...bootConfig(), ...pickForm(draft) });
     if (cold.length)
       return confirm({
         title: 'Reboot the simulated machine?',
@@ -158,7 +180,8 @@ function Machine() {
         confirm: 'Reboot',
         onConfirm: () => {
           setPrefs({ config });
-          void bootMachine();
+          setEdits({});
+          reboot();
         },
       });
     const r = await command({
@@ -167,6 +190,7 @@ function Machine() {
     });
     if (!r.ok) return notify('Not applied', r.error, 'bad');
     setPrefs({ config });
+    setEdits({});
     notify('Applied to the running machine', undefined, 'good');
   };
 
@@ -256,17 +280,17 @@ function Machine() {
         <Button kind="primary" disabled={!changed.length || error !== null} onClick={() => void apply()}>
           {cold.length ? 'Apply and reboot' : 'Apply'}
         </Button>
-        <Button disabled={!changed.length} onClick={() => setDraft({ ...current })}>
+        <Button disabled={!changed.length} onClick={() => setEdits({})}>
           Discard changes
         </Button>
-        <Button onClick={() => setDraft({ ...DESKTOP_CONFIG })}>Load defaults</Button>
+        <Button onClick={() => setEdits(pickForm(DESKTOP_CONFIG))}>Load defaults</Button>
         <Button
           onClick={() =>
             confirm({
               title: 'Reboot now?',
               body: 'Every simulated process restarts. Files on the virtual disk are kept.',
               confirm: 'Reboot',
-              onConfirm: () => void bootMachine(),
+              onConfirm: reboot,
             })
           }
         >
@@ -348,9 +372,13 @@ function Data() {
             onClick={() =>
               void command({ type: 'loadFs', image: DEFAULT_FILES }).then((r) =>
                 notify(
-                  r.ok ? 'Example files restored' : 'Not restored',
-                  r.ok ? undefined : r.error,
-                  r.ok ? 'good' : 'bad',
+                  !r.ok
+                    ? 'Not restored'
+                    : r.value
+                      ? 'Not every example file was restored'
+                      : 'Example files restored',
+                  r.ok ? r.value : r.error,
+                  !r.ok ? 'bad' : r.value ? 'warn' : 'good',
                 ),
               )
             }

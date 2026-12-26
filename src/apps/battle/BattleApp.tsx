@@ -331,9 +331,10 @@ function ArenaView({ id }: { id: ArenaId }) {
             }))}
           />
           <p>
-            {winners.length > 2 ? `${winners.length} algorithms tie` : winners.join(' and ')}{' '}
-            {winners.length === 1 ? 'does' : 'do'} best on this input by this measure. All contenders received
-            identical input.
+            {winners.length > 2
+              ? `${winners.length} algorithms tie for best`
+              : `${winners.join(' and ')} ${winners.length === 1 ? 'does' : 'do'} best`}{' '}
+            on this input by this measure. All contenders received identical input.
           </p>
         </Panel>
         <Panel title="Forty workloads of the same kind">

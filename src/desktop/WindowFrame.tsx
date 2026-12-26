@@ -134,7 +134,8 @@ export const WindowFrame = memo(function WindowFrame({
       g.x = d.x + d.w - g.w;
     }
     if (d.edge.includes('n')) {
-      g.h = Math.max(MIN_H, d.h - dy);
+      // The top edge stops at the top of the desktop; the bottom edge never moves.
+      g.h = Math.max(MIN_H, Math.min(d.h - dy, d.y + d.h));
       g.y = d.y + d.h - g.h;
     }
     setGeometry(win.id, g);

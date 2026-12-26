@@ -130,10 +130,10 @@ let peekToken = 0;
 /** Time travel: show the machine as it was. Pauses the live kernel, which keeps its state. */
 export async function seek(step: number): Promise<void> {
   const token = ++peekToken;
-  if (useKernel.getState().playing) await call('play', { playing: false });
-  const past = await call('peek', { step });
+  if (useKernel.getState().playing) await call('play', { playing: false }).catch(() => undefined);
+  const past = await call('peek', { step }).catch(() => null);
   // A slider sends many requests; only the latest may win.
-  if (token === peekToken) useKernel.setState({ past });
+  if (past && token === peekToken) useKernel.setState({ past });
 }
 
 export function returnToLive(): void {

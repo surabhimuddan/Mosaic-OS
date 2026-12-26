@@ -16,7 +16,8 @@ export function LiveMemory() {
   const [address, setAddress] = useState(100);
   if (!view) return null;
   const withPages = view.processes.filter((p) => p.pages > 0 && p.state !== 'TERMINATED');
-  const proc = withPages.find((p) => p.pid === pid) ?? withPages[0];
+  const picked = withPages.find((p) => p.pid === pid);
+  const proc = picked ?? withPages[0];
   const table = view.tables.find((t) => t.pid === proc?.pid)?.entries ?? [];
   const t =
     proc &&
@@ -48,7 +49,7 @@ export function LiveMemory() {
         ]}
       />
       <Panel title="Physical frames">
-        <FrameGrid view={view} focusPid={pid} onPick={setPid} size={42} />
+        <FrameGrid view={view} focusPid={picked?.pid} onPick={setPid} size={42} />
         <p className="small muted">
           Each cell reads process·page. A corner mark means modified, stripes mean a disk transfer is in
           progress, K belongs to the kernel.

@@ -71,11 +71,11 @@ With block size B and pointer size P, one index block holds B / P pointers. With
 
 ## Persistence
 
-The live file system is exported as paths and contents, stored in IndexedDB (`src/storage/db.ts`), and rebuilt on the next boot. Rebuilding runs allocation again, so a damaged image cannot corrupt the bitmap, but block positions may differ after a restart.
+The live file system is exported as paths, contents and read-only flags, stored in IndexedDB (`src/storage/db.ts`), and rebuilt on the next boot. Rebuilding runs allocation again, so a damaged image cannot corrupt the bitmap, but block positions may differ after a restart.
 
 ## Assumptions and limits
 
-- Permissions are one read-only flag; there are no users. The flag is not kept in the exported image.
+- Permissions are one read-only flag; there are no users. A folder that contains a read-only file cannot be deleted.
 - Directory entries and inodes occupy no blocks, and pointers inside linked blocks are not charged.
 - There is no journal, no buffer cache and no hard or symbolic links. A journal is an exercise in [CHALLENGES.md](CHALLENGES.md).
 - `read` and `write` work on the whole file; there is no seek position.

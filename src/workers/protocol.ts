@@ -10,7 +10,11 @@ import type { ShellResult } from '../kernel/shell/Shell';
 
 /** Requests the interface can make, with the type of each answer. */
 export interface HostApi {
-  boot: { args: { config: Partial<SystemConfig>; image?: FsImage; setup?: Command[] }; result: null };
+  boot: {
+    args: { config: Partial<SystemConfig>; image?: FsImage; setup?: Command[] };
+    /** Files of the image that did not fit on the disk, with the reason. */
+    result: { lost: string[] };
+  };
   command: { args: { command: Command }; result: CommandResult };
   shell: { args: { term: string; pid: number; line: string; date: string }; result: ShellResult };
   commandNames: { args: object; result: string[] };

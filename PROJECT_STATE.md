@@ -22,7 +22,7 @@ Everything in the table of [README.md](README.md). How each part was verified is
 
 ## Known issues
 
-- The read-only flag of a file is lost at reboot. Block positions may change too.
+- Block positions of files may change at a reboot.
 - Two tabs share one storage; the last save wins.
 - More in [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 

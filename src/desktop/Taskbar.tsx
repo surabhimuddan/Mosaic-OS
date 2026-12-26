@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { Bell, Pause, Play, ScanLine, SkipForward } from 'lucide-react';
-import { call, returnToLive, useKernel, useView } from '../stores/kernel';
+import { call, useKernel, useView } from '../stores/kernel';
 import { setPrefs, usePrefs } from '../stores/prefs';
 import { useUi } from '../stores/ui';
 import { focusWindow, focused, minimizeWindow, useWindows } from '../stores/windows';
 import { pct, procColor } from '../ui/format';
-import { togglePlay } from './Desktop';
+import { step, togglePlay } from './Desktop';
 import { Logo, PixelIcon } from './PixelIcon';
 import { openApp } from './controller';
 import { APPS, appById } from './registry';
@@ -83,10 +83,7 @@ export function Taskbar({ compact }: { compact: boolean }) {
           className="tb"
           aria-label="Step one event"
           title="Step one event (Alt+S)"
-          onClick={() => {
-            returnToLive();
-            void call('stepEvent', {});
-          }}
+          onClick={() => step('stepEvent')}
         >
           <SkipForward size={16} />
         </button>
@@ -98,7 +95,7 @@ export function Taskbar({ compact }: { compact: boolean }) {
             onChange={(e) => {
               const v = Number(e.target.value);
               setPrefs({ speed: v });
-              void call('speed', { speed: v });
+              void call('speed', { speed: v }).catch(() => undefined);
             }}
           >
             {SPEEDS.map((s) => (

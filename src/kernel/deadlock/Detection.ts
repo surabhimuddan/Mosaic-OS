@@ -65,6 +65,12 @@ export function validateGraph(g: ResourceGraph): void {
   g.instances.forEach((n, r) => {
     const used = g.edges.filter((e) => e.kind === 'assignment' && e.resource === r).length;
     if (used > n) throw new Error(`R${r} has ${plural(n, 'instance')} but ${used} are assigned`);
+    // Such a request can never be met, whatever the others do, so it would be an error and not a deadlock.
+    for (let p = 0; p < g.processes; p++) {
+      const asked = g.edges.filter((e) => e.kind === 'request' && e.resource === r && e.process === p).length;
+      if (asked > n)
+        throw new Error(`R${r} has only ${plural(n, 'instance')}, so P${p} cannot request ${asked}`);
+    }
   });
 }
 

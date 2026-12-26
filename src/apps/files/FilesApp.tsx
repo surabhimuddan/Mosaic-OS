@@ -4,6 +4,7 @@ import { PixelIcon } from '../../desktop/PixelIcon';
 import { openApp } from '../../desktop/controller';
 import type { AppProps } from '../../desktop/registry';
 import type { FsOp } from '../../kernel/core/Commands';
+import { baseName, dirName } from '../../kernel/filesystem/VirtualFileSystem';
 import { command, useKernel, useView } from '../../stores/kernel';
 import { confirm, notify } from '../../stores/ui';
 import { Button, DataTable, IconButton, Panel } from '../../ui/controls';
@@ -17,7 +18,12 @@ export default function FilesApp({ pid, act, params }: AppProps) {
   const view = useView();
   const [cwd, setCwd] = useState(params.path ?? '/home');
   const [selected, setSelected] = useState<string | null>(null);
-  const [naming, setNaming] = useState<{ op: 'mkdir' | 'touch' | 'rename'; value: string } | null>(null);
+  /** `from` is fixed when the form opens, whatever is selected or shown by the time it is sent. */
+  const [naming, setNaming] = useState<{
+    op: 'mkdir' | 'touch' | 'rename';
+    value: string;
+    from: string;
+  } | null>(null);
   const here = nodes.some((n) => n.path === cwd && n.type === 'dir') ? cwd : '/';
   const items = useMemo(
     () =>
@@ -40,19 +46,22 @@ export default function FilesApp({ pid, act, params }: AppProps) {
     act(`list ${path}`, [{ op: 'COMPUTE', ms: 1 }]);
     setCwd(path);
     setSelected(null);
+    setNaming(null);
   };
   const open = (n: FsNode) => (n.type === 'dir' ? go(n.path) : openApp('editor', { path: n.path }));
   const submitName = async () => {
     if (!naming) return;
-    const target = join(here, naming.value.trim());
+    const name = naming.value.trim();
+    if (name.includes('/') || name === '.' || name === '..')
+      return notify('This name cannot be used', 'A name may not contain a slash, or be only dots.', 'warn');
+    const { op, from } = naming;
+    const target = op === 'rename' ? join(dirName(from), name) : join(from, name);
+    if (target !== from && nodes.some((n) => n.path === target))
+      return notify('This name is taken', `${target} already exists.`, 'warn');
     const ok =
-      naming.op === 'rename'
-        ? node &&
-          (target === node.path || (await run({ kind: 'rename', from: node.path, to: target }, 'rename')))
-        : await run(
-            { kind: naming.op, path: target },
-            naming.op === 'mkdir' ? 'create folder' : 'create file',
-          );
+      op === 'rename'
+        ? target === from || (await run({ kind: 'rename', from, to: target }, 'rename'))
+        : await run({ kind: op, path: target }, op === 'mkdir' ? 'create folder' : 'create file');
     if (ok) {
       setSelected(target);
       setNaming(null);
@@ -73,10 +82,10 @@ export default function FilesApp({ pid, act, params }: AppProps) {
             </button>
           ))}
         </nav>
-        <Button onClick={() => setNaming({ op: 'touch', value: 'untitled.txt' })}>
+        <Button onClick={() => setNaming({ op: 'touch', value: 'untitled.txt', from: here })}>
           <FilePlus size={15} /> New file
         </Button>
-        <Button onClick={() => setNaming({ op: 'mkdir', value: 'folder' })}>
+        <Button onClick={() => setNaming({ op: 'mkdir', value: 'folder', from: here })}>
           <FolderPlus size={15} /> New folder
         </Button>
       </div>
@@ -91,7 +100,11 @@ export default function FilesApp({ pid, act, params }: AppProps) {
           >
             <label className="row grow">
               <span className="muted">
-                {naming.op === 'rename' ? 'New name' : naming.op === 'mkdir' ? 'Folder name' : 'File name'}
+                {naming.op === 'rename'
+                  ? `New name for ${baseName(naming.from)}`
+                  : naming.op === 'mkdir'
+                    ? 'Folder name'
+                    : 'File name'}
               </span>
               <input
                 className="input"
@@ -133,7 +146,7 @@ export default function FilesApp({ pid, act, params }: AppProps) {
                 <Button small kind="primary" onClick={() => open(node)}>
                   Open
                 </Button>
-                <Button small onClick={() => setNaming({ op: 'rename', value: node.name })}>
+                <Button small onClick={() => setNaming({ op: 'rename', value: node.name, from: node.path })}>
                   <Pencil size={13} /> Rename
                 </Button>
                 <Button
@@ -163,7 +176,7 @@ export default function FilesApp({ pid, act, params }: AppProps) {
               <dd className="mono">{node.id}</dd>
               <dt>Size</dt>
               <dd className="mono">
-                {node.size} bytes in {plural(node.blocks.length, 'block')}
+                {plural(node.size, 'byte')} in {plural(node.blocks.length, 'block')}
               </dd>
               <dt>Created, modified</dt>
               <dd className="mono">
@@ -207,6 +220,7 @@ export default function FilesApp({ pid, act, params }: AppProps) {
             onPick={(n) => {
               setCwd(n.parent);
               setSelected(n.path);
+              setNaming(null);
             }}
           />
         )}
