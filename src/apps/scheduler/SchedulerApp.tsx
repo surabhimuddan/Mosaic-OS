@@ -7,12 +7,28 @@ import { SCHEDULERS, type SchedulerId } from '../../kernel/core/SystemConfig';
 import type { LogEvent } from '../../kernel/core/EventTypes';
 import type { GanttSegment } from '../../kernel/metrics/Timeline';
 import { POLICIES } from '../../kernel/scheduling';
-import { parseBursts, runCpuLab, type CpuRunResult, type JobSpec } from '../../kernel/scheduling/CpuLab';
+import {
+  INTERACTIVE_EVENTS,
+  parseBursts,
+  runCpuLab,
+  type CpuRunResult,
+  type JobSpec,
+} from '../../kernel/scheduling/CpuLab';
 import { Gantt, type GanttMarker } from '../../ui/Gantt';
 import { Hint } from '../../ui/Hint';
 import { SavedExperiments } from '../../ui/SavedExperiments';
 import { LineChart } from '../../ui/charts';
-import { Button, DataTable, IconButton, NumberField, Panel, Select, Stats, Tabs } from '../../ui/controls';
+import {
+  Button,
+  DataTable,
+  IconButton,
+  NumberField,
+  NumberInput,
+  Panel,
+  Select,
+  Stats,
+  Tabs,
+} from '../../ui/controls';
 import { hue, num, pct } from '../../ui/format';
 import { EventList, Why } from '../../ui/kernelViews';
 import { StepControls, useStepper } from '../../ui/stepper';
@@ -69,28 +85,42 @@ export const PRESETS: Record<
   },
 };
 
+const MAX_ARRIVAL = 100_000;
+const int = (min: number, max: number) => z.number().int().min(min).max(max);
 const saved = z.object({
   rows: z
     .array(
       z.object({
         name: z.string().max(40),
-        arrival: z.number().int(),
+        arrival: int(0, MAX_ARRIVAL),
         bursts: z.string().max(400),
-        priority: z.number().int(),
-        queueClass: z.number().int(),
+        priority: int(0, 99),
+        queueClass: int(0, 4),
       }),
     )
+    .min(1)
     .max(60),
   scheduler: z.enum(SCHEDULERS),
-  quantum: z.number().int(),
-  switchCost: z.number().int(),
+  quantum: int(1, 1000),
+  switchCost: int(0, 100),
+  // Not in experiments saved by the first version.
+  cores: int(1, 4).default(1),
+  aging: int(1, 1000).default(5),
+  order: z.enum(['lower', 'higher']).default('lower'),
 });
+
+/** The first of P1, P2, … that no row uses yet. */
+const freeName = (rows: Row[]) => {
+  let i = 1;
+  while (rows.some((r) => r.name === `P${i}`)) i++;
+  return `P${i}`;
+};
 
 export default function SchedulerApp({ act, params }: Pick<AppProps, 'act' | 'params'>) {
   const preset = PRESETS[params.preset ?? 'textbook'] ?? PRESETS.textbook;
   const [rows, setRows] = useState<Row[]>(preset.rows);
   const [scheduler, setScheduler] = useState<SchedulerId>(
-    (params.scheduler as SchedulerId) ?? preset.scheduler ?? 'rr',
+    SCHEDULERS.find((s) => s === params.scheduler) ?? preset.scheduler ?? 'rr',
   );
   const [quantum, setQuantum] = useState(preset.quantum ?? 3);
   const [switchCost, setSwitchCost] = useState(0);
@@ -128,7 +158,7 @@ export default function SchedulerApp({ act, params }: Pick<AppProps, 'act' | 'pa
   const run = useMemo((): { result?: CpuRunResult; error?: string } => {
     if (!jobs) return { error: error ?? 'invalid input' };
     try {
-      return { result: runCpuLab(jobs, config) };
+      return { result: runCpuLab(jobs, config, INTERACTIVE_EVENTS) };
     } catch (e) {
       return { error: (e as Error).message };
     }
@@ -160,6 +190,9 @@ export default function SchedulerApp({ act, params }: Pick<AppProps, 'act' | 'pa
     setScheduler(s.scheduler);
     setQuantum(s.quantum);
     setSwitchCost(s.switchCost);
+    setCores(s.cores);
+    setAging(s.aging);
+    setOrder(s.order);
   };
 
   return (
@@ -225,6 +258,7 @@ export default function SchedulerApp({ act, params }: Pick<AppProps, 'act' | 'pa
                   if (!p) return;
                   setRows(p.rows);
                   if (p.scheduler) setScheduler(p.scheduler);
+                  if (p.quantum) setQuantum(p.quantum);
                 }}
               >
                 <option value="">Load an example…</option>
@@ -240,9 +274,7 @@ export default function SchedulerApp({ act, params }: Pick<AppProps, 'act' | 'pa
               <Button
                 small
                 disabled={rows.length >= 20}
-                onClick={() =>
-                  setRows([...rows, row(`P${rows.length + 1}`, rows.at(-1)?.arrival ?? 0, '5', 1)])
-                }
+                onClick={() => setRows([...rows, row(freeName(rows), rows.at(-1)?.arrival ?? 0, '5', 1)])}
               >
                 <Plus size={13} /> Add
               </Button>
@@ -278,15 +310,12 @@ export default function SchedulerApp({ act, params }: Pick<AppProps, 'act' | 'pa
                       />
                     </td>
                     <td>
-                      <input
-                        className="input num"
-                        type="number"
-                        min={0}
-                        aria-label={`Arrival of ${r.name}`}
+                      <NumberInput
+                        label={`Arrival of ${r.name}`}
                         value={r.arrival}
-                        onChange={(e) =>
-                          edit(i, { arrival: Math.max(0, Math.trunc(Number(e.target.value) || 0)) })
-                        }
+                        min={0}
+                        max={MAX_ARRIVAL}
+                        onChange={(arrival) => edit(i, { arrival })}
                       />
                     </td>
                     <td>
@@ -298,33 +327,21 @@ export default function SchedulerApp({ act, params }: Pick<AppProps, 'act' | 'pa
                       />
                     </td>
                     <td>
-                      <input
-                        className="input num"
-                        type="number"
+                      <NumberInput
+                        label={`Priority of ${r.name}`}
+                        value={r.priority}
                         min={0}
                         max={99}
-                        aria-label={`Priority of ${r.name}`}
-                        value={r.priority}
-                        onChange={(e) =>
-                          edit(i, {
-                            priority: Math.max(0, Math.min(99, Math.trunc(Number(e.target.value) || 0))),
-                          })
-                        }
+                        onChange={(priority) => edit(i, { priority })}
                       />
                     </td>
                     <td>
-                      <input
-                        className="input num"
-                        type="number"
+                      <NumberInput
+                        label={`Queue class of ${r.name}`}
+                        value={r.queueClass}
                         min={0}
                         max={4}
-                        aria-label={`Queue class of ${r.name}`}
-                        value={r.queueClass}
-                        onChange={(e) =>
-                          edit(i, {
-                            queueClass: Math.max(0, Math.min(4, Math.trunc(Number(e.target.value) || 0))),
-                          })
-                        }
+                        onChange={(queueClass) => edit(i, { queueClass })}
                       />
                     </td>
                     <td>
@@ -341,7 +358,11 @@ export default function SchedulerApp({ act, params }: Pick<AppProps, 'act' | 'pa
               </tbody>
             </table>
           </div>
-          <SavedExperiments kind="cpu" data={{ rows, scheduler, quantum, switchCost }} onLoad={load} />
+          <SavedExperiments
+            kind="cpu"
+            data={{ rows, scheduler, quantum, switchCost, cores, aging, order }}
+            onLoad={load}
+          />
         </Panel>
         {run.error && <p className="note bad">{run.error}</p>}
         {run.result &&
@@ -384,7 +405,9 @@ export function statesAt(log: LogEvent[], names: Map<number, string>, t: number)
 }
 
 export function Result({ r }: { r: CpuRunResult }) {
-  const [bar, setBar] = useState<GanttSegment | null>(null);
+  // A bar belongs to the run it was selected in; a new run has other bars.
+  const [picked, setPicked] = useState<{ r: CpuRunResult; bar: GanttSegment | null } | null>(null);
+  const bar = picked?.r === r ? picked.bar : null;
   const end = r.system.elapsed;
   // Stop at every instant where something changed, rather than at every millisecond.
   const times = useMemo(
@@ -436,7 +459,7 @@ export function Result({ r }: { r: CpuRunResult }) {
           playhead={t}
           markers={markers}
           selected={bar}
-          onSelect={setBar}
+          onSelect={(b) => setPicked({ r, bar: b })}
           name={`gantt-${r.config.scheduler}`}
           color={labColor}
         />
@@ -523,10 +546,17 @@ function Compare({
   current: SchedulerId;
   pick: (s: SchedulerId) => void;
 }) {
-  const all = useMemo(
-    () => SCHEDULERS.map((s) => ({ s, r: runCpuLab(jobs, { ...config, scheduler: s }) })),
-    [jobs, config],
-  );
+  const { all, tooLong } = useMemo(() => {
+    const all: { s: SchedulerId; r: CpuRunResult }[] = [];
+    const tooLong: string[] = [];
+    for (const s of SCHEDULERS)
+      try {
+        all.push({ s, r: runCpuLab(jobs, { ...config, scheduler: s }, INTERACTIVE_EVENTS) });
+      } catch {
+        tooLong.push(POLICIES[s].name);
+      }
+    return { all, tooLong };
+  }, [jobs, config]);
   const best = (f: (r: CpuRunResult) => number | null) => Math.min(...all.map((x) => f(x.r) ?? Infinity));
   const cell = (f: (r: CpuRunResult) => number | null) => {
     const b = best(f);
@@ -555,10 +585,17 @@ function Compare({
           },
         ]}
         rows={all}
+        empty="No policy finishes this workload in a reasonable number of events."
         rowKey={(x) => x.s}
         selected={current}
         onSelect={(x) => pick(x.s)}
       />
+      {tooLong.length > 0 && (
+        <p className="note warn">
+          Left out because the schedule has too many events to compute here: {tooLong.join(', ')}. Use shorter
+          bursts or a longer quantum.
+        </p>
+      )}
       <Hint>
         The lowest value in each column is marked. No column has the same winner for every workload: change
         the processes and look again. Select a row to open that schedule.
@@ -570,16 +607,21 @@ function Compare({
 function Sweep({ jobs, switchCost, cores }: { jobs: JobSpec[]; switchCost: number; cores: number }) {
   const longest = Math.max(...jobs.flatMap((j) => j.bursts.filter((_, i) => i % 2 === 0)));
   const max = Math.min(60, Math.max(8, longest + 2));
-  const data = useMemo(
-    () =>
-      Array.from(
-        { length: max },
-        (_, i) =>
-          runCpuLab(jobs, { scheduler: 'rr', quantum: i + 1, contextSwitchCost: switchCost, cores }).system,
-      ),
-    [jobs, max, switchCost, cores],
-  );
-  const x = data.map((_, i) => i + 1);
+  const data = useMemo(() => {
+    const out: { quantum: number; system: CpuRunResult['system'] }[] = [];
+    // From the longest quantum down: once one is too much work, every shorter one is too.
+    for (let quantum = max; quantum >= 1; quantum--)
+      try {
+        const config = { scheduler: 'rr', quantum, contextSwitchCost: switchCost, cores } as const;
+        out.unshift({ quantum, system: runCpuLab(jobs, config, INTERACTIVE_EVENTS).system });
+      } catch {
+        break;
+      }
+    return out;
+  }, [jobs, max, switchCost, cores]);
+  const x = data.map((d) => d.quantum);
+  if (!data.length)
+    return <p className="note warn">These bursts are too long for a sweep. Use shorter ones.</p>;
   return (
     <Panel title="Round Robin with every quantum">
       <LineChart
@@ -588,9 +630,9 @@ function Sweep({ jobs, switchCost, cores }: { jobs: JobSpec[]; switchCost: numbe
         xLabel="ms quantum"
         height={210}
         series={[
-          { name: 'waiting', color: 'var(--c1)', values: data.map((d) => d.avgWaiting) },
-          { name: 'turnaround', color: 'var(--c3)', values: data.map((d) => d.avgTurnaround) },
-          { name: 'response', color: 'var(--c2)', values: data.map((d) => d.avgResponse) },
+          { name: 'waiting', color: 'var(--c1)', values: data.map((d) => d.system.avgWaiting) },
+          { name: 'turnaround', color: 'var(--c3)', values: data.map((d) => d.system.avgTurnaround) },
+          { name: 'response', color: 'var(--c2)', values: data.map((d) => d.system.avgResponse) },
         ]}
       />
       <LineChart
@@ -598,8 +640,13 @@ function Sweep({ jobs, switchCost, cores }: { jobs: JobSpec[]; switchCost: numbe
         x={x}
         xLabel="ms quantum"
         step
-        series={[{ name: 'switches', color: 'var(--c7)', values: data.map((d) => d.contextSwitches) }]}
+        series={[{ name: 'switches', color: 'var(--c7)', values: data.map((d) => d.system.contextSwitches) }]}
       />
+      {x[0] > 1 && (
+        <p className="note warn">
+          A quantum below {x[0]} ms gives too many events to compute here, so the charts start there.
+        </p>
+      )}
       <Hint>
         Once the quantum exceeds the longest burst ({longest} ms), Round Robin is First-Come, First-Served.
         Turnaround does not improve steadily on the way there. Raise the switch cost to see what small quanta

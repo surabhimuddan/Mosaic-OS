@@ -25,10 +25,10 @@ MOSAIC OS is a teaching model. This page lists where it differs from a real oper
 
 ## Known limitations of the application
 
-- The read-only flag set with `chmod` is lost when the machine reboots, because the stored image contains paths and contents only.
-- Block positions of files may change after a reboot for the same reason.
+- Block positions of files may change after a reboot, because the stored image contains paths, contents and the read-only flag, but no blocks.
+- Storing a file takes a fraction of a second. Reloading the page within that moment can lose the last change.
 - The event log keeps the most recent entries. Older ones are dropped, and X-Ray then says so. Time travel still works, because it recomputes from snapshots.
-- Two browser tabs share one storage; the last save wins.
+- Two browser tabs share one storage; the last save wins. The app says so when it notices a second tab.
 - On narrow phones apps are full-screen and some wide tables scroll sideways inside their panel.
 - In X-Ray the cables from windows to processes are hidden on small screens.
 - The first load downloads about 250 KB (compressed) of JavaScript and the fonts. There is no service worker, so the app needs the network for its first visit to each lab.

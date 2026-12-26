@@ -42,11 +42,16 @@ export default function CalculatorApp({ act }: AppProps) {
       setResult({ value: (e as Error).message, error: true });
     }
   };
-  const press = (k: string) => {
+  /** Right after "=", a digit starts a new calculation, while an operator goes on with the result. */
+  const add = (k: string) => {
+    const again = result !== null && !result.error && /^[\d.(]$/.test(k);
     setResult(null);
-    if (k === 'C') setText('');
-    else if (k === '⌫') setText((t) => t.slice(0, -1));
-    else setText((t) => t + k);
+    setText(again ? k : text + k);
+  };
+  const press = (k: string) => {
+    if (k !== 'C' && k !== '⌫') return add(k);
+    setResult(null);
+    setText(k === 'C' ? '' : text.slice(0, -1));
   };
   return (
     <div className="calc">
@@ -61,7 +66,9 @@ export default function CalculatorApp({ act }: AppProps) {
         value={text}
         spellCheck={false}
         onChange={(e) => {
-          setText(e.target.value);
+          const next = e.target.value;
+          if (next.length === text.length + 1 && next.startsWith(text)) return add(next.slice(-1));
+          setText(next);
           setResult(null);
         }}
         onKeyDown={(e) => e.key === 'Enter' && equals()}

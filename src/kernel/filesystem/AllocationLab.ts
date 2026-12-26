@@ -45,7 +45,9 @@ export function runFileOps(ops: FileOp[], strategy: FileAllocationId, totalBlock
         ok: true,
         text: `create ${op.name} (${op.blocks}): blocks ${blocks.join(', ')}${indexBlock === null ? '' : `, index block ${indexBlock}`}`,
       });
-    } else if (at < 0) st.log.push({ ok: false, text: `${op.name} does not exist` });
+    } else if (at < 0)
+      // Refused by this strategy earlier. That failure is already counted.
+      st.log.push({ ok: true, text: `${op.name} was never stored, so there is nothing to delete` });
     else {
       markExtent(st.bitmap, st.files[at].extent, false);
       st.files.splice(at, 1);

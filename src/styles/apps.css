@@ -307,9 +307,19 @@ table.trace th button {
   place-items: center;
   overflow: hidden;
   font-size: 12px;
-  font-weight: 600;
+  container-type: inline-size;
   background: color-mix(in srgb, var(--cell) 35%, var(--window));
   border: 1px solid var(--cell);
+}
+.mem-bar b {
+  font-weight: 600;
+  line-height: 1;
+}
+@container (max-width: 34px) {
+  .mem-bar b {
+    font-size: 11px;
+    writing-mode: vertical-rl;
+  }
 }
 .mem-bar i {
   position: absolute;
@@ -322,8 +332,11 @@ table.trace th button {
   display: flex;
   height: 74px;
   gap: 2px;
+  overflow-x: auto;
 }
 .mem-map button {
+  container-type: inline-size;
+  flex-shrink: 0;
   position: relative;
   flex-basis: 0;
   min-width: 14px;
@@ -339,6 +352,13 @@ table.trace th button {
 .mem-map small {
   font: 500 11px var(--mono);
   color: var(--text-2);
+}
+/* Too narrow for the words: the colour, the tooltip and the accessible name remain. */
+@container (max-width: 25px) {
+  .mem-map strong,
+  .mem-map small {
+    display: none;
+  }
 }
 .mem-map .used {
   background: color-mix(in srgb, var(--cell) 30%, var(--window));

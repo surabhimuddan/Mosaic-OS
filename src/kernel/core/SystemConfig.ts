@@ -96,7 +96,12 @@ export const systemConfigSchema = z.object({
 export type SystemConfig = z.infer<typeof systemConfigSchema>;
 
 export function makeConfig(patch: Partial<SystemConfig> = {}): SystemConfig {
-  const c = systemConfigSchema.parse(patch);
+  const r = systemConfigSchema.safeParse(patch);
+  if (!r.success) {
+    const [i] = r.error.issues;
+    throw new Error(`${i.path.join('.')}: ${i.message}`);
+  }
+  const c = r.data;
   if (c.kernelFrames >= c.frames)
     throw new Error('kernelFrames must leave at least one frame for user pages');
   if (c.initialHead >= c.cylinders) c.initialHead = c.cylinders - 1;

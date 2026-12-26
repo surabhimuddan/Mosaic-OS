@@ -215,21 +215,30 @@ function QueueBay({ view, pick }: { view: KernelView; pick: (pid: number) => voi
         Queues <small>{plural(view.ready.length, 'thread')} ready</small>
       </h3>
       <div className="xr-scroll stack tight">
-        <div className="queue">
+        <div className="queue ready">
           <span className="small muted">Ready, next first</span>
           {view.ready.map((r) => (
-            <ProcChip key={r.tid} pid={r.pid} name={r.name} detail={r.detail} onClick={() => pick(r.pid)} />
+            <ProcChip
+              key={r.tid}
+              pid={r.pid}
+              name={r.name.replace(` (P${r.pid})`, '')}
+              detail={r.detail}
+              onClick={() => pick(r.pid)}
+            />
           ))}
           {!view.ready.length && <span className="small muted">Empty.</span>}
         </div>
-        {[...groups].map(([why, ps]) => (
-          <div className="queue" key={why}>
-            <span className="small muted">Waiting for {why}</span>
-            {ps.map((p) => (
-              <ProcChip key={p.pid} pid={p.pid} name={p.name} onClick={() => pick(p.pid)} />
-            ))}
-          </div>
-        ))}
+        {/* Waits for the user last long, the others come and go: listed first, the long ones stay put. */}
+        {[...groups]
+          .sort(([x], [y]) => Number(y === WAITS.input) - Number(x === WAITS.input) || (x < y ? -1 : 1))
+          .map(([why, ps]) => (
+            <div className="queue" key={why}>
+              <span className="small muted">Waiting for {why}</span>
+              {ps.map((p) => (
+                <ProcChip key={p.pid} pid={p.pid} name={p.name} onClick={() => pick(p.pid)} />
+              ))}
+            </div>
+          ))}
       </div>
     </div>
   );

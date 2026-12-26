@@ -1,6 +1,11 @@
-/** Split a command line into words, honouring single and double quotes. No expansion of any kind. */
-export function tokenize(line: string): string[] {
-  const out: string[] = [];
+/**
+ * Split a command line into words, honouring single and double quotes. No expansion of any kind. An
+ * unquoted `>` ends the command: what follows it is the file its output goes to.
+ */
+export function tokenize(line: string): { words: string[]; redirect: string[] | null } {
+  const words: string[] = [];
+  let redirect: string[] | null = null;
+  let out = words;
   let cur = '';
   let quote: string | null = null;
   let started = false;
@@ -15,11 +20,17 @@ export function tokenize(line: string): string[] {
       if (started || cur) out.push(cur);
       cur = '';
       started = false;
+    } else if (c === '>') {
+      if (redirect) throw new Error('only one > is possible');
+      if (started || cur) out.push(cur);
+      cur = '';
+      started = false;
+      out = redirect = [];
     } else cur += c;
   }
   if (quote) throw new Error(`missing closing ${quote}`);
   if (started || cur) out.push(cur);
-  return out;
+  return { words, redirect };
 }
 
 export interface ParsedArgs {
