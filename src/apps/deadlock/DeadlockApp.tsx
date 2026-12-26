@@ -15,7 +15,12 @@ type Tab = (typeof TABS)[number]['value'];
 
 export default function DeadlockApp({ params, act }: AppProps) {
   const [tab, setTab] = useState<Tab>((params.tab as Tab) ?? 'graph');
-  const View = { graph: GraphLab, banker: Banker, prevention: Prevention, live: LiveLocks }[tab];
+  const View = {
+    graph: GraphLab,
+    banker: Banker,
+    prevention: Prevention,
+    live: LiveLocks,
+  }[tab];
   return (
     <div className="app">
       <Tabs

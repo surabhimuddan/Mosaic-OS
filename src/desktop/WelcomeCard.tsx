@@ -5,11 +5,10 @@ import { Button, IconButton } from '../ui/controls';
 import { openApp } from './controller';
 import poster from './tutorial.webp';
 
-/** The tutorial on YouTube. */
 export const TUTORIAL = 'https://youtu.be/moZnEx3_chA';
 export const LINKEDIN = 'https://www.linkedin.com/in/surabhi-muddan-m210107/';
 
-/** The name on the card, laid in tiles like the logo. A letter in the pattern picks the colour of a tile. */
+// the letters pick the tile colour
 const REN = [
   'iiib.iiiii.i...i',
   'i...i.i....ii..i',
@@ -32,7 +31,15 @@ function Ren() {
         [...row].map(
           (c, x) =>
             TILES[c] && (
-              <rect key={`${x} ${y}`} x={x * 10} y={y * 10} width="8.6" height="8.6" rx="1" fill={TILES[c]} />
+              <rect
+                key={`${x} ${y}`}
+                x={x * 10}
+                y={y * 10}
+                width="8.6"
+                height="8.6"
+                rx="1"
+                fill={TILES[c]}
+              />
             ),
         ),
       )}
@@ -61,10 +68,6 @@ function LinkedIn() {
   );
 }
 
-/**
- * A business card on the desktop at every visit: the tutorial, a word from its creator, and three ways in.
- * It lies under the windows and stays there until its cross is pressed.
- */
 export function WelcomeCard() {
   const open = useUi((s) => s.welcome);
   return open ? <Card /> : null;
@@ -73,7 +76,11 @@ export function WelcomeCard() {
 function Card() {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => ref.current?.focus({ preventScroll: true }), []);
-  const video = { href: TUTORIAL, target: '_blank', rel: 'noopener noreferrer' };
+  const video = {
+    href: TUTORIAL,
+    target: '_blank',
+    rel: 'noopener noreferrer',
+  };
   return (
     <div className="card-place">
       <section ref={ref} className="card" aria-label="Welcome" tabIndex={-1}>
@@ -89,7 +96,10 @@ function Card() {
             <Ren />
             <div className="card-words">
               <h2>Namaste, and welcome to this OS simulator.</h2>
-              <p>This is dedicated to all the visual, hands-on learners out there—</p>
+              <p>
+                This is dedicated to all the visual, hands-on learners out
+                there—
+              </p>
               <p>the ones who need to see it and build it to truly get it.</p>
               <p>(Myself included. That’s why this exists.)</p>
             </div>
@@ -103,7 +113,12 @@ function Card() {
             </footer>
           </section>
           <section className="card-video">
-            <a className="card-poster" {...video} tabIndex={-1} aria-hidden="true">
+            <a
+              className="card-poster"
+              {...video}
+              tabIndex={-1}
+              aria-hidden="true"
+            >
               <img src={poster} width="880" height="495" alt="" />
               <span>
                 <Play size={26} fill="currentColor" />
@@ -111,11 +126,12 @@ function Card() {
             </a>
             <h2>Not sure where to start?</h2>
             <p>
-              This video might be the push you need. The timestamps are in its description, so you can jump
-              straight to the part you want.
+              This video might be the push you need. The timestamps are in its
+              description, so you can jump straight to the part you want.
             </p>
             <a className="btn primary" {...video}>
-              <Play size={15} fill="currentColor" /> Watch the tutorial on YouTube
+              <Play size={15} fill="currentColor" /> Watch the tutorial on
+              YouTube
             </a>
             <div className="card-ways">
               <Button
@@ -126,12 +142,19 @@ function Card() {
               >
                 Look beneath
               </Button>
-              <Button onClick={() => openApp('guide')}>Start the guided labs</Button>
-              <Button kind="quiet" onClick={() => useUi.setState({ launcher: true })}>
+              <Button onClick={() => openApp('guide')}>
+                Start the guided labs
+              </Button>
+              <Button
+                kind="quiet"
+                onClick={() => useUi.setState({ launcher: true })}
+              >
                 Explore on my own
               </Button>
             </div>
-            <small>Everything here is simulated. Nothing touches your real computer.</small>
+            <small>
+              Everything here is simulated. Nothing touches your real computer.
+            </small>
           </section>
         </div>
       </section>

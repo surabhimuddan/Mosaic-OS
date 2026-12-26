@@ -34,7 +34,6 @@ export interface ThreadView {
   state: ProcessState;
   pc: number;
   length: number;
-  /** The instruction the thread is on, plus the next few. */
   upcoming: Instr[];
   regs: Record<string, number | string>;
   wait: WaitInfo | null;
@@ -60,14 +59,14 @@ export interface ProcessView extends ProcessMetrics {
   createdAt: number;
 }
 
-/** A read-only, clonable projection of the machine: everything the interface draws. */
+// everything the ui draws, plain data so it can be posted from the worker
 export interface KernelView {
   now: number;
   step: number;
   logSeq: number;
   config: SystemConfig;
   processes: ProcessView[];
-  /** Ready threads in the order the current policy would serve them. */
+  // in the order the current policy would pick them
   ready: { tid: Tid; pid: Pid; name: string; detail: string }[];
   cpus: Cpu[];
   frames: Frame[];
@@ -98,13 +97,15 @@ export function buildView(k: Kernel): KernelView {
     .map((tid) => k.sched.candidate(k.thread(tid)))
     .map((c) => ({ c, key: policy.key(c, ctx) }))
     .sort((a, b) => {
-      for (let i = 0; i < a.key.length; i++) if (a.key[i] !== b.key[i]) return a.key[i] - b.key[i];
+      for (let i = 0; i < a.key.length; i++)
+        if (a.key[i] !== b.key[i]) return a.key[i] - b.key[i];
       return 0;
     });
   const cycle = k.sync.findDeadlock();
   const resident = new Map<Pid, number>();
   for (const f of s.memory.frames)
-    if (f.pid !== null && !f.busy) resident.set(f.pid, (resident.get(f.pid) ?? 0) + 1);
+    if (f.pid !== null && !f.busy)
+      resident.set(f.pid, (resident.get(f.pid) ?? 0) + 1);
   return {
     now: s.now,
     step: s.step,
@@ -141,14 +142,20 @@ export function buildView(k: Kernel): KernelView {
             upcoming: t.program.slice(t.pc, t.pc + 6),
             regs: t.regs,
             wait: t.wait,
-            burstRemaining: t.state === 'TERMINATED' ? 0 : k.procs.burstRemaining(t),
+            burstRemaining:
+              t.state === 'TERMINATED' ? 0 : k.procs.burstRemaining(t),
             level: t.level,
             cpuTime: t.cpuTime,
           };
         }),
       };
     }),
-    ready: ready.map(({ c }) => ({ tid: c.tid, pid: c.pid, name: c.name, detail: policy.describe(c, ctx) })),
+    ready: ready.map(({ c }) => ({
+      tid: c.tid,
+      pid: c.pid,
+      name: c.name,
+      detail: policy.describe(c, ctx),
+    })),
     cpus: s.cpus,
     frames: s.memory.frames,
     tables: [...s.memory.tables].map(([pid, entries]) => ({ pid, entries })),
@@ -156,7 +163,10 @@ export function buildView(k: Kernel): KernelView {
     clockHand: s.memory.clockHand,
     frameWaiters: s.memory.frameWaiters.length,
     disk: s.disk,
-    printer: { queue: s.printer.queue.map((q) => q.tid), current: s.printer.current },
+    printer: {
+      queue: s.printer.queue.map((q) => q.tid),
+      current: s.printer.current,
+    },
     mutexes: [...s.mutexes.values()],
     semaphores: [...s.semaphores.values()],
     shared: [...s.shared],
@@ -169,12 +179,13 @@ export function buildView(k: Kernel): KernelView {
     },
     counters: s.counters,
     system: systemMetrics(s, metrics),
-    nextEvents: k.queue.list(8).map((e) => ({ time: e.time, type: e.type, pid: e.pid })),
+    nextEvents: k.queue
+      .list(8)
+      .map((e) => ({ time: e.time, type: e.type, pid: e.pid })),
     busy: k.queue.hasForegroundWork(),
   };
 }
 
-/** Human-readable differences between two moments, for the time-travel debugger. */
 export function diffViews(a: KernelView, b: KernelView): string[] {
   const out: string[] = [];
   if (a.now !== b.now) out.push(`Clock advanced from ${a.now} to ${b.now} ms`);
@@ -187,43 +198,62 @@ export function diffViews(a: KernelView, b: KernelView): string[] {
       continue;
     }
     before.delete(p.pid);
-    if (o.state !== p.state) out.push(`${label}: ${o.state} changed to ${p.state}`);
-    if (o.priority !== p.priority) out.push(`${label}: priority ${o.priority} changed to ${p.priority}`);
-    for (const r of p.owns) if (!o.owns.includes(r)) out.push(`${label} acquired ${r}`);
-    for (const r of o.owns) if (!p.owns.includes(r)) out.push(`${label} released ${r}`);
+    if (o.state !== p.state)
+      out.push(`${label}: ${o.state} changed to ${p.state}`);
+    if (o.priority !== p.priority)
+      out.push(`${label}: priority ${o.priority} changed to ${p.priority}`);
+    for (const r of p.owns)
+      if (!o.owns.includes(r)) out.push(`${label} acquired ${r}`);
+    for (const r of o.owns)
+      if (!p.owns.includes(r)) out.push(`${label} released ${r}`);
     p.threads.forEach((t, i) => {
       const u = o.threads[i];
       if (u && u.pc !== t.pc)
-        out.push(`${label}${p.threads.length > 1 ? ` ${t.name}` : ''}: program counter ${u.pc} → ${t.pc}`);
+        out.push(
+          `${label}${p.threads.length > 1 ? ` ${t.name}` : ''}: program counter ${u.pc} → ${t.pc}`,
+        );
     });
   }
-  for (const p of before.values()) out.push(`${p.name} (P${p.pid}) left the process table`);
+  for (const p of before.values())
+    out.push(`${p.name} (P${p.pid}) left the process table`);
   b.frames.forEach((f, i) => {
     const o = a.frames[i];
     if (!o) return void out.push(`Frame ${f.id} was added`);
-    const was = o.pid === null ? 'empty' : `P${o.pid} page ${o.page}${o.busy ? ' (loading)' : ''}`;
-    const is = f.pid === null ? 'empty' : `P${f.pid} page ${f.page}${f.busy ? ' (loading)' : ''}`;
+    const was =
+      o.pid === null
+        ? 'empty'
+        : `P${o.pid} page ${o.page}${o.busy ? ' (loading)' : ''}`;
+    const is =
+      f.pid === null
+        ? 'empty'
+        : `P${f.pid} page ${f.page}${f.busy ? ' (loading)' : ''}`;
     if (was !== is) out.push(`Frame ${f.id}: ${was} → ${is}`);
     else if (!o.dirty && f.dirty) out.push(`Frame ${f.id} became dirty`);
   });
-  if (a.disk.head !== b.disk.head) out.push(`Disk head moved ${a.disk.head} → ${b.disk.head}`);
+  if (a.disk.head !== b.disk.head)
+    out.push(`Disk head moved ${a.disk.head} → ${b.disk.head}`);
   if (a.disk.queue.length !== b.disk.queue.length)
-    out.push(`Disk queue length ${a.disk.queue.length} → ${b.disk.queue.length}`);
+    out.push(
+      `Disk queue length ${a.disk.queue.length} → ${b.disk.queue.length}`,
+    );
   for (const [name, v] of b.shared) {
     const o = a.shared.find(([n]) => n === name)?.[1];
     if (o !== v) out.push(`Shared variable ${name}: ${o ?? 'unset'} → ${v}`);
   }
-  if (!a.deadlock && b.deadlock) out.push(`Deadlock formed: ${b.deadlock.join(' → ')}`);
+  if (!a.deadlock && b.deadlock)
+    out.push(`Deadlock formed: ${b.deadlock.join(' → ')}`);
   if (a.deadlock && !b.deadlock) out.push('Deadlock cleared');
   return out;
 }
 
-/** The intervals still in progress, which the timeline only records once they end. */
+// bars still running, the timeline only gets them when they end
 export function openSegments(view: KernelView): GanttSegment[] {
   return view.cpus
     .filter((c) => view.now > c.segmentStart)
     .map((c) => {
-      const p = view.processes.find((x) => x.threads.some((t) => t.tid === c.tid));
+      const p = view.processes.find((x) =>
+        x.threads.some((t) => t.tid === c.tid),
+      );
       const run = c.phase === 'run';
       return {
         cpu: c.id,

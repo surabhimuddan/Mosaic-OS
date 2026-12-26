@@ -13,19 +13,38 @@ describe('guided labs', () => {
     );
     for (const l of GUIDED_LABS) {
       expect(l.viva, l.no).toHaveLength(5);
-      for (const list of [l.prerequisites, l.theory, l.algorithm, l.tools, l.steps, l.output, l.mistakes])
+      for (const list of [
+        l.prerequisites,
+        l.theory,
+        l.algorithm,
+        l.tools,
+        l.steps,
+        l.output,
+        l.mistakes,
+      ])
         expect(list.length, l.no).toBeGreaterThan(0);
-      for (const text of [l.aim, l.pseudocode, l.setup, l.explanation, l.exercise, l.code.text])
+      for (const text of [
+        l.aim,
+        l.pseudocode,
+        l.setup,
+        l.explanation,
+        l.exercise,
+        l.code.text,
+      ])
         expect(text.length, l.no).toBeGreaterThan(20);
-      for (const t of l.tools) if (t.type === 'scenario') expect(SCENARIOS.map((s) => s.id)).toContain(t.id);
+      for (const t of l.tools)
+        if (t.type === 'scenario')
+          expect(SCENARIOS.map((s) => s.id)).toContain(t.id);
     }
   });
 
   for (const l of GUIDED_LABS)
-    for (const o of l.output) if (o.holds) it(`lab ${l.no}: ${o.text}`, () => expect(o.holds!()).toBe(true));
+    for (const o of l.output)
+      if (o.holds)
+        it(`lab ${l.no}: ${o.text}`, () => expect(o.holds!()).toBe(true));
 });
 
-/** The reference listings are never executed by the application. They are compiled here so they do not rot. */
+// the app only shows these listings, so compile them here
 const has = (cmd: string) => spawnSync(cmd, ['--version']).status === 0;
 describe('reference listings', () => {
   let dir: string;
@@ -37,15 +56,30 @@ describe('reference listings', () => {
     it.skipIf(!has(l.code.lang === 'c' ? 'gcc' : 'python3'))(
       `lab ${l.no} listing builds (${l.code.lang})`,
       () => {
-        const file = join(dir, `lab${l.no}.${l.code.lang === 'c' ? 'c' : 'py'}`);
+        const file = join(
+          dir,
+          `lab${l.no}.${l.code.lang === 'c' ? 'c' : 'py'}`,
+        );
         writeFileSync(file, l.code.text);
         if (l.code.lang === 'c')
           execFileSync(
             'gcc',
-            ['-std=gnu11', '-Wall', '-Wextra', '-Werror', '-pthread', '-o', join(dir, `lab${l.no}`), file],
+            [
+              '-std=gnu11',
+              '-Wall',
+              '-Wextra',
+              '-Werror',
+              '-pthread',
+              '-o',
+              join(dir, `lab${l.no}`),
+              file,
+            ],
             { stdio: 'pipe' },
           );
-        else execFileSync('python3', ['-m', 'py_compile', file], { stdio: 'pipe' });
+        else
+          execFileSync('python3', ['-m', 'py_compile', file], {
+            stdio: 'pipe',
+          });
       },
     );
 });

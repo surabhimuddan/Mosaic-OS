@@ -3,25 +3,23 @@ import { nextFloat, nextInt, pick, type RngState } from './RandomGenerator';
 import type { Instr } from './types';
 
 export interface ProgramOptions {
-  /** Total CPU time in ms. */
+  // ms
   burst: number;
   pages: number;
   pageSize: number;
-  /** Mean compute time between memory references; references cluster in a moving working set. */
+  // mean ms between memory references
   refEvery?: number;
   writeRatio?: number;
-  /** Fraction of references that stay inside the current three-page working set. */
+  // share of references inside the current three-page working set
   locality?: number;
   ioEvery?: number;
   ioMs?: number;
-  /** I/O goes to the modelled disk instead of the contention-free device. */
+  // use the disk queue instead of the device without contention
   disk?: boolean;
 }
 
-/**
- * A program that alternates computation with memory references and optional I/O. References follow a
- * three-page working set that drifts, so replacement policies have locality to exploit.
- */
+// The working set drifts slowly, so replacement policies have something to work
+// with.
 export function makeProgram(r: RngState, o: ProgramOptions): Instr[] {
   const {
     burst,
@@ -42,7 +40,9 @@ export function makeProgram(r: RngState, o: ProgramOptions): Instr[] {
     if (pages > 0) {
       if (nextFloat(r) < 0.12) base = nextInt(r, 0, Math.max(0, pages - 3));
       const page =
-        nextFloat(r) < locality ? Math.min(pages - 1, base + nextInt(r, 0, 2)) : nextInt(r, 0, pages - 1);
+        nextFloat(r) < locality
+          ? Math.min(pages - 1, base + nextInt(r, 0, 2))
+          : nextInt(r, 0, pages - 1);
       out.push({
         op: 'MEM',
         addr: page * pageSize + nextInt(r, 0, pageSize - 1),
@@ -56,7 +56,11 @@ export function makeProgram(r: RngState, o: ProgramOptions): Instr[] {
     if (ioEvery && sinceIo >= ioEvery && left > 0) {
       out.push(
         disk
-          ? { op: 'DISK', cylinder: nextInt(r, 0, 119), write: nextFloat(r) < 0.3 }
+          ? {
+              op: 'DISK',
+              cylinder: nextInt(r, 0, 119),
+              write: nextFloat(r) < 0.3,
+            }
           : { op: 'IO', ms: ioMs },
       );
       sinceIo = 0;
@@ -65,8 +69,12 @@ export function makeProgram(r: RngState, o: ProgramOptions): Instr[] {
   return out;
 }
 
-/** A random program over the whole instruction set, for fuzzing. */
-export function fuzzProgram(r: RngState, pages: number, pageSize: number, length: number): Instr[] {
+export function fuzzProgram(
+  r: RngState,
+  pages: number,
+  pageSize: number,
+  length: number,
+): Instr[] {
   const out: Instr[] = [];
   const held: string[] = [];
   for (let i = 0; i < length; i++) {
@@ -76,10 +84,18 @@ export function fuzzProgram(r: RngState, pages: number, pageSize: number, length
       case 0:
       case 1:
       case 2:
-        out.push({ op: 'IO', ms: nextInt(r, 1, 12), device: pick(r, ['io', 'printer'] as const) });
+        out.push({
+          op: 'IO',
+          ms: nextInt(r, 1, 12),
+          device: pick(r, ['io', 'printer'] as const),
+        });
         break;
       case 3:
-        out.push({ op: 'DISK', cylinder: nextInt(r, 0, 199), write: nextFloat(r) < 0.5 });
+        out.push({
+          op: 'DISK',
+          cylinder: nextInt(r, 0, 199),
+          write: nextFloat(r) < 0.5,
+        });
         break;
       case 4:
         if (!held.includes(lock)) {
@@ -98,13 +114,25 @@ export function fuzzProgram(r: RngState, pages: number, pageSize: number, length
         out.push({ op: 'WAIT', name: 'S' });
         break;
       case 9:
-        out.push({ op: 'SEND', channel: 'ch', data: `m${i}`, nonblocking: nextFloat(r) < 0.5 });
+        out.push({
+          op: 'SEND',
+          channel: 'ch',
+          data: `m${i}`,
+          nonblocking: nextFloat(r) < 0.5,
+        });
         break;
       case 10:
-        out.push({ op: 'RECV', channel: 'ch', nonblocking: nextFloat(r) < 0.7 });
+        out.push({
+          op: 'RECV',
+          channel: 'ch',
+          nonblocking: nextFloat(r) < 0.7,
+        });
         break;
       case 11:
-        out.push({ op: 'FORK', child: [{ op: 'COMPUTE', ms: nextInt(r, 1, 4) }] });
+        out.push({
+          op: 'FORK',
+          child: [{ op: 'COMPUTE', ms: nextInt(r, 1, 4) }],
+        });
         break;
       case 12:
         out.push({ op: 'WAIT_CHILD' });
@@ -135,7 +163,11 @@ export function fuzzProgram(r: RngState, pages: number, pageSize: number, length
         break;
       default:
         if (pages)
-          out.push({ op: 'MEM', addr: nextInt(r, 0, pages * pageSize - 1), write: nextFloat(r) < 0.4 });
+          out.push({
+            op: 'MEM',
+            addr: nextInt(r, 0, pages * pageSize - 1),
+            write: nextFloat(r) < 0.4,
+          });
         out.push({ op: 'COMPUTE', ms: nextInt(r, 1, 6) });
     }
   }
@@ -148,7 +180,10 @@ export function fuzzSpec(r: RngState, i: number, pageSize: number): SpawnSpec {
   return {
     name: `fuzz${i}`,
     program: fuzzProgram(r, pages, pageSize, nextInt(r, 3, 25)),
-    threads: nextFloat(r) < 0.25 ? [fuzzProgram(r, pages, pageSize, nextInt(r, 2, 12))] : [],
+    threads:
+      nextFloat(r) < 0.25
+        ? [fuzzProgram(r, pages, pageSize, nextInt(r, 2, 12))]
+        : [],
     priority: nextInt(r, 0, 9),
     queueClass: nextInt(r, 0, 2),
     pages,

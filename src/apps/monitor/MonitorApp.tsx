@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react';
 import type { AppProps } from '../../desktop/registry';
 import type { KernelView } from '../../kernel/debugging/View';
-import type { GanttSegment, MetricsSample } from '../../kernel/metrics/Timeline';
+import type {
+  GanttSegment,
+  MetricsSample,
+} from '../../kernel/metrics/Timeline';
 import { seek, useHistory, useKernel, useView } from '../../stores/kernel';
 import { Panel, Segmented, Stats } from '../../ui/controls';
 import { LineChart } from '../../ui/charts';
@@ -20,13 +23,13 @@ export default function MonitorApp(_props: AppProps) {
   if (recent.length < 2)
     return (
       <div className="empty">
-        Collecting the first samples. They arrive every {view.config.sampleInterval} virtual ms while the
-        simulation runs.
+        Collecting the first samples. They arrive every{' '}
+        {view.config.sampleInterval} virtual ms while the simulation runs.
       </div>
     );
 
   const x = recent.map((s) => s.time);
-  /** Counters only grow, so show how much each interval added. */
+  // counters only grow, so chart the difference
   const delta = (f: (s: MetricsSample) => number) =>
     recent.map((s, i) => (i ? Math.max(0, f(s) - f(recent[i - 1])) : 0));
   const interval = view.config.sampleInterval;
@@ -37,8 +40,8 @@ export default function MonitorApp(_props: AppProps) {
     <div className="page">
       <div className="toolbar spread">
         <p className="muted small grow">
-          Everything here is measured on the simulated machine, in virtual time. Click a chart to travel to
-          that moment.
+          Everything here is measured on the simulated machine, in virtual time.
+          Click a chart to travel to that moment.
         </p>
         <Segmented
           label="Time span"
@@ -54,8 +57,16 @@ export default function MonitorApp(_props: AppProps) {
         items={[
           ['CPU busy since boot', pct(system.utilization)],
           ['switching overhead', pct(system.overhead)],
-          ['page fault rate', c.memoryRefs ? pct(c.pageFaults / c.memoryRefs) : '–'],
-          ['TLB hit rate', c.tlbHits + c.tlbMisses ? pct(c.tlbHits / (c.tlbHits + c.tlbMisses)) : '–'],
+          [
+            'page fault rate',
+            c.memoryRefs ? pct(c.pageFaults / c.memoryRefs) : '–',
+          ],
+          [
+            'TLB hit rate',
+            c.tlbHits + c.tlbMisses
+              ? pct(c.tlbHits / (c.tlbHits + c.tlbMisses))
+              : '–',
+          ],
           ['context switches', c.contextSwitches],
           ['system calls', c.syscalls],
         ]}
@@ -69,15 +80,29 @@ export default function MonitorApp(_props: AppProps) {
             format={(v) => pct(v, 0)}
             area
             series={[
-              { name: 'user and kernel work', color: 'var(--c1)', values: recent.map((s) => s.cpu) },
-              { name: 'context switching', color: 'var(--c2)', values: recent.map((s) => s.switching) },
+              {
+                name: 'user and kernel work',
+                color: 'var(--c1)',
+                values: recent.map((s) => s.cpu),
+              },
+              {
+                name: 'context switching',
+                color: 'var(--c2)',
+                values: recent.map((s) => s.switching),
+              },
             ]}
           />
           <LineChart
             {...common}
             title="Context switches per sample"
             step
-            series={[{ name: 'switches', color: 'var(--c2)', values: delta((s) => s.contextSwitches) }]}
+            series={[
+              {
+                name: 'switches',
+                color: 'var(--c2)',
+                values: delta((s) => s.contextSwitches),
+              },
+            ]}
             height={100}
           />
         </Panel>
@@ -87,16 +112,34 @@ export default function MonitorApp(_props: AppProps) {
             title="Threads by state"
             step
             series={[
-              { name: 'running', color: 'var(--c3)', values: recent.map((s) => s.running) },
-              { name: 'ready', color: 'var(--c1)', values: recent.map((s) => s.ready) },
-              { name: 'waiting', color: 'var(--c4)', values: recent.map((s) => s.waiting) },
+              {
+                name: 'running',
+                color: 'var(--c3)',
+                values: recent.map((s) => s.running),
+              },
+              {
+                name: 'ready',
+                color: 'var(--c1)',
+                values: recent.map((s) => s.ready),
+              },
+              {
+                name: 'waiting',
+                color: 'var(--c4)',
+                values: recent.map((s) => s.waiting),
+              },
             ]}
           />
           <LineChart
             {...common}
             title="Ready queue length"
             step
-            series={[{ name: 'ready', color: 'var(--c1)', values: recent.map((s) => s.ready) }]}
+            series={[
+              {
+                name: 'ready',
+                color: 'var(--c1)',
+                values: recent.map((s) => s.ready),
+              },
+            ]}
             height={100}
           />
         </Panel>
@@ -110,7 +153,9 @@ export default function MonitorApp(_props: AppProps) {
               {
                 name: 'frames',
                 color: 'var(--c7)',
-                values: recent.map((s) => s.framesUsed + view.config.kernelFrames),
+                values: recent.map(
+                  (s) => s.framesUsed + view.config.kernelFrames,
+                ),
               },
             ]}
           />
@@ -118,7 +163,13 @@ export default function MonitorApp(_props: AppProps) {
             {...common}
             title="Page faults per sample"
             step
-            series={[{ name: 'faults', color: 'var(--c5)', values: delta((s) => s.pageFaults) }]}
+            series={[
+              {
+                name: 'faults',
+                color: 'var(--c5)',
+                values: delta((s) => s.pageFaults),
+              },
+            ]}
             height={100}
           />
         </Panel>
@@ -133,7 +184,9 @@ export default function MonitorApp(_props: AppProps) {
               {
                 name: 'busy',
                 color: 'var(--c4)',
-                values: delta((s) => s.diskBusy).map((d) => Math.min(1, d / interval)),
+                values: delta((s) => s.diskBusy).map((d) =>
+                  Math.min(1, d / interval),
+                ),
               },
             ]}
           />
@@ -141,7 +194,13 @@ export default function MonitorApp(_props: AppProps) {
             {...common}
             title="Outstanding requests"
             step
-            series={[{ name: 'requests', color: 'var(--c4)', values: recent.map((s) => s.diskQueue) }]}
+            series={[
+              {
+                name: 'requests',
+                color: 'var(--c4)',
+                values: recent.map((s) => s.diskQueue),
+              },
+            ]}
             height={100}
           />
         </Panel>
@@ -151,9 +210,10 @@ export default function MonitorApp(_props: AppProps) {
       </Panel>
       <Panel title="Your browser, not the simulation">
         <p className="muted">
-          The kernel worker is using about <span className="mono">{pct(hostLoad)}</span> of one real processor
-          core to simulate this machine. That number describes this web page and has nothing to do with the
-          simulated CPU above.
+          The kernel worker is using about{' '}
+          <span className="mono">{pct(hostLoad)}</span> of one real processor
+          core to simulate this machine. That number describes this web page and
+          has nothing to do with the simulated CPU above.
         </p>
       </Panel>
     </div>
@@ -162,7 +222,6 @@ export default function MonitorApp(_props: AppProps) {
 
 const BUCKETS = 48;
 
-/** One row per process, one column per time slice; stronger colour means more CPU time. */
 function Heat({
   view,
   gantt,
@@ -182,14 +241,22 @@ function Heat({
     for (const g of gantt) {
       if (g.kind !== 'run' || g.end <= from || g.pid === null) continue;
       let r = m.get(g.pid);
-      if (!r) m.set(g.pid, (r = { name: g.name, cells: new Array<number>(BUCKETS).fill(0) }));
+      if (!r)
+        m.set(
+          g.pid,
+          (r = { name: g.name, cells: new Array<number>(BUCKETS).fill(0) }),
+        );
       for (
         let b = Math.max(0, Math.floor((g.start - from) / step));
         b < BUCKETS && from + b * step < g.end;
         b++
       ) {
         const t =
-          Math.max(0, Math.min(g.end, from + (b + 1) * step) - Math.max(g.start, from + b * step)) / step;
+          Math.max(
+            0,
+            Math.min(g.end, from + (b + 1) * step) -
+              Math.max(g.start, from + b * step),
+          ) / step;
         r.cells[b] += t;
         all[b] += t;
       }

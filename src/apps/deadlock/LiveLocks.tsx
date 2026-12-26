@@ -3,17 +3,21 @@ import { command, useKernel, useView } from '../../stores/kernel';
 import { notify } from '../../stores/ui';
 import { deadlockPair } from '../../kernel/shell/Shell';
 import { explore } from '../../kernel/synchronization/ConcurrencyVM';
-import { diningProblem, type DiningStrategy } from '../../kernel/synchronization/Problems';
+import {
+  diningProblem,
+  type DiningStrategy,
+} from '../../kernel/synchronization/Problems';
 import { Button, DataTable, Panel } from '../../ui/controls';
 import { hue, plural } from '../../ui/format';
 import { EventList, ProcChip } from '../../ui/kernelViews';
 
-/** Deadlocks on the simulated machine behind the desktop. */
 export function LiveLocks() {
   const view = useView();
   const log = useKernel((s) => s.log);
   if (!view) return null;
-  const threads = view.processes.flatMap((p) => p.threads.map((t) => ({ ...t, proc: p.name })));
+  const threads = view.processes.flatMap((p) =>
+    p.threads.map((t) => ({ ...t, proc: p.name })),
+  );
   const who = (tid: number | null) => {
     const t = threads.find((x) => x.tid === tid);
     return t ? <ProcChip pid={t.pid} name={t.proc} /> : '–';
@@ -31,8 +35,9 @@ export function LiveLocks() {
   return (
     <>
       <p className="muted">
-        Two processes take the same two locks in opposite order on the machine behind this desktop. Everything
-        else keeps running, which is what makes real deadlocks easy to miss.
+        Two processes take the same two locks in opposite order on the machine
+        behind this desktop. Everything else keeps running, which is what makes
+        real deadlocks easy to miss.
       </p>
       <div className="row">
         <Button kind="primary" onClick={() => void start()}>
@@ -42,8 +47,9 @@ export function LiveLocks() {
       <p className={`note ${view.deadlock ? 'bad' : 'good'}`}>
         {view.deadlock ? (
           <>
-            <strong>Deadlock.</strong> {[...view.deadlock, view.deadlock[0]].join(' waits for ')}. Terminate
-            one of them to recover.
+            <strong>Deadlock.</strong>{' '}
+            {[...view.deadlock, view.deadlock[0]].join(' waits for ')}.
+            Terminate one of them to recover.
           </>
         ) : (
           'No cycle in the wait-for graph.'
@@ -58,7 +64,10 @@ export function LiveLocks() {
               {
                 key: 'w',
                 label: 'Waiting',
-                cell: (m) => (m.waiters.length ? m.waiters.map((t) => <span key={t}>{who(t)}</span>) : '–'),
+                cell: (m) =>
+                  m.waiters.length
+                    ? m.waiters.map((t) => <span key={t}>{who(t)}</span>)
+                    : '–',
               },
               {
                 key: 'a',
@@ -87,15 +96,29 @@ export function LiveLocks() {
           />
         </Panel>
         <Panel title="Lock events">
-          <EventList events={events} config={view.config} emptyText="No lock has been used yet." />
+          <EventList
+            events={events}
+            config={view.config}
+            emptyText="No lock has been used yet."
+          />
         </Panel>
       </div>
     </>
   );
 }
 
-const STRATEGIES: { id: DiningStrategy; name: string; removes: string; cost: string }[] = [
-  { id: 'naive', name: 'No prevention', removes: 'nothing', cost: 'Deadlock is possible' },
+const STRATEGIES: {
+  id: DiningStrategy;
+  name: string;
+  removes: string;
+  cost: string;
+}[] = [
+  {
+    id: 'naive',
+    name: 'No prevention',
+    removes: 'nothing',
+    cost: 'Deadlock is possible',
+  },
   {
     id: 'ordered',
     name: 'Order the resources',
@@ -117,18 +140,28 @@ const STRATEGIES: { id: DiningStrategy; name: string; removes: string; cost: str
 ];
 
 export function Prevention() {
-  const [results, setResults] = useState<Record<string, ReturnType<typeof explore>>>({});
+  const [results, setResults] = useState<
+    Record<string, ReturnType<typeof explore>>
+  >({});
   return (
     <>
       <p className="muted">
-        Prevention removes one of the four conditions for good. Each strategy below is applied to four
-        processes in a ring that share four resources, and every reachable interleaving is searched.
+        Prevention removes one of the four conditions for good. Each strategy
+        below is applied to four processes in a ring that share four resources,
+        and every reachable interleaving is searched.
       </p>
       <div>
         <Button
           kind="primary"
           onClick={() =>
-            setResults(Object.fromEntries(STRATEGIES.map((x) => [x.id, explore(diningProblem(4, 1, x.id))])))
+            setResults(
+              Object.fromEntries(
+                STRATEGIES.map((x) => [
+                  x.id,
+                  explore(diningProblem(4, 1, x.id)),
+                ]),
+              ),
+            )
           }
         >
           Search all interleavings
@@ -137,7 +170,11 @@ export function Prevention() {
       <DataTable
         caption="Prevention strategies"
         columns={[
-          { key: 'n', label: 'Strategy', cell: (x) => <strong>{x.name}</strong> },
+          {
+            key: 'n',
+            label: 'Strategy',
+            cell: (x) => <strong>{x.name}</strong>,
+          },
           { key: 'r', label: 'Removes', cell: (x) => x.removes },
           { key: 'c', label: 'Price', cell: (x) => x.cost },
           {
@@ -149,9 +186,15 @@ export function Prevention() {
               return (
                 <span>
                   <span className={`tag ${r.deadlock ? 'bad' : 'good'}`}>
-                    {r.deadlock ? 'can deadlock' : r.complete ? 'cannot deadlock' : 'none found'}
+                    {r.deadlock
+                      ? 'can deadlock'
+                      : r.complete
+                        ? 'cannot deadlock'
+                        : 'none found'}
                   </span>{' '}
-                  <span className="small muted">{plural(r.states, 'state')}</span>
+                  <span className="small muted">
+                    {plural(r.states, 'state')}
+                  </span>
                 </span>
               );
             },
@@ -174,12 +217,14 @@ export function Prevention() {
       )}
       <Panel title="The other two conditions">
         <p>
-          <strong>Mutual exclusion</strong> can be removed when a resource can be shared or queued. A printer
-          spooler does this: processes write to a queue, and only the spooler touches the printer.
+          <strong>Mutual exclusion</strong> can be removed when a resource can
+          be shared or queued. A printer spooler does this: processes write to a
+          queue, and only the spooler touches the printer.
         </p>
         <p>
-          <strong>No preemption</strong> can be removed when state can be saved and restored, as with the CPU
-          or a page frame. A half-written file or a held mutex cannot be taken away safely.
+          <strong>No preemption</strong> can be removed when state can be saved
+          and restored, as with the CPU or a page frame. A half-written file or
+          a held mutex cannot be taken away safely.
         </p>
       </Panel>
     </>

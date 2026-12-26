@@ -3,7 +3,12 @@ import { Bell, Pause, Play, ScanLine, SkipForward } from 'lucide-react';
 import { call, useKernel, useView } from '../stores/kernel';
 import { setPrefs, usePrefs } from '../stores/prefs';
 import { useUi } from '../stores/ui';
-import { focusWindow, focused, minimizeWindow, useWindows } from '../stores/windows';
+import {
+  focusWindow,
+  focused,
+  minimizeWindow,
+  useWindows,
+} from '../stores/windows';
 import { pct, procColor } from '../ui/format';
 import { step, togglePlay } from './Desktop';
 import { Logo, PixelIcon } from './PixelIcon';
@@ -19,14 +24,20 @@ export function Taskbar({ compact }: { compact: boolean }) {
   const speed = usePrefs((p) => p.speed);
   const playing = useKernel((s) => s.playing);
   const load = useKernel(
-    (s) => s.samples.slice(-5).reduce((a, x) => a + x.cpu, 0) / Math.max(1, Math.min(5, s.samples.length)),
+    (s) =>
+      s.samples.slice(-5).reduce((a, x) => a + x.cpu, 0) /
+      Math.max(1, Math.min(5, s.samples.length)),
   );
   const view = useView();
   const top = focused(windows);
-  const pinned = APPS.filter((a) => a.dock && !windows.some((w) => w.app === a.id));
+  const pinned = APPS.filter(
+    (a) => a.dock && !windows.some((w) => w.app === a.id),
+  );
   const dock = useRef<HTMLElement>(null);
   useEffect(() => {
-    void dock.current?.querySelector('.active')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    void dock.current
+      ?.querySelector('.active')
+      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   }, [top?.id]);
   return (
     <footer className="taskbar">
@@ -49,7 +60,9 @@ export function Taskbar({ compact }: { compact: boolean }) {
             style={{ ['--proc' as string]: procColor(w.pid) }}
             aria-label={`${w.title}${w.minimized ? ', minimised' : ''}`}
             title={w.title}
-            onClick={() => (top?.id === w.id ? minimizeWindow(w.id) : focusWindow(w.id))}
+            onClick={() =>
+              top?.id === w.id ? minimizeWindow(w.id) : focusWindow(w.id)
+            }
           >
             <PixelIcon name={appById(w.app).id} size={24} />
           </button>
@@ -119,7 +132,10 @@ export function Taskbar({ compact }: { compact: boolean }) {
           </i>
         </button>
       )}
-      <div className="clock mono" title="Virtual time: milliseconds on the simulated machine">
+      <div
+        className="clock mono"
+        title="Virtual time: milliseconds on the simulated machine"
+      >
         {(view?.now ?? 0).toLocaleString('en')} ms
       </div>
       <button

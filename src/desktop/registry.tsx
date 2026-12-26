@@ -5,28 +5,23 @@ import { deferred } from './deferred';
 
 export interface AppProps {
   windowId: string;
-  /** PID of the simulated process behind this window; null until the kernel has created it. */
+  // null until the kernel has created the process
   pid: number | null;
-  /** Launch parameters, for example a file to open or a lab topic. */
   params: Record<string, string>;
-  /** Charge simulated work to this app's process. The interface never waits for it. */
   act: (label: string, work: Instr[]) => void;
 }
 
 export interface AppDef {
   id: string;
   title: string;
-  /** Name of the simulated process. */
   process: string;
   description: string;
   group: 'System' | 'Everyday' | 'Labs' | 'Learn';
   component: ComponentType<AppProps>;
   size: [number, number];
-  /** Pages in the simulated address space. */
   pages: number;
-  /** CPU ms used while starting. */
+  // cpu ms
   startup: number;
-  /** A second window makes sense, for example two terminals. */
   multiple?: boolean;
   desktop?: boolean;
   dock?: boolean;
@@ -101,7 +96,8 @@ export const APPS: AppDef[] = [
       pages: 3,
       startup: 5,
       desktop: true,
-      keywords: 'concurrency mutex semaphore dining philosophers producer consumer race threads',
+      keywords:
+        'concurrency mutex semaphore dining philosophers producer consumer race threads',
     },
     () => import('../apps/sync/SyncApp'),
   ),
@@ -130,7 +126,8 @@ export const APPS: AppDef[] = [
       size: [980, 640],
       pages: 3,
       startup: 5,
-      keywords: 'scan sstf look clook file allocation contiguous linked indexed io',
+      keywords:
+        'scan sstf look clook file allocation contiguous linked indexed io',
     },
     () => import('../apps/disk/DiskApp'),
   ),
@@ -345,12 +342,14 @@ export const appById = (id: string): AppDef => {
   return a;
 };
 
-/** What a program does when it starts: load its pages, touch data, then wait for the user. */
 export function startupProgram(a: AppDef, pageSize: number): Instr[] {
   const out: Instr[] = [];
   const slice = Math.max(1, Math.round(a.startup / a.pages));
   for (let p = 0; p < a.pages; p++)
-    out.push({ op: 'MEM', addr: p * pageSize, write: p === a.pages - 1 }, { op: 'COMPUTE', ms: slice });
+    out.push(
+      { op: 'MEM', addr: p * pageSize, write: p === a.pages - 1 },
+      { op: 'COMPUTE', ms: slice },
+    );
   out.push({ op: 'WAIT_INPUT' });
   return out;
 }

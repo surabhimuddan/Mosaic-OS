@@ -1,4 +1,3 @@
-// DOM matchers and shims are only needed by the jsdom suites.
 if (typeof window !== 'undefined') {
   await import('@testing-library/jest-dom/vitest');
   // @ts-expect-error the package ships types that its exports map does not expose

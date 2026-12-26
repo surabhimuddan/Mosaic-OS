@@ -7,7 +7,13 @@ import { useWindows } from '../../stores/windows';
 import { Button } from '../../ui/controls';
 import { plural, procColor } from '../../ui/format';
 import { instrText } from '../../ui/instr';
-import { DiskTrack, EventList, FrameGrid, ProcChip, StateTag } from '../../ui/kernelViews';
+import {
+  DiskTrack,
+  EventList,
+  FrameGrid,
+  ProcChip,
+  StateTag,
+} from '../../ui/kernelViews';
 import { storyFor } from './story';
 
 const WAITS: Record<WaitReason, string> = {
@@ -25,15 +31,17 @@ const WAITS: Record<WaitReason, string> = {
   receive: 'a message',
 };
 
-/**
- * The floor under the desktop. Everything drawn here comes from the same kernel view the apps use;
- * during time travel it shows the selected past moment.
- */
-export function XRay({ focusPid, compact }: { focusPid: number | null; compact: boolean }) {
+export function XRay({
+  focusPid,
+  compact,
+}: {
+  focusPid: number | null;
+  compact: boolean;
+}) {
   const view = useView();
   const { log } = useHistory();
   const [picked, setPicked] = useState<number | null>(null);
-  // Focusing another window moves the attention there; until then a hand-picked process stays.
+  // follow the focused window unless a process was picked
   const [seen, setSeen] = useState(focusPid);
   if (seen !== focusPid) {
     setSeen(focusPid);
@@ -61,9 +69,15 @@ export function XRay({ focusPid, compact }: { focusPid: number | null; compact: 
           </>
         ) : (
           <div className="empty stack">
-            <p>Open an app, or select any process below, to follow what the kernel does for it.</p>
+            <p>
+              Open an app, or select any process below, to follow what the
+              kernel does for it.
+            </p>
             <div>
-              <Button kind="primary" onClick={() => openApp('editor', { path: '/home/welcome.txt' })}>
+              <Button
+                kind="primary"
+                onClick={() => openApp('editor', { path: '/home/welcome.txt' })}
+              >
                 Open the Text Editor
               </Button>
             </div>
@@ -75,14 +89,23 @@ export function XRay({ focusPid, compact }: { focusPid: number | null; compact: 
         <QueueBay view={view} pick={setPicked} />
         <div className="bay">
           <h3>
-            Memory <small>{view.frames.filter((f) => f.pid === null && !f.kernel).length} frames free</small>
+            Memory{' '}
+            <small>
+              {view.frames.filter((f) => f.pid === null && !f.kernel).length}{' '}
+              frames free
+            </small>
           </h3>
           <div className="xr-scroll">
-            <FrameGrid view={view} focusPid={pid} onPick={setPicked} size={27} />
+            <FrameGrid
+              view={view}
+              focusPid={pid}
+              onPick={setPicked}
+              size={27}
+            />
           </div>
           <p className="small muted">
-            Cells read process·page. {plural(view.counters.pageFaults, 'fault')} in {view.counters.memoryRefs}{' '}
-            references.
+            Cells read process·page. {plural(view.counters.pageFaults, 'fault')}{' '}
+            in {view.counters.memoryRefs} references.
           </p>
         </div>
         <StorageBay view={view} pick={setPicked} />
@@ -96,11 +119,17 @@ function ProcessCard({ view, proc }: { view: KernelView; proc: ProcessView }) {
   const t = proc.threads[0];
   const table = view.tables.find((x) => x.pid === proc.pid)?.entries ?? [];
   const running = view.cpus.find(
-    (c) => c.tid !== null && proc.threads.some((x) => x.tid === c.tid) && c.phase === 'run',
+    (c) =>
+      c.tid !== null &&
+      proc.threads.some((x) => x.tid === c.tid) &&
+      c.phase === 'run',
   );
   const files = proc.openFiles.map((f) => f.path).join(', ');
   return (
-    <div className="xr-card" style={{ ['--proc' as string]: procColor(proc.pid) }}>
+    <div
+      className="xr-card"
+      style={{ ['--proc' as string]: procColor(proc.pid) }}
+    >
       <div className="row spread">
         <h2>
           P{proc.pid} {proc.name}
@@ -152,7 +181,13 @@ function ProcessCard({ view, proc }: { view: KernelView; proc: ProcessView }) {
   );
 }
 
-function CpuBay({ view, pick }: { view: KernelView; pick: (pid: number) => void }) {
+function CpuBay({
+  view,
+  pick,
+}: {
+  view: KernelView;
+  pick: (pid: number) => void;
+}) {
   return (
     <div className="bay">
       <h3>
@@ -164,13 +199,23 @@ function CpuBay({ view, pick }: { view: KernelView; pick: (pid: number) => void 
         </small>
       </h3>
       {view.cpus.map((c) => {
-        const p = view.processes.find((x) => x.threads.some((t) => t.tid === c.tid));
+        const p = view.processes.find((x) =>
+          x.threads.some((t) => t.tid === c.tid),
+        );
         const t = p?.threads.find((x) => x.tid === c.tid);
         return (
-          <div key={c.id} className={`core ${c.phase}`} style={{ ['--proc' as string]: procColor(p?.pid) }}>
+          <div
+            key={c.id}
+            className={`core ${c.phase}`}
+            style={{ ['--proc' as string]: procColor(p?.pid) }}
+          >
             {c.phase === 'run' && p && t ? (
               <>
-                <ProcChip pid={p.pid} name={p.name} onClick={() => pick(p.pid)} />
+                <ProcChip
+                  pid={p.pid}
+                  name={p.name}
+                  onClick={() => pick(p.pid)}
+                />
                 <span className="mono">{instrText(t.upcoming[0])}</span>
                 <span className="small muted">
                   {c.mode} mode, {t.burstRemaining} ms of burst left
@@ -180,7 +225,8 @@ function CpuBay({ view, pick }: { view: KernelView; pick: (pid: number) => void 
               <>
                 <strong>Context switch</strong>
                 <span className="small muted">
-                  Saving one control block, loading {p ? `P${p.pid}’s` : 'the next'}
+                  Saving one control block, loading{' '}
+                  {p ? `P${p.pid}’s` : 'the next'}
                 </span>
               </>
             ) : (
@@ -194,14 +240,23 @@ function CpuBay({ view, pick }: { view: KernelView; pick: (pid: number) => void 
       })}
       <p className="small muted mono">
         {plural(view.counters.contextSwitches, 'switch', 'switches')},{' '}
-        {plural(view.counters.syscalls, 'system call')}, {plural(view.counters.interrupts, 'interrupt')}
+        {plural(view.counters.syscalls, 'system call')},{' '}
+        {plural(view.counters.interrupts, 'interrupt')}
       </p>
     </div>
   );
 }
 
-function QueueBay({ view, pick }: { view: KernelView; pick: (pid: number) => void }) {
-  const waiting = view.processes.filter((p) => p.state === 'WAITING' || p.state.startsWith('SUSPENDED'));
+function QueueBay({
+  view,
+  pick,
+}: {
+  view: KernelView;
+  pick: (pid: number) => void;
+}) {
+  const waiting = view.processes.filter(
+    (p) => p.state === 'WAITING' || p.state.startsWith('SUSPENDED'),
+  );
   const groups = new Map<string, ProcessView[]>();
   for (const p of waiting) {
     const why = p.state.startsWith('SUSPENDED')
@@ -228,14 +283,23 @@ function QueueBay({ view, pick }: { view: KernelView; pick: (pid: number) => voi
           ))}
           {!view.ready.length && <span className="small muted">Empty.</span>}
         </div>
-        {/* Waits for the user last long, the others come and go: listed first, the long ones stay put. */}
+        {/* long waits first, so the short ones don't make them jump */}
         {[...groups]
-          .sort(([x], [y]) => Number(y === WAITS.input) - Number(x === WAITS.input) || (x < y ? -1 : 1))
+          .sort(
+            ([x], [y]) =>
+              Number(y === WAITS.input) - Number(x === WAITS.input) ||
+              (x < y ? -1 : 1),
+          )
           .map(([why, ps]) => (
             <div className="queue" key={why}>
               <span className="small muted">Waiting for {why}</span>
               {ps.map((p) => (
-                <ProcChip key={p.pid} pid={p.pid} name={p.name} onClick={() => pick(p.pid)} />
+                <ProcChip
+                  key={p.pid}
+                  pid={p.pid}
+                  name={p.name}
+                  onClick={() => pick(p.pid)}
+                />
               ))}
             </div>
           ))}
@@ -244,10 +308,17 @@ function QueueBay({ view, pick }: { view: KernelView; pick: (pid: number) => voi
   );
 }
 
-function StorageBay({ view, pick }: { view: KernelView; pick: (pid: number) => void }) {
+function StorageBay({
+  view,
+  pick,
+}: {
+  view: KernelView;
+  pick: (pid: number) => void;
+}) {
   const { current, queue } = view.disk;
   const held = view.mutexes.filter((m) => m.owner !== null);
-  const owner = (tid: number | null) => view.processes.find((p) => p.threads.some((t) => t.tid === tid));
+  const owner = (tid: number | null) =>
+    view.processes.find((p) => p.threads.some((t) => t.tid === tid));
   return (
     <div className="bay">
       <h3>
@@ -262,25 +333,39 @@ function StorageBay({ view, pick }: { view: KernelView; pick: (pid: number) => v
             <span className="mono">{current.finishAt} ms</span>.
           </>
         ) : (
-          <span className="muted">Head parked at cylinder {view.disk.head}.</span>
+          <span className="muted">
+            Head parked at cylinder {view.disk.head}.
+          </span>
         )}{' '}
         {queue.length > 0 && `${plural(queue.length, 'request')} behind it.`}
       </p>
       <p className="small muted">
-        File system: {view.fs.usedBlocks} of {view.fs.totalBlocks} blocks, {view.config.fileAllocation}{' '}
-        allocation.
+        File system: {view.fs.usedBlocks} of {view.fs.totalBlocks} blocks,{' '}
+        {view.config.fileAllocation} allocation.
       </p>
       <h3>Locks</h3>
       <div className="xr-scroll stack tight">
-        {view.deadlock && <p className="note bad small">Deadlock: {view.deadlock.join(' → ')}</p>}
+        {view.deadlock && (
+          <p className="note bad small">
+            Deadlock: {view.deadlock.join(' → ')}
+          </p>
+        )}
         {held.map((m) => {
           const o = owner(m.owner);
           return (
             <div className="queue" key={m.name}>
               <span className="mono small">{m.name}</span>
-              {o && <ProcChip pid={o.pid} name={o.name} onClick={() => pick(o.pid)} />}
+              {o && (
+                <ProcChip
+                  pid={o.pid}
+                  name={o.name}
+                  onClick={() => pick(o.pid)}
+                />
+              )}
               {m.waiters.length > 0 && (
-                <span className="small muted">{plural(m.waiters.length, 'waiter')}</span>
+                <span className="small muted">
+                  {plural(m.waiters.length, 'waiter')}
+                </span>
               )}
             </div>
           );
@@ -291,14 +376,19 @@ function StorageBay({ view, pick }: { view: KernelView; pick: (pid: number) => v
   );
 }
 
-/** Cables from each window through the floor to the place its process occupies right now. */
-function Wires({ view, focusPid }: { view: KernelView; focusPid: number | null }) {
+function Wires({
+  view,
+  focusPid,
+}: {
+  view: KernelView;
+  focusPid: number | null;
+}) {
   const windows = useWindows((s) => s.windows);
   const [paths, setPaths] = useState<
     { pid: number; d: string; x: number; y: number; x2: number; y2: number }[]
   >([]);
   const [settled, setSettled] = useState(0);
-  // The desktop slides up for a moment, and a paused machine sends no updates to measure again on.
+  // keep measuring while the desktop slides, a paused machine sends no updates
   useEffect(() => {
     const again = () => setSettled((n) => n + 1);
     const stage = document.querySelector('.stage');
@@ -315,8 +405,12 @@ function Wires({ view, focusPid }: { view: KernelView; focusPid: number | null }
     const out: typeof paths = [];
     const open = windows.filter((w) => !w.minimized && w.pid !== null);
     open.forEach((w, i) => {
-      const from = document.querySelector(`[data-window="${w.id}"]`)?.getBoundingClientRect();
-      const to = document.querySelector(`.xr-room [data-proc="${w.pid}"]`)?.getBoundingClientRect();
+      const from = document
+        .querySelector(`[data-window="${w.id}"]`)
+        ?.getBoundingClientRect();
+      const to = document
+        .querySelector(`.xr-room [data-proc="${w.pid}"]`)
+        ?.getBoundingClientRect();
       const bay = document
         .querySelector(`.xr-room [data-proc="${w.pid}"]`)
         ?.closest('.bay')
@@ -325,7 +419,10 @@ function Wires({ view, focusPid }: { view: KernelView; focusPid: number | null }
       const x1 = Math.round(
         Math.max(
           stage.left + 20,
-          Math.min(from.left + from.width / 2 + (i - open.length / 2) * 12, stage.right - 20),
+          Math.min(
+            from.left + from.width / 2 + (i - open.length / 2) * 12,
+            stage.right - 20,
+          ),
         ),
       );
       const x2 = Math.round(to.left + 14 + (i % 3) * 5);
@@ -340,16 +437,39 @@ function Wires({ view, focusPid }: { view: KernelView; focusPid: number | null }
       });
     });
     setPaths((old) =>
-      old.length === out.length && old.every((p, i) => p.d === out[i].d && p.pid === out[i].pid) ? old : out,
+      old.length === out.length &&
+      old.every((p, i) => p.d === out[i].d && p.pid === out[i].pid)
+        ? old
+        : out,
     );
   }, [view, windows, settled]);
   return (
     <svg className="wires" aria-hidden="true">
       {paths.map((p) => (
-        <g key={p.pid} opacity={focusPid === null || p.pid === focusPid ? 1 : 0.4}>
-          <path d={p.d} stroke={procColor(p.pid)} strokeWidth={p.pid === focusPid ? 3 : 2} fill="none" />
-          <rect x={p.x - 4} y={p.y - 8} width={8} height={6} fill={procColor(p.pid)} />
-          <rect x={p.x2 - 5} y={p.y2 - 3} width={10} height={6} fill={procColor(p.pid)} />
+        <g
+          key={p.pid}
+          opacity={focusPid === null || p.pid === focusPid ? 1 : 0.4}
+        >
+          <path
+            d={p.d}
+            stroke={procColor(p.pid)}
+            strokeWidth={p.pid === focusPid ? 3 : 2}
+            fill="none"
+          />
+          <rect
+            x={p.x - 4}
+            y={p.y - 8}
+            width={8}
+            height={6}
+            fill={procColor(p.pid)}
+          />
+          <rect
+            x={p.x2 - 5}
+            y={p.y2 - 3}
+            width={10}
+            height={6}
+            fill={procColor(p.pid)}
+          />
         </g>
       ))}
     </svg>

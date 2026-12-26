@@ -1,10 +1,8 @@
 import { levelQuantum } from './MultilevelQueue';
 import type { SchedulerPolicy } from './Scheduler';
 
-/**
- * Multilevel feedback queue. New threads start at level 0. Using a level's whole allotment, even
- * spread over several visits, demotes the thread; an optional periodic boost returns everyone to 0.
- */
+// Start at level 0 and drop one level after using up the whole slice, even over
+// several visits. The optional boost moves everyone back to 0.
 export const MLFQ: SchedulerPolicy = {
   id: 'mlfq',
   name: 'Multilevel Feedback Queue',

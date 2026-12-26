@@ -6,7 +6,13 @@ import {
   type Segment,
 } from '../../kernel/memory/Segmentation';
 import { Hint } from '../../ui/Hint';
-import { DataTable, NumberField, Panel, Segmented, Select } from '../../ui/controls';
+import {
+  DataTable,
+  NumberField,
+  Panel,
+  Segmented,
+  Select,
+} from '../../ui/controls';
 import { hue } from '../../ui/format';
 
 const DEFAULT: Segment[] = [
@@ -24,7 +30,10 @@ export function Segments() {
   const [pageSize, setPageSize] = useState('512');
   const t = translateSegment(table, segment, offset, want);
   const overlaps = overlappingSegments(table);
-  const cmp = useMemo(() => compareWithPaging(table, Number(pageSize)), [table, pageSize]);
+  const cmp = useMemo(
+    () => compareWithPaging(table, Number(pageSize)),
+    [table, pageSize],
+  );
   const top = Math.max(1000, ...table.map((s) => s.base + s.limit)) * 1.08;
   const edit = (i: number, p: Partial<Segment>) =>
     setTable((x) => x.map((s, k) => (k === i ? { ...s, ...p } : s)));
@@ -34,7 +43,10 @@ export function Segments() {
         <Panel title="Segment table">
           {table.map((s, i) => (
             <div key={i} className="row end">
-              <i className="swatch" style={{ background: hue(i), alignSelf: 'center' }} />
+              <i
+                className="swatch"
+                style={{ background: hue(i), alignSelf: 'center' }}
+              />
               <strong style={{ width: 50, alignSelf: 'center' }}>
                 {i} {s.name}
               </strong>
@@ -56,14 +68,20 @@ export function Segments() {
                 label="Access"
                 value={s.access}
                 onChange={(access) => edit(i, { access })}
-                options={['r', 'rw', 'rx', 'rwx'].map((value) => ({ value, label: value }))}
+                options={['r', 'rw', 'rx', 'rwx'].map((value) => ({
+                  value,
+                  label: value,
+                }))}
               />
             </div>
           ))}
           {overlaps.length > 0 && (
             <p className="note warn">
-              Overlapping: {overlaps.map(([a, b]) => `${table[a].name} and ${table[b].name}`).join('; ')}. Two
-              segments then share physical memory.
+              Overlapping:{' '}
+              {overlaps
+                .map(([a, b]) => `${table[a].name} and ${table[b].name}`)
+                .join('; ')}
+              . Two segments then share physical memory.
             </p>
           )}
         </Panel>
@@ -74,11 +92,23 @@ export function Segments() {
               value={String(segment)}
               onChange={(v) => setSegment(Number(v))}
               options={[
-                ...table.map((s, i) => ({ value: String(i), label: `${i} ${s.name}` })),
-                { value: String(table.length), label: `${table.length} (not in the table)` },
+                ...table.map((s, i) => ({
+                  value: String(i),
+                  label: `${i} ${s.name}`,
+                })),
+                {
+                  value: String(table.length),
+                  label: `${table.length} (not in the table)`,
+                },
               ]}
             />
-            <NumberField label="Offset" value={offset} min={0} max={100000} onChange={setOffset} />
+            <NumberField
+              label="Offset"
+              value={offset}
+              min={0}
+              max={100000}
+              onChange={setOffset}
+            />
             <Segmented
               label="Operation"
               value={want}
@@ -91,7 +121,11 @@ export function Segments() {
             />
           </div>
           <p className={`note ${t.ok ? 'good' : 'bad'}`}>{t.explanation}</p>
-          <div className="mem-bar" role="img" aria-label="Segments in physical memory">
+          <div
+            className="mem-bar"
+            role="img"
+            aria-label="Segments in physical memory"
+          >
             {table.map((s, i) => (
               <span
                 key={i}
@@ -106,7 +140,10 @@ export function Segments() {
               </span>
             ))}
             {t.physical !== null && (
-              <i style={{ left: `${(100 * t.physical) / top}%` }} title={`Physical address ${t.physical}`} />
+              <i
+                style={{ left: `${(100 * t.physical) / top}%` }}
+                title={`Physical address ${t.physical}`}
+              />
             )}
           </div>
           <div className="row spread mono small muted">
@@ -121,7 +158,10 @@ export function Segments() {
             label="Page size"
             value={pageSize}
             onChange={setPageSize}
-            options={['256', '512', '1024', '4096'].map((value) => ({ value, label: `${value} bytes` }))}
+            options={['256', '512', '1024', '4096'].map((value) => ({
+              value,
+              label: `${value} bytes`,
+            }))}
           />
         </div>
         <DataTable
@@ -138,8 +178,9 @@ export function Segments() {
           ]}
         />
         <Hint>
-          Segments follow the program’s structure, so protection and sharing are natural, but they vary in
-          size and leave holes. Pages are uniform, so any free frame will do.
+          Segments follow the program’s structure, so protection and sharing are
+          natural, but they vary in size and leave holes. Pages are uniform, so
+          any free frame will do.
         </Hint>
       </Panel>
     </div>

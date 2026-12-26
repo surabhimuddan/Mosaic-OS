@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { EventQueue, createEventQueue } from '../../src/kernel/core/EventQueue';
-import { createRng, nextFloat, nextInt } from '../../src/kernel/core/RandomGenerator';
+import {
+  createRng,
+  nextFloat,
+  nextInt,
+} from '../../src/kernel/core/RandomGenerator';
 import { makeConfig } from '../../src/kernel/core/SystemConfig';
 import {
   VirtualFileSystem,
@@ -9,8 +13,16 @@ import {
   importImage,
   normalizePath,
 } from '../../src/kernel/filesystem/VirtualFileSystem';
-import { createMutex, mutexAcquire, mutexRelease } from '../../src/kernel/synchronization/Mutex';
-import { createSemaphore, semSignal, semWait } from '../../src/kernel/synchronization/Semaphore';
+import {
+  createMutex,
+  mutexAcquire,
+  mutexRelease,
+} from '../../src/kernel/synchronization/Mutex';
+import {
+  createSemaphore,
+  semSignal,
+  semWait,
+} from '../../src/kernel/synchronization/Semaphore';
 import { TRANSITIONS } from '../../src/kernel/process/ProcessManager';
 import { parseArgs, tokenize } from '../../src/kernel/shell/Tokenizer';
 import { evaluate } from '../../src/utils/calculator';
@@ -149,14 +161,18 @@ describe('virtual file system', () => {
     const { v } = make(4);
     const f = v.create('/a', 'file', 0, 'linked');
     v.write(f.id, 'x'.repeat(40), 0, 'linked');
-    expect(() => v.write(f.id, 'y'.repeat(100), 0, 'linked')).toThrow(/disk full/);
+    expect(() => v.write(f.id, 'y'.repeat(100), 0, 'linked')).toThrow(
+      /disk full/,
+    );
     expect(f.content).toBe('x'.repeat(40));
     expect(v.usedBlocks()).toBe(3);
   });
   it('counts UTF-8 bytes, honours read-only, and treats odd names as data', () => {
     const { v } = make();
-    // Assigning this key would change the prototype of the directory instead of adding an entry.
-    expect(() => v.create('/__proto__', 'file', 0, 'linked')).toThrow(/not a valid name/);
+    // this would change the prototype instead of adding an entry
+    expect(() => v.create('/__proto__', 'file', 0, 'linked')).toThrow(
+      /not a valid name/,
+    );
     const f = v.create('/toString', 'file', 0, 'linked');
     expect(v.get('/toString').id).toBe(f.id);
     v.write(f.id, 'नमस्ते', 0, 'linked');
@@ -181,7 +197,9 @@ it('tokenises quotes and flags', () => {
     redirect: null,
   });
   expect(() => tokenize('echo "oops')).toThrow(/closing/);
-  expect(parseArgs(['ed', '--burst', '12', '--io', '--disk', 'x'], ['disk'])).toEqual({
+  expect(
+    parseArgs(['ed', '--burst', '12', '--io', '--disk', 'x'], ['disk']),
+  ).toEqual({
     positional: ['ed', 'x'],
     flags: { burst: '12', io: true, disk: true },
   });
@@ -203,7 +221,16 @@ describe('calculator', () => {
   ])('%s = %d', (e, v) => {
     expect(evaluate(e)).toBeCloseTo(v, 12);
   });
-  it.each(['1/0', '2+', '(1', 'alert(1)', '1 2', '', 'constructor', 'sqrt(-1)'])('rejects %s', (e) => {
+  it.each([
+    '1/0',
+    '2+',
+    '(1',
+    'alert(1)',
+    '1 2',
+    '',
+    'constructor',
+    'sqrt(-1)',
+  ])('rejects %s', (e) => {
     expect(() => evaluate(e)).toThrow();
   });
 });

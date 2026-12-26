@@ -7,19 +7,40 @@ import type { InvariantReport } from '../../kernel/debugging/Invariants';
 import { openSegments } from '../../kernel/debugging/View';
 import { deleteRun, listRuns, putRun } from '../../storage/db';
 import { parseJson, savedRunSchema } from '../../storage/schemas';
-import { call, returnToLive, seek, useHistory, useKernel, useView } from '../../stores/kernel';
+import {
+  call,
+  returnToLive,
+  seek,
+  useHistory,
+  useKernel,
+  useView,
+} from '../../stores/kernel';
 import { confirm, notify } from '../../stores/ui';
-import { Button, DataTable, IconButton, Panel, Select, Tabs } from '../../ui/controls';
+import {
+  Button,
+  DataTable,
+  IconButton,
+  Panel,
+  Select,
+  Tabs,
+} from '../../ui/controls';
 import { download, plural, procColor } from '../../ui/format';
 import { Gantt } from '../../ui/Gantt';
 import type { GanttSegment } from '../../kernel/metrics/Timeline';
-import { EventList, FrameGrid, ProcChip, StateTag, Why, typeText } from '../../ui/kernelViews';
+import {
+  EventList,
+  FrameGrid,
+  ProcChip,
+  StateTag,
+  Why,
+  typeText,
+} from '../../ui/kernelViews';
 
 type Tab = 'events' | 'time' | 'runs' | 'checks';
 
 export default function InspectorApp({ params }: AppProps) {
   const [tab, setTab] = useState<Tab>((params.tab as Tab) ?? 'events');
-  // What was picked or held belongs to one machine; after a reboot or a replay those events are gone.
+  // event ids don't survive a reboot or replay
   const epoch = useKernel((s) => s.epoch);
   return (
     <div className="app">
@@ -49,11 +70,13 @@ export default function InspectorApp({ params }: AppProps) {
 
 const GROUPS: Record<string, (t: string) => boolean> = {
   Everything: () => true,
-  Scheduling: (t) => /DISPATCHED|PREEMPT|QUANTUM|SWITCH|IDLE|READY|PRIORITY|QUEUE_LEVEL/.test(t),
+  Scheduling: (t) =>
+    /DISPATCHED|PREEMPT|QUANTUM|SWITCH|IDLE|READY|PRIORITY|QUEUE_LEVEL/.test(t),
   Memory: (t) => /PAGE|TLB|MEMORY|SEGMENT/.test(t),
   'System calls': (t) => /SYSTEM_CALL|INTERRUPT/.test(t),
   'Disk and files': (t) => /IO_|FILE/.test(t),
-  Synchronisation: (t) => /LOCK|SEMAPHORE|SHARED|MESSAGE|DEADLOCK|RESOURCE/.test(t),
+  Synchronisation: (t) =>
+    /LOCK|SEMAPHORE|SHARED|MESSAGE|DEADLOCK|RESOURCE/.test(t),
   'Process life': (t) => /PROCESS_|THREAD_|BOOT/.test(t),
 };
 
@@ -73,13 +96,15 @@ function Events() {
         (e) =>
           GROUPS[group](e.type) &&
           (!pid || e.pid === Number(pid)) &&
-          (!q || e.message.toLowerCase().includes(q) || typeText(e.type).includes(q)),
+          (!q ||
+            e.message.toLowerCase().includes(q) ||
+            typeText(e.type).includes(q)),
       )
       .slice(-250)
       .reverse();
   }, [source, group, pid, query]);
   if (!view) return null;
-  // A finished process leaves the table after a while, but its events can still be filtered.
+  // finished processes leave the table but can still be filtered
   const gone = pid !== '' && !view.processes.some((p) => String(p.pid) === pid);
   return (
     <div className="split">
@@ -98,7 +123,10 @@ function Events() {
             options={[
               { value: '', label: 'All' },
               ...(gone ? [{ value: pid, label: `P${pid} (finished)` }] : []),
-              ...view.processes.map((p) => ({ value: String(p.pid), label: `P${p.pid} ${p.name}` })),
+              ...view.processes.map((p) => ({
+                value: String(p.pid),
+                label: `P${p.pid} ${p.name}`,
+              })),
             ]}
           />
           <label className="field grow">
@@ -110,7 +138,10 @@ function Events() {
               placeholder="e.g. page fault"
             />
           </label>
-          <Button pressed={frozen !== null} onClick={() => setFrozen(frozen ? null : log)}>
+          <Button
+            pressed={frozen !== null}
+            onClick={() => setFrozen(frozen ? null : log)}
+          >
             {frozen ? 'Follow live' : 'Hold list'}
           </Button>
         </div>
@@ -118,13 +149,20 @@ function Events() {
           caption="Kernel events, newest first"
           columns={[
             { key: 't', label: 'Time', num: true, cell: (e) => e.time },
-            { key: 'k', label: 'Event', cell: (e) => <span className="small">{typeText(e.type)}</span> },
+            {
+              key: 'k',
+              label: 'Event',
+              cell: (e) => <span className="small">{typeText(e.type)}</span>,
+            },
             {
               key: 'm',
               label: 'What happened',
               cell: (e) => (
                 <span className="row" style={{ flexWrap: 'nowrap' }}>
-                  <i className="swatch" style={{ background: procColor(e.pid) }} />
+                  <i
+                    className="swatch"
+                    style={{ background: procColor(e.pid) }}
+                  />
                   {e.message}
                 </span>
               ),
@@ -135,7 +173,7 @@ function Events() {
           selected={picked?.seq ?? null}
           onSelect={(e) => {
             setPicked(e);
-            // Reading an explanation while rows race past is no fun.
+            // freeze the list while reading an entry
             setFrozen((f) => f ?? log);
           }}
           empty="No event matches."
@@ -145,13 +183,16 @@ function Events() {
         {picked ? (
           <>
             <Why event={picked} config={view.config} />
-            <Button onClick={() => void seek(picked.step)}>Travel to this moment</Button>
+            <Button onClick={() => void seek(picked.step)}>
+              Travel to this moment
+            </Button>
           </>
         ) : (
           <div className="empty">
             <h3>Why did this happen?</h3>
             <p>
-              Select an event. The explanation uses the values the kernel recorded when it took the decision.
+              Select an event. The explanation uses the values the kernel
+              recorded when it took the decision.
             </p>
           </div>
         )}
@@ -214,11 +255,15 @@ function TimeTravel() {
           </span>
         </div>
         <p className="muted small">
-          Moving the slider pauses the machine and rebuilds that moment from a snapshot plus the recorded
-          commands. The live run stays as it is until you branch.
+          Moving the slider pauses the machine and rebuilds that moment from a
+          snapshot plus the recorded commands. The live run stays as it is until
+          you branch.
         </p>
         <div className="row">
-          <Button disabled={!past} onClick={() => past && branchFrom(past.view.step)}>
+          <Button
+            disabled={!past}
+            onClick={() => past && branchFrom(past.view.step)}
+          >
             Branch from here
           </Button>
           <Button
@@ -231,14 +276,22 @@ function TimeTravel() {
           </Button>
         </div>
       </Panel>
-      <Panel title={past ? `What event ${past.view.step} changed` : 'What an event changes'}>
+      <Panel
+        title={
+          past
+            ? `What event ${past.view.step} changed`
+            : 'What an event changes'
+        }
+      >
         {past ? (
           <div className="cols">
             <ul className="plain">
               {past.diff.map((d, i) => (
                 <li key={i}>{d}</li>
               ))}
-              {!past.diff.length && <li className="muted">Nothing visible changed.</li>}
+              {!past.diff.length && (
+                <li className="muted">Nothing visible changed.</li>
+              )}
             </ul>
             <EventList
               events={past.events}
@@ -248,7 +301,9 @@ function TimeTravel() {
             />
           </div>
         ) : (
-          <p className="muted">Step back to compare the machine before and after a single event.</p>
+          <p className="muted">
+            Step back to compare the machine before and after a single event.
+          </p>
         )}
       </Panel>
       <Panel title="CPU, last 120 ms">
@@ -267,8 +322,16 @@ function TimeTravel() {
         <Panel title="Processes then">
           <DataTable
             columns={[
-              { key: 'p', label: 'Process', cell: (p) => <ProcChip pid={p.pid} name={p.name} /> },
-              { key: 's', label: 'State', cell: (p) => <StateTag state={p.state} /> },
+              {
+                key: 'p',
+                label: 'Process',
+                cell: (p) => <ProcChip pid={p.pid} name={p.name} />,
+              },
+              {
+                key: 's',
+                label: 'State',
+                cell: (p) => <StateTag state={p.state} />,
+              },
               { key: 'c', label: 'CPU ms', num: true, cell: (p) => p.cpu },
             ]}
             rows={view.processes.filter((p) => p.state !== 'TERMINATED')}
@@ -300,7 +363,11 @@ function Runs() {
       if (!(await putRun(run))) throw new Error(REFUSED);
       setName('');
       refresh();
-      notify('Run saved', `${run.step} events, ${plural(run.journal.length, 'command')}`, 'good');
+      notify(
+        'Run saved',
+        `${run.step} events, ${plural(run.journal.length, 'command')}`,
+        'good',
+      );
     } catch (e) {
       notify('Not saved', (e as Error).message, 'bad');
     }
@@ -328,18 +395,29 @@ function Runs() {
       onConfirm: () => {
         const checked = savedRunSchema.safeParse(run);
         if (!checked.success)
-          return notify('Replay failed', 'This run was saved in a form that is no longer valid.', 'bad');
-        restoreRun(checked.data).catch((e: Error) => notify('Replay failed', e.message, 'bad'));
+          return notify(
+            'Replay failed',
+            'This run was saved in a form that is no longer valid.',
+            'bad',
+          );
+        restoreRun(checked.data).catch((e: Error) =>
+          notify('Replay failed', e.message, 'bad'),
+        );
       },
     });
   const importFile = async (f: File | undefined) => {
     if (!f) return;
     try {
-      if (f.size > 20_000_000) throw new Error('This file is larger than 20 MB.');
+      if (f.size > 20_000_000)
+        throw new Error('This file is larger than 20 MB.');
       const run = parseJson(savedRunSchema, await f.text());
       if (!(await putRun(run))) throw new Error(REFUSED);
       refresh();
-      notify(`Imported “${run.name}”`, `${run.step} events. Press Replay to rebuild it.`, 'good');
+      notify(
+        `Imported “${run.name}”`,
+        `${run.step} events. Press Replay to rebuild it.`,
+        'good',
+      );
     } catch (e) {
       notify('Cannot import this run', (e as Error).message, 'bad');
     }
@@ -347,8 +425,9 @@ function Runs() {
   return (
     <div className="page">
       <p className="muted">
-        A run is stored as its starting configuration plus every command with its exact position. Replaying it
-        rebuilds the same machine, event by event.
+        A run is stored as its starting configuration plus every command with
+        its exact position. Replaying it rebuilds the same machine, event by
+        event.
       </p>
       <form
         className="toolbar"
@@ -386,8 +465,16 @@ function Runs() {
       <DataTable
         caption="Recorded runs"
         columns={[
-          { key: 'n', label: 'Name', cell: (r: StoredRun) => <strong>{r.name}</strong> },
-          { key: 'w', label: 'Saved', cell: (r) => new Date(r.savedAt).toLocaleString() },
+          {
+            key: 'n',
+            label: 'Name',
+            cell: (r: StoredRun) => <strong>{r.name}</strong>,
+          },
+          {
+            key: 'w',
+            label: 'Saved',
+            cell: (r) => new Date(r.savedAt).toLocaleString(),
+          },
           { key: 'e', label: 'Events', num: true, cell: (r) => r.step },
           { key: 't', label: 'Virtual ms', num: true, cell: (r) => r.time },
           {
@@ -444,8 +531,9 @@ function Checks() {
   return (
     <div className="page">
       <p className="muted">
-        These statements must hold in every state of the machine. The test suite checks them after each event
-        of hundreds of random workloads; here you can check the live machine.
+        These statements must hold in every state of the machine. The test suite
+        checks them after each event of hundreds of random workloads; here you
+        can check the live machine.
       </p>
       <div className="toolbar">
         <Button kind="primary" onClick={run}>
@@ -453,13 +541,20 @@ function Checks() {
         </Button>
         {reports && (
           <span className={`tag ${bad.length ? 'bad' : 'good'}`}>
-            {bad.length ? `${bad.length} violated` : `all ${reports.length} hold`} at {at} ms
+            {bad.length
+              ? `${bad.length} violated`
+              : `all ${reports.length} hold`}{' '}
+            at {at} ms
           </span>
         )}
       </div>
       <DataTable
         columns={[
-          { key: 'i', label: 'Invariant', cell: (r: InvariantReport) => r.name },
+          {
+            key: 'i',
+            label: 'Invariant',
+            cell: (r: InvariantReport) => r.name,
+          },
           {
             key: 's',
             label: 'Result',

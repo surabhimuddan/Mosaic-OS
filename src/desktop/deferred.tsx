@@ -1,13 +1,8 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 
-/**
- * Load a component's code when it is first shown.
- *
- * Not `React.lazy`: React fills in what a Suspense boundary was waiting for at a low priority, and starts
- * over whenever something more urgent changes. The running machine changes the screen several times a
- * second, so on a slow computer a demanding app never got past "Loading". An ordinary state update is
- * rendered in one go.
- */
+// React.lazy got stuck on "Loading" on slow machines: the kernel updates
+// several times a second and React kept restarting the render. Plain state
+// works.
 export function deferred<P extends object>(
   load: () => Promise<{ default: ComponentType<P> }>,
   waiting: ReactNode,
@@ -28,7 +23,7 @@ export function deferred<P extends object>(
       );
       return () => void (shown = false);
     }, [App]);
-    // For the error boundary around the app, which offers to try again.
+    // let the error boundary handle it
     if (failure) throw failure.reason;
     return App ? <App {...props} /> : waiting;
   };

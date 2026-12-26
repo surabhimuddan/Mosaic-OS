@@ -1,5 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import type { VmProblem, VmState } from '../../kernel/synchronization/ConcurrencyVM';
+import type {
+  VmProblem,
+  VmState,
+} from '../../kernel/synchronization/ConcurrencyVM';
 import {
   criticalSectionProblem,
   diningProblem,
@@ -13,7 +16,14 @@ import {
 } from '../../kernel/synchronization/Problems';
 import { Hint } from '../../ui/Hint';
 import { NumberField, Select } from '../../ui/controls';
-import { BufferBelt, DiningTable, PetersonGate, RaceDesk, ReadingRoom, Sections } from './visuals';
+import {
+  BufferBelt,
+  DiningTable,
+  PetersonGate,
+  RaceDesk,
+  ReadingRoom,
+  Sections,
+} from './visuals';
 import { VmPlayer } from './VmPlayer';
 
 export const LABS = [
@@ -33,7 +43,6 @@ interface Setup {
   hint: ReactNode;
 }
 
-/** One concurrency problem with its own configuration, drawing and explanation. */
 export function SyncLab({ id }: { id: LabId }) {
   const Lab = {
     race: Race,
@@ -72,9 +81,19 @@ function Race() {
             label="Protection"
             value={guard}
             onChange={setGuard}
-            options={choose({ none: 'None', mutex: 'Mutex', semaphore: 'Binary semaphore' })}
+            options={choose({
+              none: 'None',
+              mutex: 'Mutex',
+              semaphore: 'Binary semaphore',
+            })}
           />
-          <NumberField label="Increments per thread" value={n} min={1} max={3} onChange={setN} />
+          <NumberField
+            label="Increments per thread"
+            value={n}
+            min={1}
+            max={3}
+            onChange={setN}
+          />
         </>
       }
       visual={(s) => <RaceDesk p={problem} s={s} />}
@@ -84,7 +103,9 @@ function Race() {
 }
 
 function Critical() {
-  const [protocol, setProtocol] = useState<'none' | 'broken-flag' | 'mutex'>('broken-flag');
+  const [protocol, setProtocol] = useState<'none' | 'broken-flag' | 'mutex'>(
+    'broken-flag',
+  );
   const problem = useMemo(() => criticalSectionProblem(protocol), [protocol]);
   return (
     <Frame
@@ -94,7 +115,11 @@ function Critical() {
           label="Entry protocol"
           value={protocol}
           onChange={setProtocol}
-          options={choose({ none: 'None', 'broken-flag': 'Check a flag, then set it', mutex: 'Mutex' })}
+          options={choose({
+            none: 'None',
+            'broken-flag': 'Check a flag, then set it',
+            mutex: 'Mutex',
+          })}
         />
       }
       visual={(s) => <Sections p={problem} s={s} />}
@@ -104,7 +129,9 @@ function Critical() {
 }
 
 function Peterson() {
-  const [variant, setVariant] = useState<'correct' | 'swapped' | 'no-turn'>('correct');
+  const [variant, setVariant] = useState<'correct' | 'swapped' | 'no-turn'>(
+    'correct',
+  );
   const problem = useMemo(() => petersonProblem(variant), [variant]);
   return (
     <Frame
@@ -133,11 +160,18 @@ function Producer() {
   const [producers, setProducers] = useState(1);
   const [consumers, setConsumers] = useState(1);
   const [items, setItems] = useState(3);
-  // Items must divide evenly among consumers, so round the work up until they do, and say so.
+  // items have to divide evenly between the consumers
   let each = items;
   while ((producers * each) % consumers) each++;
   const problem = useMemo(
-    () => producerConsumerProblem({ variant, capacity, producers, consumers, items: each }),
+    () =>
+      producerConsumerProblem({
+        variant,
+        capacity,
+        producers,
+        consumers,
+        items: each,
+      }),
     [variant, capacity, producers, consumers, each],
   );
   return (
@@ -156,13 +190,38 @@ function Producer() {
               unprotected: 'None',
             })}
           />
-          <NumberField label="Buffer slots" value={capacity} min={1} max={8} onChange={setCapacity} />
-          <NumberField label="Producers" value={producers} min={1} max={3} onChange={setProducers} />
-          <NumberField label="Consumers" value={consumers} min={1} max={3} onChange={setConsumers} />
-          <NumberField label="Items each" value={items} min={1} max={4} onChange={setItems} />
+          <NumberField
+            label="Buffer slots"
+            value={capacity}
+            min={1}
+            max={8}
+            onChange={setCapacity}
+          />
+          <NumberField
+            label="Producers"
+            value={producers}
+            min={1}
+            max={3}
+            onChange={setProducers}
+          />
+          <NumberField
+            label="Consumers"
+            value={consumers}
+            min={1}
+            max={3}
+            onChange={setConsumers}
+          />
+          <NumberField
+            label="Items each"
+            value={items}
+            min={1}
+            max={4}
+            onChange={setItems}
+          />
           {each !== items && (
             <p className="small muted" role="status">
-              Each producer makes {each}, so that {consumers} consumers can share them equally.
+              Each producer makes {each}, so that {consumers} consumers can
+              share them equally.
             </p>
           )}
         </>
@@ -178,7 +237,14 @@ function Readers() {
   const [readers, setReaders] = useState(3);
   const [writers, setWriters] = useState(1);
   const problem = useMemo(
-    () => readersWritersProblem({ readers, writers, rounds: 2, policy, accessSteps: 8 }),
+    () =>
+      readersWritersProblem({
+        readers,
+        writers,
+        rounds: 2,
+        policy,
+        accessSteps: 8,
+      }),
     [readers, writers, policy],
   );
   return (
@@ -190,10 +256,26 @@ function Readers() {
             label="Policy"
             value={policy}
             onChange={setPolicy}
-            options={choose({ readers: 'Readers first', writers: 'Writers first', fair: 'Fair (turnstile)' })}
+            options={choose({
+              readers: 'Readers first',
+              writers: 'Writers first',
+              fair: 'Fair (turnstile)',
+            })}
           />
-          <NumberField label="Readers" value={readers} min={1} max={5} onChange={setReaders} />
-          <NumberField label="Writers" value={writers} min={1} max={3} onChange={setWriters} />
+          <NumberField
+            label="Readers"
+            value={readers}
+            min={1}
+            max={5}
+            onChange={setReaders}
+          />
+          <NumberField
+            label="Writers"
+            value={writers}
+            min={1}
+            max={3}
+            onChange={setWriters}
+          />
         </>
       }
       visual={(s) => <ReadingRoom p={problem} s={s} />}
@@ -222,7 +304,13 @@ function Dining() {
               limited: 'One seat fewer',
             })}
           />
-          <NumberField label="Philosophers" value={n} min={2} max={7} onChange={setN} />
+          <NumberField
+            label="Philosophers"
+            value={n}
+            min={2}
+            max={7}
+            onChange={setN}
+          />
         </>
       }
       visual={(s) => <DiningTable p={problem} s={s} n={n} />}

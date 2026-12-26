@@ -1,6 +1,6 @@
 import type { SchedulerPolicy } from './Scheduler';
 
-/** Non-preemptive. Ties go to the earlier arrival, then the lower thread id. */
+// ties: earlier arrival, then lower thread id
 export const SJF: SchedulerPolicy = {
   id: 'sjf',
   name: 'Shortest Job First',

@@ -5,11 +5,17 @@ export interface BootStep {
   label: string;
   detail?: string;
   ms: number;
-  /** Until the line appears, in ms. */
+  // ms
   delay: number;
 }
 
-export function BootScreen({ steps, onSkip }: { steps: BootStep[]; onSkip: () => void }) {
+export function BootScreen({
+  steps,
+  onSkip,
+}: {
+  steps: BootStep[];
+  onSkip: () => void;
+}) {
   return (
     <main className="boot" aria-label="Starting MOSAIC OS">
       <div className="boot-inner">

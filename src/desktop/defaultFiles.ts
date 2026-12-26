@@ -1,6 +1,5 @@
 import type { FsImage } from '../kernel/filesystem/VirtualFileSystem';
 
-/** The disk of a fresh installation. */
 export const DEFAULT_FILES: FsImage = {
   dirs: ['/home', '/home/notes', '/home/examples', '/etc', '/tmp'],
   files: [
@@ -19,7 +18,10 @@ export const DEFAULT_FILES: FsImage = {
       content:
         'turnaround = completion - arrival\nwaiting    = turnaround - burst\nresponse   = first dispatch - arrival\nphysical   = frame * page size + offset\nEAT        = h(t + m) + (1 - h)(t + 2m)\n',
     },
-    { path: '/home/examples/references.txt', content: '7 0 1 2 0 3 0 4 2 3 0 3 2 1 2 0 1 7 0 1\n' },
+    {
+      path: '/home/examples/references.txt',
+      content: '7 0 1 2 0 3 0 4 2 3 0 3 2 1 2 0 1 7 0 1\n',
+    },
     { path: '/home/examples/belady.txt', content: '1 2 3 4 1 2 5 1 2 3 4 5\n' },
     { path: '/etc/motd', content: 'See what happens beneath the desktop.\n' },
   ],

@@ -8,13 +8,14 @@ export interface Translation {
   explanation: string;
 }
 
-/** Split a virtual address and map it through a single-level page table (null = not resident). */
+// null = not in memory
 export function translate(
   address: number,
   pageSize: number,
   pageTable: readonly (number | null)[],
 ): Translation {
-  if (!Number.isInteger(pageSize) || pageSize < 1) throw new Error('Page size must be a positive integer');
+  if (!Number.isInteger(pageSize) || pageSize < 1)
+    throw new Error('Page size must be a positive integer');
   if (!Number.isInteger(address) || address < 0)
     throw new Error('The address must be a non-negative integer');
   const page = Math.floor(address / pageSize);
@@ -50,18 +51,23 @@ export function translate(
   };
 }
 
-/**
- * Effective access time for a serial TLB lookup, a single-level page table and no page faults:
- * EAT = h(t + m) + (1 - h)(t + 2m). Not valid for multilevel tables, which need more than two
- * memory accesses on a miss; pass `levels` for those.
- */
-export function effectiveAccessTime(h: number, t: number, m: number, levels = 1): number {
+// EAT = h(t + m) + (1 - h)(t + 2m), with `levels` for multilevel tables
+export function effectiveAccessTime(
+  h: number,
+  t: number,
+  m: number,
+  levels = 1,
+): number {
   if (h < 0 || h > 1) throw new Error('The hit ratio must be between 0 and 1');
   return h * (t + m) + (1 - h) * (t + (levels + 1) * m);
 }
 
-/** EAT with page faults: (1 - p) * memory + p * fault service. */
-export function demandPagingAccessTime(p: number, memory: number, fault: number): number {
+// (1 - p) * memory + p * fault service
+export function demandPagingAccessTime(
+  p: number,
+  memory: number,
+  fault: number,
+): number {
   if (p < 0 || p > 1) throw new Error('The fault rate must be between 0 and 1');
   return (1 - p) * memory + p * fault;
 }
@@ -73,9 +79,14 @@ export interface TlbStep {
   evicted: number | null;
 }
 
-/** An isolated TLB over a page reference string, all pages assumed resident. */
-export function simulateTlb(pages: readonly number[], entries: number, policy: 'lru' | 'fifo') {
-  if (!Number.isInteger(entries) || entries < 1) throw new Error('The TLB needs at least one entry');
+// every page counts as resident
+export function simulateTlb(
+  pages: readonly number[],
+  entries: number,
+  policy: 'lru' | 'fifo',
+) {
+  if (!Number.isInteger(entries) || entries < 1)
+    throw new Error('The TLB needs at least one entry');
   let tlb: number[] = []; // victim end first
   const steps: TlbStep[] = [];
   let hits = 0;
@@ -91,5 +102,10 @@ export function simulateTlb(pages: readonly number[], entries: number, policy: '
     }
     steps.push({ page, hit, entries: [...tlb], evicted });
   }
-  return { steps, hits, misses: pages.length - hits, hitRatio: pages.length ? hits / pages.length : 0 };
+  return {
+    steps,
+    hits,
+    misses: pages.length - hits,
+    hitRatio: pages.length ? hits / pages.length : 0,
+  };
 }

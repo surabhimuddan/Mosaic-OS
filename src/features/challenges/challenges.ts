@@ -1,4 +1,8 @@
-import type { DiskAlgorithmId, ReplacementId, SchedulerId } from '../../kernel/core/SystemConfig';
+import type {
+  DiskAlgorithmId,
+  ReplacementId,
+  SchedulerId,
+} from '../../kernel/core/SystemConfig';
 import {
   checkSafety,
   validateSequence,
@@ -18,11 +22,18 @@ import {
   type FitStrategy,
   type MemoryOp,
 } from '../../kernel/memory/ContiguousAllocation';
-import { parseReferenceString, simulateReplacement } from '../../kernel/memory/PageReplacement';
+import {
+  parseReferenceString,
+  simulateReplacement,
+} from '../../kernel/memory/PageReplacement';
 import { runCpuLab, type JobSpec } from '../../kernel/scheduling/CpuLab';
 import { POLICIES } from '../../kernel/scheduling';
 import { explore } from '../../kernel/synchronization/ConcurrencyVM';
-import { diningProblem, raceProblem, type DiningStrategy } from '../../kernel/synchronization/Problems';
+import {
+  diningProblem,
+  raceProblem,
+  type DiningStrategy,
+} from '../../kernel/synchronization/Problems';
 
 export type Control =
   | {
@@ -32,14 +43,26 @@ export type Control =
       options: { value: string; label: string }[];
       initial: string;
     }
-  | { key: string; label: string; type: 'int'; min: number; max: number; initial: number }
-  | { key: string; label: string; type: 'text'; placeholder: string; initial: string };
+  | {
+      key: string;
+      label: string;
+      type: 'int';
+      min: number;
+      max: number;
+      initial: number;
+    }
+  | {
+      key: string;
+      label: string;
+      type: 'text';
+      placeholder: string;
+      initial: string;
+    };
 
 export type Values = Record<string, string | number>;
 
 export interface Outcome {
   passed: boolean;
-  /** Measured values against their targets. */
   metrics: { label: string; value: string; target: string; ok: boolean }[];
   note?: string;
 }
@@ -50,7 +73,6 @@ export interface Challenge {
   area: 'CPU' | 'Memory' | 'Concurrency' | 'Deadlock' | 'Disk';
   difficulty: 1 | 2 | 3;
   scenario: string;
-  /** The fixed input, as a table. */
   given?: { head: string[]; rows: (string | number)[][] };
   objective: string;
   constraints: string[];
@@ -58,16 +80,33 @@ export interface Challenge {
   evaluate: (v: Values) => Outcome;
   hints: string[];
   explanation: string;
-  /** A known passing answer. Tests use it to prove that the challenge can be solved. */
+  // the tests use this to check that it's solvable
   solution: Values;
 }
 
-const SCHED = (ids: SchedulerId[]) => ids.map((value) => ({ value, label: POLICIES[value].name }));
+const SCHED = (ids: SchedulerId[]) =>
+  ids.map((value) => ({ value, label: POLICIES[value].name }));
 const jobTable = (jobs: JobSpec[], extra = false) => ({
-  head: ['Process', 'Arrival', 'Bursts (CPU, I/O, …)', ...(extra ? ['Priority'] : [])],
-  rows: jobs.map((j) => [j.name, j.arrival, j.bursts.join(', '), ...(extra ? [j.priority ?? 0] : [])]),
+  head: [
+    'Process',
+    'Arrival',
+    'Bursts (CPU, I/O, …)',
+    ...(extra ? ['Priority'] : []),
+  ],
+  rows: jobs.map((j) => [
+    j.name,
+    j.arrival,
+    j.bursts.join(', '),
+    ...(extra ? [j.priority ?? 0] : []),
+  ]),
 });
-const m = (label: string, value: number, op: '≤' | '≥' | '=', target: number, digits = 2) => ({
+const m = (
+  label: string,
+  value: number,
+  op: '≤' | '≥' | '=',
+  target: number,
+  digits = 2,
+) => ({
   label,
   value: Number.isInteger(value) ? String(value) : value.toFixed(digits),
   target: `${op} ${target}`,
@@ -176,14 +215,23 @@ export const CHALLENGES: Challenge[] = [
         options: SCHED(['fcfs', 'sjf', 'srtf', 'rr', 'hrrn']),
         initial: 'fcfs',
       },
-      { key: 'quantum', label: 'Quantum (Round Robin)', type: 'int', min: 1, max: 20, initial: 4 },
+      {
+        key: 'quantum',
+        label: 'Quantum (Round Robin)',
+        type: 'int',
+        min: 1,
+        max: 20,
+        initial: 4,
+      },
     ],
     evaluate: (v) =>
       outcome([
         m(
           'Average waiting (ms)',
-          runCpuLab(convoy, { scheduler: v.scheduler as SchedulerId, quantum: Number(v.quantum) }).system
-            .avgWaiting!,
+          runCpuLab(convoy, {
+            scheduler: v.scheduler as SchedulerId,
+            quantum: Number(v.quantum),
+          }).system.avgWaiting!,
           '≤',
           3.5,
         ),
@@ -202,11 +250,22 @@ export const CHALLENGES: Challenge[] = [
     title: 'Snappy but not frantic',
     area: 'CPU',
     difficulty: 2,
-    scenario: 'Four CPU-bound jobs share a machine on which each context switch costs 1 ms.',
+    scenario:
+      'Four CPU-bound jobs share a machine on which each context switch costs 1 ms.',
     given: jobTable(interactive),
-    objective: 'Average response time of at most 7 ms with at most 10 context switches.',
+    objective:
+      'Average response time of at most 7 ms with at most 10 context switches.',
     constraints: ['Round Robin only', 'Context switch cost 1 ms'],
-    controls: [{ key: 'quantum', label: 'Quantum (ms)', type: 'int', min: 1, max: 15, initial: 1 }],
+    controls: [
+      {
+        key: 'quantum',
+        label: 'Quantum (ms)',
+        type: 'int',
+        min: 1,
+        max: 15,
+        initial: 1,
+      },
+    ],
     evaluate: (v) => {
       const s = runCpuLab(interactive, {
         scheduler: 'rr',
@@ -235,15 +294,31 @@ export const CHALLENGES: Challenge[] = [
     title: 'Find the best quantum',
     area: 'CPU',
     difficulty: 2,
-    scenario: 'For this workload, average turnaround time does not improve steadily as the quantum grows.',
+    scenario:
+      'For this workload, average turnaround time does not improve steadily as the quantum grows.',
     given: jobTable(mixed),
-    objective: 'Choose a quantum that gives the lowest average turnaround time of all quanta from 1 to 12.',
+    objective:
+      'Choose a quantum that gives the lowest average turnaround time of all quanta from 1 to 12.',
     constraints: ['Round Robin', 'No context switch cost'],
-    controls: [{ key: 'quantum', label: 'Quantum (ms)', type: 'int', min: 1, max: 12, initial: 2 }],
+    controls: [
+      {
+        key: 'quantum',
+        label: 'Quantum (ms)',
+        type: 'int',
+        min: 1,
+        max: 12,
+        initial: 2,
+      },
+    ],
     evaluate: (v) => {
-      const tat = (q: number) => runCpuLab(mixed, { scheduler: 'rr', quantum: q }).system.avgTurnaround!;
-      const best = Math.min(...Array.from({ length: 12 }, (_, i) => tat(i + 1)));
-      return outcome([m('Average turnaround (ms)', tat(Number(v.quantum)), '≤', best)]);
+      const tat = (q: number) =>
+        runCpuLab(mixed, { scheduler: 'rr', quantum: q }).system.avgTurnaround!;
+      const best = Math.min(
+        ...Array.from({ length: 12 }, (_, i) => tat(i + 1)),
+      );
+      return outcome([
+        m('Average turnaround (ms)', tat(Number(v.quantum)), '≤', best),
+      ]);
     },
     hints: [
       'Try a few values and write the results down.',
@@ -276,7 +351,14 @@ export const CHALLENGES: Challenge[] = [
         options: SCHED(['priority-preemptive', 'priority-aging']),
         initial: 'priority-preemptive',
       },
-      { key: 'aging', label: 'Aging interval (ms)', type: 'int', min: 1, max: 50, initial: 20 },
+      {
+        key: 'aging',
+        label: 'Aging interval (ms)',
+        type: 'int',
+        min: 1,
+        max: 50,
+        initial: 20,
+      },
     ],
     evaluate: (v) => {
       const r = runCpuLab(starving, {
@@ -286,7 +368,12 @@ export const CHALLENGES: Challenge[] = [
       const others = r.processes.slice(1);
       return outcome([
         m('Report waits (ms)', r.processes[0].waiting, '≤', 36),
-        m('Others wait on average (ms)', others.reduce((a, p) => a + p.waiting, 0) / others.length, '≤', 2.5),
+        m(
+          'Others wait on average (ms)',
+          others.reduce((a, p) => a + p.waiting, 0) / others.length,
+          '≤',
+          2.5,
+        ),
       ]);
     },
     hints: [
@@ -324,7 +411,11 @@ export const CHALLENGES: Challenge[] = [
       outcome([
         m(
           'Page faults',
-          simulateReplacement(parseReferenceString(WS), 3, v.policy as ReplacementId).faults,
+          simulateReplacement(
+            parseReferenceString(WS),
+            3,
+            v.policy as ReplacementId,
+          ).faults,
           '≤',
           8,
         ),
@@ -342,8 +433,10 @@ export const CHALLENGES: Challenge[] = [
     title: 'Summon Belady',
     area: 'Memory',
     difficulty: 3,
-    scenario: 'Intuition says that more memory never hurts. Prove intuition wrong.',
-    objective: 'Enter a reference string that makes FIFO fault more often with 4 frames than with 3.',
+    scenario:
+      'Intuition says that more memory never hurts. Prove intuition wrong.',
+    objective:
+      'Enter a reference string that makes FIFO fault more often with 4 frames than with 3.',
     constraints: ['At most 20 references', 'FIFO replacement'],
     controls: [
       {
@@ -384,11 +477,23 @@ export const CHALLENGES: Challenge[] = [
     scenario: `Four processes share three resource types. Available = (${BANK.available.join(', ')}).`,
     given: {
       head: ['Process', 'Allocation', 'Max'],
-      rows: BANK.allocation.map((a, i) => [`P${i}`, a.join(' '), BANK.max[i].join(' ')]),
+      rows: BANK.allocation.map((a, i) => [
+        `P${i}`,
+        a.join(' '),
+        BANK.max[i].join(' '),
+      ]),
     },
     objective: 'Give an order in which every process can finish.',
     constraints: ['Any valid order is accepted'],
-    controls: [{ key: 'seq', label: 'Sequence', type: 'text', placeholder: 'P0 P1 P2 P3', initial: '' }],
+    controls: [
+      {
+        key: 'seq',
+        label: 'Sequence',
+        type: 'text',
+        placeholder: 'P0 P1 P2 P3',
+        initial: '',
+      },
+    ],
     evaluate: (v) => {
       const seq = String(v.seq)
         .split(/[^0-9]+/)
@@ -396,7 +501,14 @@ export const CHALLENGES: Challenge[] = [
         .map(Number);
       const r = validateSequence(BANK, seq);
       return outcome(
-        [{ label: 'Sequence', value: r.valid ? 'safe' : 'not safe', target: 'safe', ok: r.valid }],
+        [
+          {
+            label: 'Sequence',
+            value: r.valid ? 'safe' : 'not safe',
+            target: 'safe',
+            ok: r.valid,
+          },
+        ],
         r.valid ? undefined : r.reason,
       );
     },
@@ -422,7 +534,11 @@ export const CHALLENGES: Challenge[] = [
       'Same state as Safe Passage. Every unit P0 asks for exists and is available, and yet the banker may refuse.',
     given: {
       head: ['Process', 'Allocation', 'Max'],
-      rows: BANK.allocation.map((a, i) => [`P${i}`, a.join(' '), BANK.max[i].join(' ')]),
+      rows: BANK.allocation.map((a, i) => [
+        `P${i}`,
+        a.join(' '),
+        BANK.max[i].join(' '),
+      ]),
     },
     objective:
       'Find a request that is within P0’s need and within Available, but would leave the system unsafe.',
@@ -436,9 +552,20 @@ export const CHALLENGES: Challenge[] = [
       initial: 0,
     })),
     evaluate: (v) => {
-      const r = requestResources(BANK, 0, [Number(v.A), Number(v.B), Number(v.C)]);
+      const r = requestResources(BANK, 0, [
+        Number(v.A),
+        Number(v.B),
+        Number(v.C),
+      ]);
       return outcome(
-        [{ label: 'Verdict', value: r.kind, target: 'unsafe', ok: r.kind === 'unsafe' }],
+        [
+          {
+            label: 'Verdict',
+            value: r.kind,
+            target: 'unsafe',
+            ok: r.kind === 'unsafe',
+          },
+        ],
         r.message,
       );
     },
@@ -459,22 +586,31 @@ export const CHALLENGES: Challenge[] = [
     scenario: `Four processes are deadlocked. Available = (${LOCKED.available.join(', ')}).`,
     given: {
       head: ['Process', 'Holds', 'Requests'],
-      rows: LOCKED.allocation.map((a, i) => [`P${i}`, a.join(' '), LOCKED.request[i].join(' ')]),
+      rows: LOCKED.allocation.map((a, i) => [
+        `P${i}`,
+        a.join(' '),
+        LOCKED.request[i].join(' '),
+      ]),
     },
-    objective: 'Terminate exactly one process so that all the others can finish.',
+    objective:
+      'Terminate exactly one process so that all the others can finish.',
     constraints: ['One victim'],
     controls: [
       {
         key: 'victim',
         label: 'Victim',
         type: 'select',
-        options: [0, 1, 2, 3].map((i) => ({ value: String(i), label: `P${i}` })),
+        options: [0, 1, 2, 3].map((i) => ({
+          value: String(i),
+          label: `P${i}`,
+        })),
         initial: '0',
       },
     ],
     evaluate: (v) => {
       const p = Number(v.victim);
-      const zero = (rows: number[][]) => rows.map((r, i) => (i === p ? r.map(() => 0) : r));
+      const zero = (rows: number[][]) =>
+        rows.map((r, i) => (i === p ? r.map(() => 0) : r));
       const left = detectDeadlock({
         available: LOCKED.available.map((x, j) => x + LOCKED.allocation[p][j]),
         allocation: zero(LOCKED.allocation),
@@ -482,7 +618,9 @@ export const CHALLENGES: Challenge[] = [
       }).deadlocked;
       return outcome(
         [m('Still deadlocked', left.length, '=', 0)],
-        left.length ? `Still stuck: ${left.map((x) => `P${x}`).join(', ')}` : undefined,
+        left.length
+          ? `Still stuck: ${left.map((x) => `P${x}`).join(', ')}`
+          : undefined,
       );
     },
     hints: [
@@ -498,9 +636,13 @@ export const CHALLENGES: Challenge[] = [
     title: 'Dinner without disaster',
     area: 'Concurrency',
     difficulty: 1,
-    scenario: 'Three philosophers, three forks. If all pick up the left fork at once, nobody ever eats.',
-    objective: 'Choose a protocol that is free of deadlock in every possible interleaving.',
-    constraints: ['Checked by exploring all interleavings, not by one lucky run'],
+    scenario:
+      'Three philosophers, three forks. If all pick up the left fork at once, nobody ever eats.',
+    objective:
+      'Choose a protocol that is free of deadlock in every possible interleaving.',
+    constraints: [
+      'Checked by exploring all interleavings, not by one lucky run',
+    ],
     controls: [
       {
         key: 'strategy',
@@ -524,7 +666,12 @@ export const CHALLENGES: Challenge[] = [
           target: 'none',
           ok: e.deadlock === null,
         },
-        { label: 'States explored', value: String(e.states), target: 'all', ok: e.complete },
+        {
+          label: 'States explored',
+          value: String(e.states),
+          target: 'all',
+          ok: e.complete,
+        },
       ]);
     },
     hints: [
@@ -540,7 +687,8 @@ export const CHALLENGES: Challenge[] = [
     title: 'Stop the race',
     area: 'Concurrency',
     difficulty: 1,
-    scenario: 'Two threads increment a shared counter twice each. The result should be 4 but often is not.',
+    scenario:
+      'Two threads increment a shared counter twice each. The result should be 4 but often is not.',
     objective: 'Make 4 the only possible result.',
     constraints: ['Verified over all interleavings'],
     controls: [
@@ -551,7 +699,10 @@ export const CHALLENGES: Challenge[] = [
         options: [
           { value: 'none', label: 'None' },
           { value: 'mutex', label: 'Mutex around read-add-write' },
-          { value: 'semaphore', label: 'Binary semaphore around read-add-write' },
+          {
+            value: 'semaphore',
+            label: 'Binary semaphore around read-add-write',
+          },
         ],
         initial: 'none',
       },
@@ -561,13 +712,19 @@ export const CHALLENGES: Challenge[] = [
       return outcome([
         {
           label: 'Possible results',
-          value: e.outcomes.map((o) => o.outcome.replace('counter = ', '')).join(', '),
+          value: e.outcomes
+            .map((o) => o.outcome.replace('counter = ', ''))
+            .join(', '),
           target: '4',
-          ok: e.outcomes.length === 1 && e.outcomes[0].outcome === 'counter = 4',
+          ok:
+            e.outcomes.length === 1 && e.outcomes[0].outcome === 'counter = 4',
         },
       ]);
     },
-    hints: ['counter++ is three steps, not one.', 'All three steps must happen without interference.'],
+    hints: [
+      'counter++ is three steps, not one.',
+      'All three steps must happen without interference.',
+    ],
     explanation:
       'Mutual exclusion makes read-add-write atomic with respect to the other thread, so no update can be lost.',
     solution: { protection: 'mutex' },
@@ -577,7 +734,8 @@ export const CHALLENGES: Challenge[] = [
     title: 'Calm the disk head',
     area: 'Disk',
     difficulty: 2,
-    scenario: 'Requests: 95, 180, 34, 119, 11, 123, 62, 64. The head is at cylinder 50 of 0–199.',
+    scenario:
+      'Requests: 95, 180, 34, 119, 11, 123, 62, 64. The head is at cylinder 50 of 0–199.',
     objective: 'Total head movement of at most 210 cylinders, without SSTF.',
     constraints: ['SSTF is banned because it can starve distant requests'],
     controls: [
@@ -585,10 +743,12 @@ export const CHALLENGES: Challenge[] = [
         key: 'algorithm',
         label: 'Algorithm',
         type: 'select',
-        options: (['fcfs', 'scan', 'cscan', 'look', 'clook'] as const).map((value) => ({
-          value,
-          label: DISK_NAMES[value],
-        })),
+        options: (['fcfs', 'scan', 'cscan', 'look', 'clook'] as const).map(
+          (value) => ({
+            value,
+            label: DISK_NAMES[value],
+          }),
+        ),
         initial: 'fcfs',
       },
       {
@@ -607,7 +767,9 @@ export const CHALLENGES: Challenge[] = [
         m(
           'Head movement',
           simulateDisk(v.algorithm as DiskAlgorithmId, {
-            requests: [95, 180, 34, 119, 11, 123, 62, 64].map((cylinder) => ({ cylinder })),
+            requests: [95, 180, 34, 119, 11, 123, 62, 64].map((cylinder) => ({
+              cylinder,
+            })),
             head: 50,
             direction: Number(v.direction) as 1 | -1,
             min: 0,
@@ -617,7 +779,10 @@ export const CHALLENGES: Challenge[] = [
           210,
         ),
       ]),
-    hints: ['Which end is closer to the head?', 'Do not travel to a physical end that has no request.'],
+    hints: [
+      'Which end is closer to the head?',
+      'Do not travel to a physical end that has no request.',
+    ],
     explanation:
       'LOOK towards 0 clears the two low requests first, then sweeps up once: 50→11 (39) and 11→180 (169), 208 in total. SCAN wastes the trip to cylinder 0.',
     solution: { algorithm: 'look', direction: '-1' },
@@ -651,7 +816,10 @@ export const CHALLENGES: Challenge[] = [
     ],
     evaluate: (v) => {
       const r = runFit(FRAG_OPS, v.strategy as FitStrategy, 1000);
-      return outcome([m('Failed allocations', r.failed, '=', 0)], r.log.find((l) => !l.ok)?.text);
+      return outcome(
+        [m('Failed allocations', r.failed, '=', 0)],
+        r.log.find((l) => !l.ok)?.text,
+      );
     },
     hints: [
       'F, G and H are 150, 160 and 240 KB. Which holes match them?',
@@ -669,7 +837,10 @@ export const CHALLENGES: Challenge[] = [
     scenario:
       'Memory of 600 KB holds A(100), B(100), C(100), D(100), E(100), F(100). You may free exactly two of them, then optionally compact.',
     objective: 'Place a 200 KB process while copying at most 100 KB.',
-    constraints: ['Free exactly two different blocks', 'Copy cost = KB moved by compaction'],
+    constraints: [
+      'Free exactly two different blocks',
+      'Copy cost = KB moved by compaction',
+    ],
     controls: [
       {
         key: 'x',
@@ -707,12 +878,20 @@ export const CHALLENGES: Challenge[] = [
       if (v.compact === 'yes') ({ state: s, moved } = compact(s));
       const st = memoryStats(s);
       return outcome([
-        { label: 'Blocks freed', value: String(v.x === v.y ? 1 : 2), target: '= 2', ok: v.x !== v.y },
+        {
+          label: 'Blocks freed',
+          value: String(v.x === v.y ? 1 : 2),
+          target: '= 2',
+          ok: v.x !== v.y,
+        },
         m('Largest hole (KB)', st.largestHole, '≥', 200),
         m('Copied (KB)', moved, '≤', 100),
       ]);
     },
-    hints: ['Adjacent holes merge by themselves.', 'If the two holes touch, no copying is needed at all.'],
+    hints: [
+      'Adjacent holes merge by themselves.',
+      'If the two holes touch, no copying is needed at all.',
+    ],
     explanation:
       'Freeing neighbours lets coalescing create a 200 KB hole for free. Compaction works for any pair but pays for every block it slides.',
     solution: { x: 'E', y: 'F', compact: 'no' },

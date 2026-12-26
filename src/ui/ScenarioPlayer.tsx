@@ -1,7 +1,11 @@
 import { useMemo, useState } from 'react';
 import { scenarioById } from '../features/scenarios/scenarios';
 import { Session } from '../kernel/debugging/Session';
-import { buildView, diffViews, type KernelView } from '../kernel/debugging/View';
+import {
+  buildView,
+  diffViews,
+  type KernelView,
+} from '../kernel/debugging/View';
 import type { GanttSegment } from '../kernel/metrics/Timeline';
 import { Kernel } from '../kernel/core/Kernel';
 import { Recorder } from '../kernel/metrics/Timeline';
@@ -21,14 +25,23 @@ const viewAt = (session: Session, step: number): KernelView => {
   return buildView(new Kernel(session.stateAt(step), rec));
 };
 
-/** Runs a prepared scenario on its own private machine and lets the student move through its events. */
-export function ScenarioPlayer({ id, showMemory }: { id: string; showMemory?: boolean }) {
+// runs on its own kernel, not on the live one
+export function ScenarioPlayer({
+  id,
+  showMemory,
+}: {
+  id: string;
+  showMemory?: boolean;
+}) {
   const sc = scenarioById(id);
   const base = sc.config.scheduler ?? 'fcfs';
   const [scheduler, setScheduler] = useState<SchedulerId>(base);
   const [quantum, setQuantum] = useState(sc.config.quantum ?? 4);
   const { session, total } = useMemo(() => {
-    const s = new Session({ ...sc.config, scheduler, quantum }, { interval: 60 });
+    const s = new Session(
+      { ...sc.config, scheduler, quantum },
+      { interval: 60 },
+    );
     for (const c of sc.setup) s.dispatch(structuredClone(c));
     s.run(MAX_EVENTS);
     return { session: s, total: s.step };
@@ -47,11 +60,16 @@ export function ScenarioPlayer({ id, showMemory }: { id: string; showMemory?: bo
     .filter((g) => g.start < now || st.index === total)
     .map((g) => (g.end > now && st.index < total ? { ...g, end: now } : g));
   const picked = bar?.of === session ? bar.g : null;
-  const why = picked && session.kernel.rec.log.items.find((e) => e.seq === picked.decision);
+  const why =
+    picked &&
+    session.kernel.rec.log.items.find((e) => e.seq === picked.decision);
   const fresh = log.filter((e) => e.step === st.index);
   const shared = [
     ...view.shared.map(([k, v]) => [`shared ${k}`, String(v)]),
-    ...view.mutexes.map((m) => [`mutex ${m.name}`, m.owner === null ? 'free' : 'held']),
+    ...view.mutexes.map((m) => [
+      `mutex ${m.name}`,
+      m.owner === null ? 'free' : 'held',
+    ]),
     ...view.semaphores.map((s) => [`semaphore ${s.name}`, String(s.value)]),
     ...view.channels.map((c) => [
       `channel ${c.name}`,
@@ -73,10 +91,19 @@ export function ScenarioPlayer({ id, showMemory }: { id: string; showMemory?: bo
           label="Scheduler"
           value={scheduler}
           onChange={setScheduler}
-          options={SCHEDULERS.map((value) => ({ value, label: POLICIES[value].name }))}
+          options={SCHEDULERS.map((value) => ({
+            value,
+            label: POLICIES[value].name,
+          }))}
         />
         {POLICIES[scheduler].usesQuantum && (
-          <NumberField label="Quantum (ms)" value={quantum} min={1} max={100} onChange={setQuantum} />
+          <NumberField
+            label="Quantum (ms)"
+            value={quantum}
+            min={1}
+            max={100}
+            onChange={setQuantum}
+          />
         )}
       </div>
       <Gantt
@@ -87,7 +114,11 @@ export function ScenarioPlayer({ id, showMemory }: { id: string; showMemory?: bo
         onSelect={(g) => setBar(g && { of: session, g })}
         name={`scenario-${id}`}
       />
-      <StepControls s={st} noun="Event" extra={<span className="mono small">t = {now} ms</span>} />
+      <StepControls
+        s={st}
+        noun="Event"
+        extra={<span className="mono small">t = {now} ms</span>}
+      />
       {why && <Why event={why} config={view.config} />}
       <div className="cols wide">
         <div className="stack tight">
@@ -126,10 +157,18 @@ export function ScenarioPlayer({ id, showMemory }: { id: string; showMemory?: bo
             key: 'p',
             label: 'Process',
             cell: ({ p, t }) => (
-              <ProcChip pid={p.pid} name={p.threads.length > 1 ? `${p.name} / ${t.name}` : p.name} />
+              <ProcChip
+                pid={p.pid}
+                name={p.threads.length > 1 ? `${p.name} / ${t.name}` : p.name}
+              />
             ),
           },
-          { key: 'pp', label: 'Parent', num: true, cell: ({ p }) => p.ppid || '–' },
+          {
+            key: 'pp',
+            label: 'Parent',
+            num: true,
+            cell: ({ p }) => p.ppid || '–',
+          },
           {
             key: 's',
             label: 'State',
@@ -143,7 +182,12 @@ export function ScenarioPlayer({ id, showMemory }: { id: string; showMemory?: bo
           {
             key: 'i',
             label: 'Next instruction',
-            cell: ({ t }) => (t.state === 'TERMINATED' ? '–' : <code>{instrText(t.upcoming[0])}</code>),
+            cell: ({ t }) =>
+              t.state === 'TERMINATED' ? (
+                '–'
+              ) : (
+                <code>{instrText(t.upcoming[0])}</code>
+              ),
           },
           {
             key: 'r',

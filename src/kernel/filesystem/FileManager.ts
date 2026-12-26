@@ -8,11 +8,10 @@ import { VirtualFileSystem, normalizePath } from './VirtualFileSystem';
 interface FileResult {
   message: string;
   action: string;
-  /** Disk blocks the caller must wait for. */
+  // disk blocks the caller has to wait for
   blocks: number[];
 }
 
-/** Connects the virtual file system to processes (descriptors, blocking reads) and to the disk. */
 export class FileManager {
   constructor(private readonly k: Kernel) {}
 
@@ -32,18 +31,27 @@ export class FileManager {
       const node =
         this.vfs.lookup(abs) ??
         (create
-          ? this.vfs.create(abs, 'file', this.k.s.now, this.k.s.config.fileAllocation)
+          ? this.vfs.create(
+              abs,
+              'file',
+              this.k.s.now,
+              this.k.s.config.fileAllocation,
+            )
           : this.vfs.getFile(abs));
       if (node.type !== 'file') this.vfs.getFile(abs);
       const fd = p.nextFd++;
       p.openFiles.push({ fd, inode: node.id, path: abs });
       t.regs.fd = fd;
-      this.k.emit('FILE_OPENED', `${this.k.procs.label(t.pid)} opened ${abs} as fd ${fd}`, {
-        pid: t.pid,
-        tid: t.tid,
-        resource: abs,
-        data: { fd, inode: node.id },
-      });
+      this.k.emit(
+        'FILE_OPENED',
+        `${this.k.procs.label(t.pid)} opened ${abs} as fd ${fd}`,
+        {
+          pid: t.pid,
+          tid: t.tid,
+          resource: abs,
+          data: { fd, inode: node.id },
+        },
+      );
       return { message: String(fd) };
     } catch (e) {
       t.regs.fd = -1;
@@ -58,12 +66,22 @@ export class FileManager {
   read(t: Thread): FileResult {
     const f = this.current(t);
     const node = f && this.k.s.fs.inodes.get(f.inode);
-    if (!node) return { message: '-1 (bad file descriptor)', action: 'reject the call', blocks: [] };
+    if (!node)
+      return {
+        message: '-1 (bad file descriptor)',
+        action: 'reject the call',
+        blocks: [],
+      };
     t.regs.data = node.content;
     this.k.emit(
       'FILE_READ',
       `${this.k.procs.label(t.pid)} reads ${f.path}: ${node.size} bytes in ${plural(node.extent.blocks.length, 'block')}`,
-      { pid: t.pid, tid: t.tid, resource: f.path, data: { blocks: node.extent.blocks } },
+      {
+        pid: t.pid,
+        tid: t.tid,
+        resource: f.path,
+        data: { blocks: node.extent.blocks },
+      },
     );
     return {
       message: String(node.size),
@@ -74,9 +92,19 @@ export class FileManager {
 
   write(t: Thread, content: string): FileResult {
     const f = this.current(t);
-    if (!f) return { message: '-1 (bad file descriptor)', action: 'reject the call', blocks: [] };
+    if (!f)
+      return {
+        message: '-1 (bad file descriptor)',
+        action: 'reject the call',
+        blocks: [],
+      };
     try {
-      const node = this.vfs.write(f.inode, content, this.k.s.now, this.k.s.config.fileAllocation);
+      const node = this.vfs.write(
+        f.inode,
+        content,
+        this.k.s.now,
+        this.k.s.config.fileAllocation,
+      );
       this.k.emit(
         'FILE_WRITTEN',
         `${this.k.procs.label(t.pid)} wrote ${node.size} bytes to ${f.path} in ${plural(node.extent.blocks.length, 'block')}, ${node.strategy} allocation`,
@@ -98,11 +126,19 @@ export class FileManager {
         blocks: sequentialAccessBlocks(node.extent),
       };
     } catch (e) {
-      this.k.emit('SYSTEM_ERROR', `write to ${f.path} failed: ${(e as Error).message}`, {
-        pid: t.pid,
-        tid: t.tid,
-      });
-      return { message: `-1 (${(e as Error).message})`, action: `write ${f.path}`, blocks: [] };
+      this.k.emit(
+        'SYSTEM_ERROR',
+        `write to ${f.path} failed: ${(e as Error).message}`,
+        {
+          pid: t.pid,
+          tid: t.tid,
+        },
+      );
+      return {
+        message: `-1 (${(e as Error).message})`,
+        action: `write ${f.path}`,
+        blocks: [],
+      };
     }
   }
 
@@ -111,18 +147,20 @@ export class FileManager {
     const f = this.current(t);
     if (!f) return false;
     p.openFiles = p.openFiles.filter((x) => x !== f);
-    this.k.emit('FILE_CLOSED', `${this.k.procs.label(t.pid)} closed ${f.path}`, {
-      pid: t.pid,
-      tid: t.tid,
-      resource: f.path,
-    });
+    this.k.emit(
+      'FILE_CLOSED',
+      `${this.k.procs.label(t.pid)} closed ${f.path}`,
+      {
+        pid: t.pid,
+        tid: t.tid,
+        resource: f.path,
+      },
+    );
     return true;
   }
 
-  /**
-   * File operations from the shell and the file manager. They take effect at once, like a write into
-   * a page cache, and the disk traffic they cause is queued behind them as write-back.
-   */
+  // takes effect right away like a page cache, the disk writes are queued
+  // behind it
   command(pid: Pid, op: FsOp): CommandResult {
     const { s } = this.k;
     const v = this.vfs;
@@ -135,13 +173,27 @@ export class FileManager {
       write = true,
     ): CommandResult => {
       s.counters.syscalls++;
-      this.k.emit('SYSTEM_CALL', `${this.k.procs.label(pid)}: ${call}(${args}) = 0`, {
-        pid,
-        resource: call,
-        data: { call, args, action: message, ret: '0', path: 'user → kernel → user' },
-      });
       this.k.emit(
-        op.kind === 'write' ? 'FILE_WRITTEN' : op.kind === 'read' ? 'FILE_READ' : 'FILE_SYSTEM',
+        'SYSTEM_CALL',
+        `${this.k.procs.label(pid)}: ${call}(${args}) = 0`,
+        {
+          pid,
+          resource: call,
+          data: {
+            call,
+            args,
+            action: message,
+            ret: '0',
+            path: 'user → kernel → user',
+          },
+        },
+      );
+      this.k.emit(
+        op.kind === 'write'
+          ? 'FILE_WRITTEN'
+          : op.kind === 'read'
+            ? 'FILE_READ'
+            : 'FILE_SYSTEM',
         message,
         { pid, resource: args, data: { op: op.kind, blocks } },
       );
@@ -194,16 +246,30 @@ export class FileManager {
         const node = v.get(op.path);
         const freed = v.remove(op.path, op.recursive);
         for (const p of s.processes.values())
-          p.openFiles = p.openFiles.filter((f) => f.inode !== node.id && s.fs.inodes.has(f.inode));
-        return done('unlink', op.path, `${op.path} removed, ${plural(freed, 'block')} freed`);
+          p.openFiles = p.openFiles.filter(
+            (f) => f.inode !== node.id && s.fs.inodes.has(f.inode),
+          );
+        return done(
+          'unlink',
+          op.path,
+          `${op.path} removed, ${plural(freed, 'block')} freed`,
+        );
       }
       case 'rename':
         v.rename(op.from, op.to, s.now);
-        return done('rename', `${op.from}, ${op.to}`, `${op.from} renamed to ${op.to}`);
+        return done(
+          'rename',
+          `${op.from}, ${op.to}`,
+          `${op.from} renamed to ${op.to}`,
+        );
       case 'chmod':
         v.get(op.path).writable = op.writable;
         s.fs.version++;
-        return done('chmod', op.path, `${op.path} is now ${op.writable ? 'writable' : 'read-only'}`);
+        return done(
+          'chmod',
+          op.path,
+          `${op.path} is now ${op.writable ? 'writable' : 'read-only'}`,
+        );
     }
   }
 }

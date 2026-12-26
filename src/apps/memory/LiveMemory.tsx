@@ -1,13 +1,24 @@
 import { useState } from 'react';
 import { command, useHistory, useView } from '../../stores/kernel';
 import { notify } from '../../stores/ui';
-import { Button, DataTable, NumberField, Panel, Select, Stats } from '../../ui/controls';
+import {
+  Button,
+  DataTable,
+  NumberField,
+  Panel,
+  Select,
+  Stats,
+} from '../../ui/controls';
 import { ONLINE_REPLACEMENT } from '../../kernel/core/SystemConfig';
 import { translate } from '../../kernel/memory/AddressTranslation';
 import { pct } from '../../ui/format';
-import { EventList, FrameGrid, PageTable, ProcChip } from '../../ui/kernelViews';
+import {
+  EventList,
+  FrameGrid,
+  PageTable,
+  ProcChip,
+} from '../../ui/kernelViews';
 
-/** The real memory of the simulated machine behind the desktop. */
 export function LiveMemory() {
   const view = useView();
   const { log } = useHistory();
@@ -15,7 +26,9 @@ export function LiveMemory() {
   const [frames, setFrames] = useState<number | null>(null);
   const [address, setAddress] = useState(100);
   if (!view) return null;
-  const withPages = view.processes.filter((p) => p.pages > 0 && p.state !== 'TERMINATED');
+  const withPages = view.processes.filter(
+    (p) => p.pages > 0 && p.state !== 'TERMINATED',
+  );
   const picked = withPages.find((p) => p.pid === pid);
   const proc = picked ?? withPages[0];
   const table = view.tables.find((t) => t.pid === proc?.pid)?.entries ?? [];
@@ -27,7 +40,11 @@ export function LiveMemory() {
       table.map((e) => (e.present ? e.frame : null)),
     );
   const faults = log
-    .filter((e) => ['PAGE_FAULT', 'PAGE_EVICTED', 'PAGE_LOADED', 'PAGE_WRITEBACK'].includes(e.type))
+    .filter((e) =>
+      ['PAGE_FAULT', 'PAGE_EVICTED', 'PAGE_LOADED', 'PAGE_WRITEBACK'].includes(
+        e.type,
+      ),
+    )
     .slice(-12)
     .reverse();
   const { counters: c } = view;
@@ -45,14 +62,24 @@ export function LiveMemory() {
           ['fault rate', c.memoryRefs ? pct(c.pageFaults / c.memoryRefs) : '–'],
           ['evictions', c.evictions],
           ['dirty write-backs', c.dirtyEvictions],
-          ['TLB hit rate', c.tlbHits + c.tlbMisses ? pct(c.tlbHits / (c.tlbHits + c.tlbMisses)) : '–'],
+          [
+            'TLB hit rate',
+            c.tlbHits + c.tlbMisses
+              ? pct(c.tlbHits / (c.tlbHits + c.tlbMisses))
+              : '–',
+          ],
         ]}
       />
       <Panel title="Physical frames">
-        <FrameGrid view={view} focusPid={picked?.pid} onPick={setPid} size={42} />
+        <FrameGrid
+          view={view}
+          focusPid={picked?.pid}
+          onPick={setPid}
+          size={42}
+        />
         <p className="small muted">
-          Each cell reads process·page. A corner mark means modified, stripes mean a disk transfer is in
-          progress, K belongs to the kernel.
+          Each cell reads process·page. A corner mark means modified, stripes
+          mean a disk transfer is in progress, K belongs to the kernel.
         </p>
         <div className="toolbar">
           <NumberField
@@ -74,8 +101,13 @@ export function LiveMemory() {
           <Select
             label="Replacement"
             value={view.config.replacement}
-            onChange={(replacement) => run(command({ type: 'configure', patch: { replacement } }))}
-            options={ONLINE_REPLACEMENT.map((value) => ({ value, label: value.toUpperCase() }))}
+            onChange={(replacement) =>
+              run(command({ type: 'configure', patch: { replacement } }))
+            }
+            options={ONLINE_REPLACEMENT.map((value) => ({
+              value,
+              label: value.toUpperCase(),
+            }))}
           />
           <Button
             onClick={() =>
@@ -87,7 +119,11 @@ export function LiveMemory() {
                     pages: 24,
                     priority: 5,
                     program: Array.from({ length: 72 }, (_, i) => [
-                      { op: 'MEM' as const, addr: (i % 24) * view.config.pageSize, write: i % 3 === 0 },
+                      {
+                        op: 'MEM' as const,
+                        addr: (i % 24) * view.config.pageSize,
+                        write: i % 3 === 0,
+                      },
                       { op: 'COMPUTE' as const, ms: 1 },
                     ]).flat(),
                   },
@@ -106,7 +142,10 @@ export function LiveMemory() {
               label="Process"
               value={String(proc.pid)}
               onChange={(v) => setPid(Number(v))}
-              options={withPages.map((p) => ({ value: String(p.pid), label: `P${p.pid} ${p.name}` }))}
+              options={withPages.map((p) => ({
+                value: String(p.pid),
+                label: `P${p.pid} ${p.name}`,
+              }))}
             />
             <PageTable view={view} proc={proc} />
           </Panel>
@@ -118,7 +157,9 @@ export function LiveMemory() {
               max={1_000_000}
               onChange={setAddress}
             />
-            <p className={`note ${t!.status === 'ok' ? 'good' : t!.status === 'invalid' ? 'bad' : 'warn'}`}>
+            <p
+              className={`note ${t!.status === 'ok' ? 'good' : t!.status === 'invalid' ? 'bad' : 'warn'}`}
+            >
               {t!.explanation}
             </p>
             <h3>TLB</h3>
@@ -128,7 +169,12 @@ export function LiveMemory() {
                   key: 'p',
                   label: 'Process',
                   cell: (e) => (
-                    <ProcChip pid={e.pid} name={view.processes.find((p) => p.pid === e.pid)?.name ?? ''} />
+                    <ProcChip
+                      pid={e.pid}
+                      name={
+                        view.processes.find((p) => p.pid === e.pid)?.name ?? ''
+                      }
+                    />
                   ),
                 },
                 { key: 'v', label: 'Page', num: true, cell: (e) => e.page },
@@ -142,7 +188,11 @@ export function LiveMemory() {
         </div>
       )}
       <Panel title="Latest paging events">
-        <EventList events={faults} config={view.config} emptyText="No page fault yet." />
+        <EventList
+          events={faults}
+          config={view.config}
+          emptyText="No page fault yet."
+        />
       </Panel>
     </div>
   );

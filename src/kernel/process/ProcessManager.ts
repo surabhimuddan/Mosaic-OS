@@ -1,9 +1,17 @@
 import { plural } from '../core/text';
 import type { Kernel } from '../core/Kernel';
 import type { SpawnSpec } from '../core/Commands';
-import type { Instr, Pid, Process, ProcessState, Thread, Tid, WaitInfo } from '../core/types';
+import type {
+  Instr,
+  Pid,
+  Process,
+  ProcessState,
+  Thread,
+  Tid,
+  WaitInfo,
+} from '../core/types';
 
-/** Legal state transitions. Anything else is a kernel bug and throws. */
+// anything else throws
 export const TRANSITIONS: Record<ProcessState, readonly ProcessState[]> = {
   NEW: ['READY', 'TERMINATED'],
   READY: ['RUNNING', 'SUSPENDED_READY', 'TERMINATED'],
@@ -17,7 +25,6 @@ export const TRANSITIONS: Record<ProcessState, readonly ProcessState[]> = {
 export const MAX_LIVE_PROCESSES = 256;
 export const MAX_PROGRAM_LENGTH = 5000;
 
-/** Instructions that take the thread off the CPU, and so end a CPU burst. */
 export function isBlocking(i: Instr): boolean {
   switch (i.op) {
     case 'IO':
@@ -38,17 +45,23 @@ export class ProcessManager {
 
   spawn(spec: SpawnSpec): Process {
     const { s } = this.k;
-    const live = [...s.processes.values()].filter((p) => p.completedAt === null).length;
+    const live = [...s.processes.values()].filter(
+      (p) => p.completedAt === null,
+    ).length;
     if (live >= MAX_LIVE_PROCESSES)
-      throw new Error(`process table full (${MAX_LIVE_PROCESSES} live processes)`);
+      throw new Error(
+        `process table full (${MAX_LIVE_PROCESSES} live processes)`,
+      );
     const pages = spec.pages ?? 0;
     const programs = [spec.program, ...(spec.threads ?? [])];
-    if (programs.some((p) => p.length > MAX_PROGRAM_LENGTH)) throw new Error('program too long');
+    if (programs.some((p) => p.length > MAX_PROGRAM_LENGTH))
+      throw new Error('program too long');
     const arrival = Math.max(s.now, spec.arrival ?? s.now);
-    const parent = spec.parent !== undefined ? s.processes.get(spec.parent) : undefined;
+    const parent =
+      spec.parent !== undefined ? s.processes.get(spec.parent) : undefined;
     if (spec.parent && (!parent || parent.completedAt !== null))
       throw new Error(`no live parent process ${spec.parent}`);
-    this.k.mem.reserve(pages); // throws when the backing store cannot hold it
+    this.k.mem.reserve(pages); // throws if the backing store can't hold it
 
     const pid = s.nextPid++;
     const proc: Process = {
@@ -57,7 +70,10 @@ export class ProcessManager {
       name: spec.name,
       kind: spec.kind ?? 'user',
       priority: spec.priority ?? 5,
-      queueClass: Math.max(0, Math.min(s.config.levelQuanta.length - 1, spec.queueClass ?? 0)),
+      queueClass: Math.max(
+        0,
+        Math.min(s.config.levelQuanta.length - 1, spec.queueClass ?? 0),
+      ),
       threads: [],
       children: [],
       createdAt: s.now,
@@ -78,8 +94,13 @@ export class ProcessManager {
     s.processes.set(pid, proc);
     s.counters.created++;
     s.processes.get(proc.ppid)?.children.push(pid);
-    programs.forEach((program, i) => this.addThread(proc, program, i === 0 ? 'main' : `thread ${i + 1}`));
-    proc.burstTotal = programs.reduce((a, p) => a + p.reduce((x, ins) => x + this.k.interp.cost(ins), 0), 0);
+    programs.forEach((program, i) =>
+      this.addThread(proc, program, i === 0 ? 'main' : `thread ${i + 1}`),
+    );
+    proc.burstTotal = programs.reduce(
+      (a, p) => a + p.reduce((x, ins) => x + this.k.interp.cost(ins), 0),
+      0,
+    );
     this.k.emit(
       'PROCESS_CREATED',
       `${this.label(pid)} created by ${proc.ppid ? this.label(proc.ppid) : 'the boot loader'}`,
@@ -100,7 +121,11 @@ export class ProcessManager {
     return proc;
   }
 
-  private addThread(proc: Process, program: readonly Instr[], name: string): Thread {
+  private addThread(
+    proc: Process,
+    program: readonly Instr[],
+    name: string,
+  ): Thread {
     const { s } = this.k;
     const t: Thread = {
       tid: s.nextTid++,
@@ -137,19 +162,24 @@ export class ProcessManager {
     return t;
   }
 
-  /** Arrival: the long-term scheduler admits the process and its threads become ready. */
   admit(pid: Pid): void {
     const p = this.k.s.processes.get(pid);
     if (!p || p.completedAt !== null) return;
     p.admitted = true;
-    this.k.emit('PROCESS_ADMITTED', `${this.label(pid)} admitted to the system`, { pid });
-    for (const tid of p.threads) this.k.sched.makeReady(this.k.thread(tid), 'arrived');
+    this.k.emit(
+      'PROCESS_ADMITTED',
+      `${this.label(pid)} admitted to the system`,
+      { pid },
+    );
+    for (const tid of p.threads)
+      this.k.sched.makeReady(this.k.thread(tid), 'arrived');
   }
 
-  /** Accumulate the time spent in the current state, then switch. */
   setState(t: Thread, to: ProcessState): void {
     if (!TRANSITIONS[t.state].includes(to))
-      throw new Error(`illegal transition ${t.state} -> ${to} for thread ${t.tid} at t=${this.k.s.now}`);
+      throw new Error(
+        `illegal transition ${t.state} -> ${to} for thread ${t.tid} at t=${this.k.s.now}`,
+      );
     const { now } = this.k.s;
     const dt = now - t.stateSince;
     switch (t.state) {
@@ -165,13 +195,12 @@ export class ProcessManager {
       case 'SUSPENDED_WAITING':
         t.suspendedTime += dt;
         break;
-      // RUNNING time is settled by the CPU; NEW time precedes arrival and is not charged.
+      // RUNNING time is counted by the cpu, and NEW is before arrival
     }
     t.state = to;
     t.stateSince = now;
   }
 
-  /** Take the running thread off its CPU and park it. */
   block(t: Thread, wait: Omit<WaitInfo, 'since'>, why: string): void {
     const cpu = this.k.sched.cpuOf(t.tid);
     if (cpu) this.k.sched.leaveCpu(cpu, `blocked: ${why}`);
@@ -185,7 +214,7 @@ export class ProcessManager {
     });
   }
 
-  /** The awaited event happened. A suspended thread stays suspended but is no longer waiting. */
+  // a suspended thread stays suspended, it just stops waiting
   wake(tid: Tid, why: string): void {
     const t = this.k.s.threads.get(tid);
     if (!t || t.state === 'TERMINATED') return;
@@ -202,13 +231,15 @@ export class ProcessManager {
   suspend(pid: Pid): void {
     const p = this.live(pid);
     if (p.kind === 'system')
-      throw new Error(`${this.label(pid)} is a system process and cannot be suspended`);
+      throw new Error(
+        `${this.label(pid)} is a system process and cannot be suspended`,
+      );
     let changed = false;
     for (const tid of p.threads) {
       const t = this.k.thread(tid);
       const cpu = this.k.sched.cpuOf(tid);
       if (cpu) {
-        // Off the CPU (or out of an unfinished context switch) and straight to suspended.
+        // off the cpu (or out of a half done switch) and straight to suspended
         const wasRunning = t.state === 'RUNNING';
         this.k.sched.leaveCpu(cpu, 'suspended');
         if (wasRunning) this.setState(t, 'READY');
@@ -222,7 +253,8 @@ export class ProcessManager {
         changed = true;
       }
     }
-    if (!changed) throw new Error(`${this.label(pid)} has no thread that can be suspended`);
+    if (!changed)
+      throw new Error(`${this.label(pid)} has no thread that can be suspended`);
     const frames = this.k.mem.swapOut(pid);
     this.k.emit(
       'PROCESS_SUSPENDED',
@@ -248,7 +280,6 @@ export class ProcessManager {
     if (!changed) throw new Error(`${this.label(pid)} is not suspended`);
   }
 
-  /** End one thread. The process ends with its last thread. */
   exitThread(t: Thread, reason: string): void {
     const cpu = this.k.sched.cpuOf(t.tid);
     if (cpu) this.k.sched.leaveCpu(cpu, reason, true);
@@ -262,17 +293,22 @@ export class ProcessManager {
     this.k.mem.unpin(t.tid);
     const p = this.k.proc(t.pid);
     if (p.threads.length > 1)
-      this.k.emit('THREAD_EXITED', `${this.tlabel(t)} exited`, { pid: t.pid, tid: t.tid });
-    if (p.completedAt === null && p.threads.every((x) => this.k.thread(x).state === 'TERMINATED'))
+      this.k.emit('THREAD_EXITED', `${this.tlabel(t)} exited`, {
+        pid: t.pid,
+        tid: t.tid,
+      });
+    if (
+      p.completedAt === null &&
+      p.threads.every((x) => this.k.thread(x).state === 'TERMINATED')
+    )
       this.finish(p, 0, reason);
   }
 
-  /** Terminate a process and everything it owns. */
   terminate(pid: Pid, reason: string, code = 1): void {
     const p = this.live(pid);
     p.exitCode = code;
     p.terminationReason = reason;
-    if (!p.admitted) this.finish(p, code, reason); // killed before arrival: its arrival event finds nothing to do
+    if (!p.admitted) this.finish(p, code, reason); // killed before it arrived, the arrival event will find nothing
     for (const tid of [...p.threads]) {
       const t = this.k.thread(tid);
       if (t.state !== 'TERMINATED') this.exitThread(t, reason);
@@ -287,10 +323,14 @@ export class ProcessManager {
     p.terminationReason ??= reason;
     s.counters.completed++;
     for (const f of p.openFiles)
-      this.k.emit('FILE_CLOSED', `${this.label(p.pid)} closed ${f.path} (process exit)`, { pid: p.pid });
+      this.k.emit(
+        'FILE_CLOSED',
+        `${this.label(p.pid)} closed ${f.path} (process exit)`,
+        { pid: p.pid },
+      );
     p.openFiles = [];
     const released = this.k.mem.destroySpace(p.pid);
-    // Orphans are adopted by init when it exists.
+    // init adopts orphans
     const adopter = s.config.init && p.pid !== 1 ? 1 : 0;
     for (const c of p.children) {
       const child = s.processes.get(c);
@@ -302,20 +342,31 @@ export class ProcessManager {
       }
     }
     p.children = [];
-    this.k.emit('PROCESS_TERMINATED', `${this.label(p.pid)} terminated: ${p.terminationReason}`, {
-      pid: p.pid,
-      data: {
-        reason: p.terminationReason,
-        code: p.exitCode,
-        turnaround: p.completedAt - p.arrival,
-        framesReleased: released,
-        cpuTime: p.threads.reduce((a, x) => a + this.k.thread(x).cpuTime, 0),
+    this.k.emit(
+      'PROCESS_TERMINATED',
+      `${this.label(p.pid)} terminated: ${p.terminationReason}`,
+      {
+        pid: p.pid,
+        data: {
+          reason: p.terminationReason,
+          code: p.exitCode,
+          turnaround: p.completedAt - p.arrival,
+          framesReleased: released,
+          cpuTime: p.threads.reduce((a, x) => a + this.k.thread(x).cpuTime, 0),
+        },
       },
-    });
+    );
     const parent = s.processes.get(p.ppid);
-    if (!parent || parent.completedAt !== null || (s.config.init && parent.pid === 1)) p.reaped = true;
+    if (
+      !parent ||
+      parent.completedAt !== null ||
+      (s.config.init && parent.pid === 1)
+    )
+      p.reaped = true;
     else {
-      const waiter = parent.threads.map((x) => this.k.thread(x)).find((t) => t.wait?.reason === 'child');
+      const waiter = parent.threads
+        .map((x) => this.k.thread(x))
+        .find((t) => t.wait?.reason === 'child');
       if (waiter) {
         this.reapChild(waiter, p);
         this.wake(waiter.tid, `child ${p.name} exited`);
@@ -330,13 +381,12 @@ export class ProcessManager {
     parent.children = parent.children.filter((c) => c !== child.pid);
   }
 
-  /** Drop finished, reaped processes from the table. */
   reap(): number {
     const { s } = this.k;
     let n = 0;
     for (const p of [...s.processes.values()]) {
       if (p.completedAt === null) continue;
-      if (!p.reaped && s.processes.get(p.ppid)?.completedAt === null) continue; // zombie with a live parent
+      if (!p.reaped && s.processes.get(p.ppid)?.completedAt === null) continue; // zombie, the parent is still alive
       for (const t of p.threads) s.threads.delete(t);
       s.processes.delete(p.pid);
       const parent = s.processes.get(p.ppid);
@@ -346,7 +396,7 @@ export class ProcessManager {
     return n;
   }
 
-  /** Move to the next instruction, keeping the burst length prediction up to date. */
+  // also keeps burstTail up to date
   advance(t: Thread): void {
     const done = t.program[t.pc];
     t.pc++;
@@ -370,7 +420,7 @@ export class ProcessManager {
     t.burstTail = sum;
   }
 
-  /** CPU time left in the current burst, including progress not yet settled. */
+  // includes progress that is not counted yet
   burstRemaining(t: Thread): number {
     const cur = t.program[t.pc];
     if (!cur) return 0;
@@ -383,7 +433,8 @@ export class ProcessManager {
   live(pid: Pid): Process {
     const p = this.k.s.processes.get(pid);
     if (!p) throw new Error(`no process with PID ${pid}`);
-    if (p.completedAt !== null) throw new Error(`process ${pid} has already terminated`);
+    if (p.completedAt !== null)
+      throw new Error(`process ${pid} has already terminated`);
     return p;
   }
 
@@ -394,15 +445,27 @@ export class ProcessManager {
 
   tlabel(t: Thread): string {
     const p = this.k.s.processes.get(t.pid);
-    return p && p.threads.length > 1 ? `${p.name} (P${t.pid}) ${t.name}` : this.label(t.pid);
+    return p && p.threads.length > 1
+      ? `${p.name} (P${t.pid}) ${t.name}`
+      : this.label(t.pid);
   }
 }
 
-/** A process has one state for display: that of its most active thread. */
-export function processState(p: Process, threads: Map<Tid, Thread>): ProcessState {
+// shows the state of the most active thread
+export function processState(
+  p: Process,
+  threads: Map<Tid, Thread>,
+): ProcessState {
   if (p.completedAt !== null) return 'TERMINATED';
   const states = p.threads.map((t) => threads.get(t)!.state);
-  for (const s of ['RUNNING', 'READY', 'WAITING', 'SUSPENDED_READY', 'SUSPENDED_WAITING', 'NEW'] as const)
+  for (const s of [
+    'RUNNING',
+    'READY',
+    'WAITING',
+    'SUSPENDED_READY',
+    'SUSPENDED_WAITING',
+    'NEW',
+  ] as const)
     if (states.includes(s)) return s;
   return 'TERMINATED';
 }

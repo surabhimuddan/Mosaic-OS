@@ -17,10 +17,15 @@ function LauncherPanel() {
   const close = () => useUi.setState({ launcher: false });
   const q = query.trim().toLowerCase();
   const matches = APPS.filter(
-    (a) => !q || `${a.title} ${a.description} ${a.keywords ?? ''}`.toLowerCase().includes(q),
+    (a) =>
+      !q ||
+      `${a.title} ${a.description} ${a.keywords ?? ''}`
+        .toLowerCase()
+        .includes(q),
   );
-  // What Enter opens: a match in a title counts for more than one in a description or keyword.
-  const best = matches.find((a) => a.title.toLowerCase().includes(q)) ?? matches[0];
+  // title matches win over descriptions and keywords
+  const best =
+    matches.find((a) => a.title.toLowerCase().includes(q)) ?? matches[0];
   const launch = (id: string) => {
     close();
     openApp(id);
@@ -46,7 +51,9 @@ function LauncherPanel() {
       aria-label="Launcher"
       onKeyDown={(e) => {
         if (e.key === 'Escape') return close();
-        const items = [...ref.current!.querySelectorAll<HTMLElement>('input, .launch-item')];
+        const items = [
+          ...ref.current!.querySelectorAll<HTMLElement>('input, .launch-item'),
+        ];
         const i = items.indexOf(document.activeElement as HTMLElement);
         const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
         if (!d) return;
@@ -70,7 +77,12 @@ function LauncherPanel() {
               <section key={g}>
                 <h3>{g}</h3>
                 {items.map((a) => (
-                  <button key={a.id} type="button" className="launch-item" onClick={() => launch(a.id)}>
+                  <button
+                    key={a.id}
+                    type="button"
+                    className="launch-item"
+                    onClick={() => launch(a.id)}
+                  >
                     <PixelIcon name={a.id} size={28} />
                     <span>
                       <strong>{a.title}</strong>

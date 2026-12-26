@@ -3,33 +3,42 @@ import { Kernel } from '../kernel/core/Kernel';
 import { checkInvariants } from '../kernel/debugging/Invariants';
 import { Session, fingerprint } from '../kernel/debugging/Session';
 import { buildView, diffViews } from '../kernel/debugging/View';
-import { VirtualFileSystem, exportImage } from '../kernel/filesystem/VirtualFileSystem';
+import {
+  VirtualFileSystem,
+  exportImage,
+} from '../kernel/filesystem/VirtualFileSystem';
 import { Recorder } from '../kernel/metrics/Timeline';
 import { Shell } from '../kernel/shell/Shell';
-import type { FsNode, HostApi, HostMessage, HostMethod, HostRequest } from './protocol';
+import type {
+  FsNode,
+  HostApi,
+  HostMessage,
+  HostMethod,
+  HostRequest,
+} from './protocol';
 
-/** Virtual ms per real second at speed 1. Slow enough to watch a 4 ms quantum pass. */
+// virtual ms per real second at 1x
 export const BASE_RATE = 20;
-/** Speed value meaning "as fast as the time budget allows". */
+// as fast as possible
 export const MAX_SPEED = 0;
 const POST_INTERVAL = 90;
-/** Real ms of simulation per tick, so requests are answered promptly even at maximum speed. */
+// real ms per tick, so requests still get answered at max speed
 const BUDGET = 14;
 const KEEP_FINISHED = 40;
 
-/**
- * Owns the live session and paces virtual time against real time. It knows nothing about workers:
- * the worker file and the tests both drive it through `handle` and `tick`.
- */
+// doesn't know about workers, the tests use it directly
 export class KernelHost {
   private session = new Session({});
-  private shells = new Map<string, { shell: Shell; pid: number; date: string }>();
+  private shells = new Map<
+    string,
+    { shell: Shell; pid: number; date: string }
+  >();
   private playing = false;
   private speed = 1;
   private epoch = 0;
   private panic: string | null = null;
   private lastTick: number;
-  /** Fraction of a virtual ms not yet simulated. */
+  // fraction of a virtual ms left over
   private carry = 0;
   private lastPost = -Infinity;
   private dirty = false;
@@ -52,15 +61,19 @@ export class KernelHost {
       const value = f(req.args);
       this.post({ kind: 'response', id: req.id, ok: true, value });
     } catch (e) {
-      this.post({ kind: 'response', id: req.id, ok: false, error: (e as Error).message });
+      this.post({
+        kind: 'response',
+        id: req.id,
+        ok: false,
+        error: (e as Error).message,
+      });
     }
     if (this.dirty) this.publish();
   }
 
-  /** Called about 30 times a second. */
   tick(): void {
     const now = this.clock();
-    // After a suspended tab wakes up, continue from here instead of catching up on minutes.
+    // don't catch up after the tab was suspended
     const dt = Math.min(now - this.lastTick, 200);
     this.lastTick = now;
     if (this.playing) this.advance(dt, now);
@@ -80,8 +93,13 @@ export class KernelHost {
         const done = n <= 100 && session.kernel.s.now >= target;
         if (done) {
           this.carry -= target - time;
-          // At maximum speed keep going while there is work, up to the budget.
-          if (!max || !session.kernel.queue.hasForegroundWork() || this.clock() - startedAt > BUDGET) break;
+          // at max speed keep going until the budget is used up
+          if (
+            !max ||
+            !session.kernel.queue.hasForegroundWork() ||
+            this.clock() - startedAt > BUDGET
+          )
+            break;
           session.advanceTo(session.kernel.queue.peek()!.time, 100);
         } else if (this.clock() - startedAt > BUDGET) {
           this.carry = 0;
@@ -94,10 +112,10 @@ export class KernelHost {
       this.playing = false;
     }
     this.spent += this.clock() - startedAt;
-    if (session.step !== before || session.kernel.s.now !== time) this.dirty = true;
+    if (session.step !== before || session.kernel.s.now !== time)
+      this.dirty = true;
   }
 
-  /** Finished processes stay visible for a while, then the table is trimmed. */
   private housekeeping(): void {
     let finished = 0;
     for (const p of this.session.kernel.s.processes.values())
@@ -109,10 +127,13 @@ export class KernelHost {
     const { kernel } = this.session;
     const { rec } = kernel;
     const now = this.clock();
-    const fresh = <T>(ring: { items: T[]; dropped: number }, from: number): T[] =>
-      ring.items.slice(Math.max(0, from - ring.dropped));
+    const fresh = <T>(
+      ring: { items: T[]; dropped: number },
+      from: number,
+    ): T[] => ring.items.slice(Math.max(0, from - ring.dropped));
     const fsChanged = this.sent.fs !== kernel.s.fs.version;
-    const hostLoad = now > this.spentSince ? this.spent / (now - this.spentSince) : 0;
+    const hostLoad =
+      now > this.spentSince ? this.spent / (now - this.spentSince) : 0;
     this.post({
       kind: 'update',
       epoch: this.epoch,
@@ -127,7 +148,8 @@ export class KernelHost {
       hostLoad,
       panic: this.panic,
     });
-    const total = (r: { items: unknown[]; dropped: number }) => r.items.length + r.dropped;
+    const total = (r: { items: unknown[]; dropped: number }) =>
+      r.items.length + r.dropped;
     this.sent = {
       log: total(rec.log),
       gantt: total(rec.gantt),
@@ -152,7 +174,9 @@ export class KernelHost {
     this.sent = { log: 0, gantt: 0, samples: 0, fs: -1 };
   }
 
-  private readonly methods: { [M in HostMethod]: (a: HostApi[M]['args']) => HostApi[M]['result'] } = {
+  private readonly methods: {
+    [M in HostMethod]: (a: HostApi[M]['args']) => HostApi[M]['result'];
+  } = {
     boot: ({ config, image, setup }) => {
       const s = new Session(config);
       let lost: string[] = [];
@@ -175,7 +199,11 @@ export class KernelHost {
     shell: ({ term, pid, line, date }) => {
       let t = this.shells.get(term);
       if (!t) {
-        const created: { shell: Shell; pid: number; date: string } = { pid, date, shell: undefined as never };
+        const created: { shell: Shell; pid: number; date: string } = {
+          pid,
+          date,
+          shell: undefined as never,
+        };
         created.shell = new Shell(
           this.session,
           () => created.pid,
@@ -190,7 +218,8 @@ export class KernelHost {
     },
     commandNames: () => new Shell(this.session, () => 0).commandNames,
     play: ({ playing }) => {
-      if (this.panic && playing) throw new Error('the kernel has panicked; reboot first');
+      if (this.panic && playing)
+        throw new Error('the kernel has panicked; reboot first');
       this.playing = playing;
       this.lastTick = this.clock();
       this.dirty = true;
@@ -218,12 +247,20 @@ export class KernelHost {
       const at = (n: number) => {
         const rec = new Recorder();
         rec.enabled = false;
-        return structuredClone(buildView(new Kernel(this.session.stateAt(n), rec)));
+        return structuredClone(
+          buildView(new Kernel(this.session.stateAt(n), rec)),
+        );
       };
       const target = Math.max(0, Math.min(step, this.session.step));
       const view = at(target);
-      const events: LogEvent[] = this.session.kernel.rec.log.items.filter((e) => e.step === target);
-      return { view, events, diff: target > 0 ? diffViews(at(target - 1), view) : [] };
+      const events: LogEvent[] = this.session.kernel.rec.log.items.filter(
+        (e) => e.step === target,
+      );
+      return {
+        view,
+        events,
+        diff: target > 0 ? diffViews(at(target - 1), view) : [],
+      };
     },
     save: ({ name }) => this.session.save(name),
     restore: ({ run }) => {
@@ -238,7 +275,8 @@ export class KernelHost {
       this.replace(s);
       return null;
     },
-    readFile: ({ path }) => new VirtualFileSystem(this.session.kernel.s.fs).getFile(path).content,
+    readFile: ({ path }) =>
+      new VirtualFileSystem(this.session.kernel.s.fs).getFile(path).content,
     image: () => exportImage(this.session.kernel.s.fs),
     invariants: () => checkInvariants(this.session.kernel.s),
   };
@@ -264,7 +302,9 @@ function listFs(k: Kernel): FsNode[] {
       strategy: n.strategy,
     });
     if (n.type === 'dir')
-      for (const [name, child] of Object.entries(n.entries).sort(([a], [b]) => (a < b ? -1 : 1)))
+      for (const [name, child] of Object.entries(n.entries).sort(([a], [b]) =>
+        a < b ? -1 : 1,
+      ))
         walk(child, path === '/' ? `/${name}` : `${path}/${name}`, path);
   };
   walk(root, '/', '');

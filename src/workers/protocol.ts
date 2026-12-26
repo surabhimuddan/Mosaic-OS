@@ -8,21 +8,22 @@ import type { FsImage } from '../kernel/filesystem/VirtualFileSystem';
 import type { GanttSegment, MetricsSample } from '../kernel/metrics/Timeline';
 import type { ShellResult } from '../kernel/shell/Shell';
 
-/** Requests the interface can make, with the type of each answer. */
 export interface HostApi {
   boot: {
     args: { config: Partial<SystemConfig>; image?: FsImage; setup?: Command[] };
-    /** Files of the image that did not fit on the disk, with the reason. */
+    // files that didn't fit, with the reason
     result: { lost: string[] };
   };
   command: { args: { command: Command }; result: CommandResult };
-  shell: { args: { term: string; pid: number; line: string; date: string }; result: ShellResult };
+  shell: {
+    args: { term: string; pid: number; line: string; date: string };
+    result: ShellResult;
+  };
   commandNames: { args: object; result: string[] };
   play: { args: { playing: boolean }; result: null };
   speed: { args: { speed: number }; result: null };
   stepEvent: { args: object; result: null };
   stepInstruction: { args: object; result: null };
-  /** Look at a past step without disturbing the live machine. */
   peek: { args: { step: number }; result: Peek };
   save: { args: { name: string }; result: SavedRun };
   restore: { args: { run: SavedRun }; result: { exact: boolean } };
@@ -35,7 +36,6 @@ export type HostMethod = keyof HostApi;
 
 export interface Peek {
   view: KernelView;
-  /** What changed relative to the step before. */
   diff: string[];
   events: LogEvent[];
 }
@@ -44,7 +44,7 @@ export type HostRequest = {
   [M in HostMethod]: { id: number; method: M; args: HostApi[M]['args'] };
 }[HostMethod];
 
-/** File system entry as the interface sees it: metadata and blocks, but no content. */
+// without the content
 export interface FsNode {
   id: number;
   path: string;
@@ -62,7 +62,7 @@ export interface FsNode {
 
 export interface HostUpdate {
   kind: 'update';
-  /** Changes on boot, restore and branch: everything received before belongs to another machine. */
+  // changes on boot, restore and branch, older data belongs to another machine
   epoch: number;
   reset: boolean;
   view: KernelView;
@@ -72,7 +72,7 @@ export interface HostUpdate {
   fs?: FsNode[];
   playing: boolean;
   speed: number;
-  /** Real time spent simulating, as a share of wall time. Not a property of the simulated CPU. */
+  // real time spent simulating, 0..1
   hostLoad: number;
   panic: string | null;
 }

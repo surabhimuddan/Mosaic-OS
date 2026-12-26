@@ -3,7 +3,13 @@ import { XRay } from '../features/xray/XRay';
 import { call, returnToLive, useKernel } from '../stores/kernel';
 import { prefersReducedMotion, usePrefs } from '../stores/prefs';
 import { useUi } from '../stores/ui';
-import { cycleFocus, focused, minimizeWindow, setArea, useWindows } from '../stores/windows';
+import {
+  cycleFocus,
+  focused,
+  minimizeWindow,
+  setArea,
+  useWindows,
+} from '../stores/windows';
 import { Button } from '../ui/controls';
 import { Launcher } from './Launcher';
 import { Dialog, NoticeCentre, Toasts } from './Notices';
@@ -16,22 +22,23 @@ import { branchFrom, closeWindow, openApp, reboot } from './controller';
 import { APPS } from './registry';
 import { useCompact } from './useCompact';
 
-/** Share of the screen the desktop keeps when X-Ray lifts it. */
 const LIFT = 0.56;
 
 export const togglePlay = () => {
   returnToLive();
-  void call('play', { playing: !useKernel.getState().playing }).catch(() => undefined);
+  void call('play', { playing: !useKernel.getState().playing }).catch(
+    () => undefined,
+  );
 };
-/** Stepping always moves the live machine, so stop looking at the past first. */
+// stepping moves the live machine, so leave time travel first
 export const step = (what: 'stepEvent' | 'stepInstruction') => {
   returnToLive();
   void call(what, {}).catch(() => undefined);
 };
 
 function useShortcuts() {
-  // A layout effect, so that the desktop is never visible without listening. On a slow computer an
-  // ordinary effect came hundreds of milliseconds later, and keys pressed until then were lost.
+  // layout effect because a normal one ran too late on slow machines and early
+  // key presses got lost
   useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey && !e.altKey && e.code === 'Space') {
@@ -73,8 +80,9 @@ export function Desktop() {
   useLayoutEffect(() => {
     const el = stage.current;
     if (!el) return;
-    // offset sizes ignore the X-Ray transform, so windows keep their layout while the desktop is lifted.
-    const read = () => el.offsetWidth && setArea({ w: el.offsetWidth, h: el.offsetHeight });
+    // offset sizes ignore the x-ray transform
+    const read = () =>
+      el.offsetWidth && setArea({ w: el.offsetWidth, h: el.offsetHeight });
     read();
     if (typeof ResizeObserver === 'undefined') return;
     const o = new ResizeObserver(read);
@@ -103,7 +111,9 @@ export function Desktop() {
               type="button"
               className={`desk-icon ${selected === a.id ? 'on' : ''}`}
               title={a.description}
-              onClick={(e) => (compact || e.detail === 0 ? openApp(a.id) : setSelected(a.id))}
+              onClick={(e) =>
+                compact || e.detail === 0 ? openApp(a.id) : setSelected(a.id)
+              }
               onDoubleClick={() => openApp(a.id)}
             >
               <PixelIcon name={a.id} size={40} />

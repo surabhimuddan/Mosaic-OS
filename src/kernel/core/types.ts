@@ -8,16 +8,19 @@ import type { FrameMeta } from '../memory/ReplacementPolicy';
 
 export type Pid = number;
 export type Tid = number;
-/** Virtual milliseconds. Always an integer, so sums of intervals are exact. */
+// virtual ms, always an integer
 export type Time = number;
 
 export type ProcessState =
-  'NEW' | 'READY' | 'RUNNING' | 'WAITING' | 'SUSPENDED_READY' | 'SUSPENDED_WAITING' | 'TERMINATED';
+  | 'NEW'
+  | 'READY'
+  | 'RUNNING'
+  | 'WAITING'
+  | 'SUSPENDED_READY'
+  | 'SUSPENDED_WAITING'
+  | 'TERMINATED';
 
-/**
- * The instruction set of the simulated CPU. Programs are data, never code: there is no path from
- * user input to JavaScript evaluation. There are deliberately no jumps, so every program is finite.
- */
+// no jumps, so every program ends
 export type Instr =
   | { op: 'COMPUTE'; ms: number }
   | { op: 'MEM'; addr: number; write?: boolean }
@@ -62,49 +65,45 @@ export type WaitReason =
 
 export interface WaitInfo {
   reason: WaitReason;
-  /** Mutex, semaphore, channel, page or device being waited for. */
+  // mutex, semaphore, channel, page or device
   target?: string | number;
   since: Time;
 }
 
-/** Thread control block: the schedulable entity. Every process has at least a main thread. */
 export interface Thread {
   tid: Tid;
   pid: Pid;
   name: string;
   state: ProcessState;
   program: readonly Instr[];
-  /** Simulated program counter: an index into `program`. */
+  // index into program
   pc: number;
   regs: Record<string, number | string>;
-  /** CPU time still needed by the current instruction; null until it is first fetched. */
+  // cpu ms left, null until fetched
   remaining: number | null;
-  /** Cost of the instructions after the current one, up to the next blocking instruction. */
+  // cost of what follows, up to the next blocking instruction
   burstTail: number;
   wait: WaitInfo | null;
-  /** Outstanding disk requests this thread is blocked on. */
   pendingIo: number;
-  /** Input events delivered before the thread reached WAIT_INPUT. */
+  // input that arrived before WAIT_INPUT
   pendingInput: number;
-  /** Set while a memory reference waits for its page, so the retry is not counted twice. */
+  // so the retry isn't counted twice
   faulting: boolean;
 
-  /** FIFO ticket: position in the ready queue. */
+  // position in the ready queue
   readyOrder: number;
-  /** When the current state interval began; accumulators are settled from here. */
   stateSince: Time;
-  /** Length of the ready-queue stay that preceded the current dispatch (aging credit). */
+  // length of the last wait, for aging
   lastWait: Time;
-  /** Level in a multilevel queue. */
   level: number;
-  /** CPU time consumed against the current quantum allotment. */
+  // ms used of the current quantum
   sliceUsed: number;
 
   readyTime: number;
   blockedTime: number;
   suspendedTime: number;
   cpuTime: number;
-  /** Longest single uninterrupted stay in the ready queue. */
+  // longest single wait in the ready queue
   maxReadyStretch: number;
   contextSwitches: number;
   preemptions: number;
@@ -118,15 +117,13 @@ export interface OpenFile {
   path: string;
 }
 
-/** Process control block: resources and identity, shared by the process's threads. */
 export interface Process {
   pid: Pid;
   ppid: Pid;
   name: string;
-  /** app processes are created by desktop windows, system processes at boot. */
+  // app = opened by a window, system = started at boot
   kind: 'user' | 'app' | 'system';
   priority: number;
-  /** Fixed queue for the multilevel queue policy. */
   queueClass: number;
   threads: Tid[];
   children: Pid[];
@@ -136,13 +133,12 @@ export interface Process {
   admitted: boolean;
   exitCode: number | null;
   terminationReason: string | null;
-  /** True once the parent collected the exit status; false means zombie. */
+  // false = zombie
   reaped: boolean;
   pages: number;
   peakPages: number;
   openFiles: OpenFile[];
   nextFd: number;
-  /** Total CPU demand of the original program, for reporting. */
   burstTotal: number;
   memoryRefs: number;
   pageFaults: number;
@@ -154,11 +150,11 @@ export interface Cpu {
   mode: 'user' | 'kernel';
   tid: Tid | null;
   lastTid: Tid | null;
-  /** Start of the interval not yet added to busy/idle/switching. */
+  // start of the interval that is not counted yet
   since: Time;
-  /** Start of the open Gantt segment. */
+  // start of the open gantt bar
   segmentStart: Time;
-  /** Log sequence number of the dispatch decision, linking a Gantt bar to its explanation. */
+  // log entry of the dispatch, links a bar to its explanation
   decision: number | null;
   burstEvent: number | null;
   quantumEvent: number | null;
@@ -173,7 +169,7 @@ export interface PageTableEntry {
   frame: number | null;
   dirty: boolean;
   referenced: boolean;
-  /** Backing store slot. */
+  // slot in the backing store
   slot: number;
 }
 
@@ -181,11 +177,12 @@ export interface Frame extends FrameMeta {
   pid: Pid | null;
   page: number | null;
   dirty: boolean;
-  /** Frame belongs to the kernel and is never replaced. */
+  // never replaced
   kernel: boolean;
-  /** Page-in or write-back in flight. */
+  // page-in or write-back running
   busy: boolean;
-  /** Protected until this thread retries its faulting reference; prevents livelock. */
+  // pinned until this thread retries, otherwise two processes can keep stealing
+  // each other's page
   pinnedBy: Tid | null;
 }
 
@@ -210,7 +207,7 @@ export interface MemoryState {
   tables: Map<Pid, PageTableEntry[]>;
   tlb: TlbEntry[];
   loads: PageLoad[];
-  /** Threads that faulted while every frame was pinned or busy. */
+  // faulted while every frame was pinned or busy
   frameWaiters: { tid: Tid; page: number }[];
   clockHand: number;
   useCounter: number;
@@ -227,7 +224,6 @@ export interface DiskRequest {
   pid: Pid | null;
   tid: Tid | null;
   submittedAt: Time;
-  /** Frame for paging requests. */
   frame?: number;
   label: string;
 }
@@ -236,7 +232,8 @@ export interface DiskState {
   head: number;
   direction: 1 | -1;
   queue: DiskRequest[];
-  current: (DiskRequest & { startedAt: Time; finishAt: Time; from: number }) | null;
+  current:
+    (DiskRequest & { startedAt: Time; finishAt: Time; from: number }) | null;
   dispatchPending: boolean;
   nextId: number;
   busy: number;
@@ -264,7 +261,7 @@ export interface Counters {
   evictions: number;
   tlbHits: number;
   tlbMisses: number;
-  /** Simulated nanoseconds spent translating and accessing memory. */
+  // simulated ns
   accessNs: number;
   syscalls: number;
   interrupts: number;
@@ -277,10 +274,8 @@ export interface Counters {
   instructions: number;
 }
 
-/** The complete machine. Everything the simulation depends on is here, and only here. */
 export interface KernelState {
   now: Time;
-  /** Queue events processed since boot. */
   step: number;
   config: SystemConfig;
   rng: RngState;
@@ -298,13 +293,17 @@ export interface KernelState {
   boostPending: boolean;
   memory: MemoryState;
   disk: DiskState;
-  printer: { queue: { tid: Tid; ms: number }[]; current: Tid | null; event: number | null };
+  printer: {
+    queue: { tid: Tid; ms: number }[];
+    current: Tid | null;
+    event: number | null;
+  };
   mutexes: Map<string, MutexState>;
   semaphores: Map<string, SemaphoreState>;
   shared: Map<string, number>;
   channels: Map<string, Channel>;
   fs: FsState;
   counters: Counters;
-  /** Aggregates of processes already removed from the table, so totals survive cleanup. */
+  // totals of processes that were already removed
   sameTime: { time: Time; count: number };
 }

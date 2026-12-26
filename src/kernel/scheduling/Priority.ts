@@ -1,4 +1,9 @@
-import { priorityRank, type Candidate, type PolicyContext, type SchedulerPolicy } from './Scheduler';
+import {
+  priorityRank,
+  type Candidate,
+  type PolicyContext,
+  type SchedulerPolicy,
+} from './Scheduler';
 
 export const Priority: SchedulerPolicy = {
   id: 'priority',
@@ -17,18 +22,19 @@ export const PriorityPreemptive: SchedulerPolicy = {
   name: 'Priority (preemptive)',
   short: 'PRIO-P',
   preemptive: true,
-  beats: (a, b, ctx) => priorityRank(a.priority, ctx) < priorityRank(b.priority, ctx),
+  beats: (a, b, ctx) =>
+    priorityRank(a.priority, ctx) < priorityRank(b.priority, ctx),
 };
 
-/** One step of priority for every full aging interval spent in the ready queue. */
 export function agedRank(c: Candidate, ctx: PolicyContext): number {
-  return priorityRank(c.priority, ctx) - Math.floor(c.waited / ctx.config.agingInterval);
+  return (
+    priorityRank(c.priority, ctx) -
+    Math.floor(c.waited / ctx.config.agingInterval)
+  );
 }
 
-/**
- * Preemptive priority with aging. A thread keeps the credit it was dispatched with until it leaves the
- * CPU; otherwise an aged thread would be preempted again in the same instant it was selected.
- */
+// The credit from waiting is kept until the thread leaves the cpu, otherwise it
+// would be preempted again right away.
 export const PriorityAging: SchedulerPolicy = {
   id: 'priority-aging',
   name: 'Priority with aging',

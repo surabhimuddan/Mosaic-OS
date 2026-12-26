@@ -10,12 +10,11 @@ import { bootMachine, startDesktop } from './controller';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Starting takes a tenth of a second. Shown for only that long, this screen looks like a fault, so it stays readable. */
+// booting only takes ~100 ms, which looks like a glitch, so hold the screen
 const BOOT_MS = 3000;
-/** One line after the other, although most are ready at once. */
 const LINE_MS = 380;
 
-/** Module-level so that React's development double mount cannot boot two machines. */
+// module level so strict mode doesn't boot two machines
 let booting: Promise<void> | null = null;
 
 export function Os() {
@@ -25,23 +24,26 @@ export function Os() {
   const [steps, setSteps] = useState<BootStep[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
-  /** The machine and its files are there; what remains is fonts and the animation. */
   const [usable, setUsable] = useState(false);
-  /** Remembered, so that an early click on Skip counts as soon as there is something to show. */
+  // remember a click on skip that came too early
   const [skipped, setSkipped] = useState(false);
   const ready = finished || (skipped && usable);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.documentElement.dataset.motion = prefersReducedMotion(motion) ? 'reduced' : 'full';
+    document.documentElement.dataset.motion = prefersReducedMotion(motion)
+      ? 'reduced'
+      : 'full';
   }, [theme, motion]);
 
   useEffect(() => {
     let alive = true;
     const run = async () => {
       const started = performance.now();
-      /** Each line of the boot screen is a real operation with its measured duration. */
-      const step = async (label: string, work: () => Promise<string | void> | string | void) => {
+      const step = async (
+        label: string,
+        work: () => Promise<string | void> | string | void,
+      ) => {
         const t = performance.now();
         const detail = await work();
         const now = performance.now();
@@ -69,14 +71,22 @@ export function Os() {
       });
       await step('Mount the virtual file system', () => {
         const { live } = useKernel.getState();
-        return live ? `${live.fs.usedBlocks} of ${live.fs.totalBlocks} blocks in use` : undefined;
+        return live
+          ? `${live.fs.usedBlocks} of ${live.fs.totalBlocks} blocks in use`
+          : undefined;
       });
       setUsable(true);
-      await step('Load fonts', async () => void (await Promise.race([document.fonts?.ready, wait(1500)])));
+      await step(
+        'Load fonts',
+        async () =>
+          void (await Promise.race([document.fonts?.ready, wait(1500)])),
+      );
       await wait(Math.max(700, BOOT_MS - (performance.now() - started)));
     };
     booting ??= run();
-    booting.then(() => alive && setFinished(true)).catch((e: Error) => alive && setError(e.message));
+    booting
+      .then(() => alive && setFinished(true))
+      .catch((e: Error) => alive && setError(e.message));
     return () => {
       alive = false;
     };
@@ -91,12 +101,17 @@ export function Os() {
         <h1>MOSAIC OS could not start</h1>
         <p>{problem}</p>
         <p className="muted">
-          Reload the page. If it happens again, your browser may block web workers for this site.
+          Reload the page. If it happens again, your browser may block web
+          workers for this site.
         </p>
         <Button kind="primary" onClick={() => location.reload()}>
           Reload
         </Button>
       </main>
     );
-  return ready ? <Desktop /> : <BootScreen steps={steps} onSkip={() => setSkipped(true)} />;
+  return ready ? (
+    <Desktop />
+  ) : (
+    <BootScreen steps={steps} onSkip={() => setSkipped(true)} />
+  );
 }

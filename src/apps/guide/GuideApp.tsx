@@ -34,7 +34,9 @@ export default function GuideApp({ params, act }: AppProps) {
             <span>
               {l.no} {l.title}
             </span>
-            {progress[`lab:${l.no}`]?.done && <Tick size={14} aria-label="completed" />}
+            {progress[`lab:${l.no}`]?.done && (
+              <Tick size={14} aria-label="completed" />
+            )}
           </button>
         ))}
       </nav>
@@ -70,7 +72,9 @@ function LabView({ lab, act }: { lab: Lab; act: AppProps['act'] }) {
               <p>
                 <strong>Aim.</strong> {lab.aim}
               </p>
-              <p className="muted">Before you start: {lab.prerequisites.join('; ')}.</p>
+              <p className="muted">
+                Before you start: {lab.prerequisites.join('; ')}.
+              </p>
             </Panel>
             <Panel title="Theory">
               {lab.theory.map((t) => (
@@ -138,7 +142,9 @@ function LabView({ lab, act }: { lab: Lab; act: AppProps['act'] }) {
               </Panel>
             </div>
             <Panel title="Viva questions">
-              <p className="muted small">Answer aloud first, then open the answer.</p>
+              <p className="muted small">
+                Answer aloud first, then open the answer.
+              </p>
               {lab.viva.map(([q, a]) => (
                 <details key={q}>
                   <summary>{q}</summary>
@@ -156,7 +162,8 @@ function LabView({ lab, act }: { lab: Lab; act: AppProps['act'] }) {
               <pre className="formula">{lab.code.text}</pre>
               <p className="small muted">
                 For your own machine. MOSAIC never executes it.
-                {lab.code.lang === 'c' && ' On Windows, compile it under WSL or another POSIX environment.'}
+                {lab.code.lang === 'c' &&
+                  ' On Windows, compile it under WSL or another POSIX environment.'}
               </p>
             </Panel>
             <div className="row">
@@ -178,7 +185,10 @@ function Tool({ tool, act }: { tool: LabTool; act: AppProps['act'] }) {
   switch (tool.type) {
     case 'scenario':
       return (
-        <ScenarioPlayer id={tool.id} showMemory={tool.id === 'demand-paging' || tool.id === 'thrashing'} />
+        <ScenarioPlayer
+          id={tool.id}
+          showMemory={tool.id === 'demand-paging' || tool.id === 'thrashing'}
+        />
       );
     case 'sync':
       return <SyncLab id={tool.lab} />;
@@ -187,7 +197,13 @@ function Tool({ tool, act }: { tool: LabTool; act: AppProps['act'] }) {
     case 'memory':
       return tool.tab === 'contiguous' ? <Contiguous /> : <Replacement />;
     case 'deadlock':
-      return tool.tab === 'graph' ? <GraphLab /> : tool.tab === 'banker' ? <Banker /> : <Prevention />;
+      return tool.tab === 'graph' ? (
+        <GraphLab />
+      ) : tool.tab === 'banker' ? (
+        <Banker />
+      ) : (
+        <Prevention />
+      );
     case 'disk':
       return tool.tab === 'disk' ? <DiskLab /> : <FileAllocationLab />;
   }

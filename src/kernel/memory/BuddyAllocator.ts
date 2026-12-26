@@ -9,30 +9,41 @@ export interface BuddyNode {
 export interface BuddyState {
   total: number;
   min: number;
-  /** Leaves of the split tree in address order. */
+  // in address order
   blocks: BuddyNode[];
 }
 
-const isPow2 = (n: number) => Number.isInteger(n) && n > 0 && (n & (n - 1)) === 0;
+const isPow2 = (n: number) =>
+  Number.isInteger(n) && n > 0 && (n & (n - 1)) === 0;
 
 export function createBuddy(total: number, min = 1): BuddyState {
   if (!isPow2(total) || !isPow2(min) || min > total)
-    throw new Error('Sizes must be powers of two, with the minimum no larger than the total');
-  return { total, min, blocks: [{ start: 0, size: total, owner: null, requested: 0 }] };
+    throw new Error(
+      'Sizes must be powers of two, with the minimum no larger than the total',
+    );
+  return {
+    total,
+    min,
+    blocks: [{ start: 0, size: total, owner: null, requested: 0 }],
+  };
 }
 
-/** Round up to a power of two, then split the smallest sufficient free block in half until it fits. */
 export function buddyAllocate(
   s: BuddyState,
   owner: string,
   requested: number,
 ): { state: BuddyState; explanation: string } | { error: string } {
-  if (!Number.isInteger(requested) || requested < 1) throw new Error('The size must be a positive integer');
-  if (s.blocks.some((b) => b.owner === owner)) throw new Error(`${owner} already has a block`);
+  if (!Number.isInteger(requested) || requested < 1)
+    throw new Error('The size must be a positive integer');
+  if (s.blocks.some((b) => b.owner === owner))
+    throw new Error(`${owner} already has a block`);
   let size = s.min;
   while (size < requested) size *= 2;
   const fit = s.blocks.filter((b) => b.owner === null && b.size >= size);
-  if (!fit.length) return { error: `No free block of ${size} (for a request of ${requested})` };
+  if (!fit.length)
+    return {
+      error: `No free block of ${size} (for a request of ${requested})`,
+    };
   const target = fit.reduce((a, b) => (b.size < a.size ? b : a));
   const blocks = [...s.blocks];
   let i = blocks.indexOf(target);
@@ -55,16 +66,23 @@ export function buddyAllocate(
   };
 }
 
-/** Free a block and merge it with its buddy (address XOR size) for as long as the buddy is free. */
-export function buddyFree(s: BuddyState, owner: string): { state: BuddyState; merges: number } {
+// the buddy is at address XOR size
+export function buddyFree(
+  s: BuddyState,
+  owner: string,
+): { state: BuddyState; merges: number } {
   const at = s.blocks.findIndex((b) => b.owner === owner);
   if (at < 0) throw new Error(`${owner} has no block`);
-  let blocks = s.blocks.map((b, i) => (i === at ? { ...b, owner: null, requested: 0 } : b));
+  let blocks = s.blocks.map((b, i) =>
+    i === at ? { ...b, owner: null, requested: 0 } : b,
+  );
   let cur = blocks[at];
   let merges = 0;
   for (;;) {
     const buddyStart = cur.start ^ cur.size;
-    const buddy = blocks.find((b) => b.start === buddyStart && b.size === cur.size && b.owner === null);
+    const buddy = blocks.find(
+      (b) => b.start === buddyStart && b.size === cur.size && b.owner === null,
+    );
     if (!buddy || cur.size === s.total) break;
     const merged: BuddyNode = {
       start: Math.min(cur.start, buddyStart),

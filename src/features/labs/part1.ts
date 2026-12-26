@@ -1,15 +1,20 @@
 import { explore } from '../../kernel/synchronization/ConcurrencyVM';
-import { criticalSectionProblem, raceProblem } from '../../kernel/synchronization/Problems';
+import {
+  criticalSectionProblem,
+  raceProblem,
+} from '../../kernel/synchronization/Problems';
 import { finalView } from './facts';
 import type { Lab } from './types';
 
-/** Labs 01 to 06: processes, IPC, threads and the first synchronisation problems. */
 export const PART1: Lab[] = [
   {
     no: '01',
     title: 'Process creation and states',
     aim: 'Follow processes through new, ready, running, waiting and terminated, and name the event behind every transition.',
-    prerequisites: ['What a program is', 'The idea that one CPU core runs one instruction stream at a time'],
+    prerequisites: [
+      'What a program is',
+      'The idea that one CPU core runs one instruction stream at a time',
+    ],
     theory: [
       'A process is a program in execution. The kernel describes it in a process control block (PCB): identity, state, program counter, registers, open files, memory and accounting.',
       'A process is ready when it could run but has no CPU, and waiting when it could not run even with a free CPU, because it needs an event such as the end of an I/O operation.',
@@ -173,7 +178,10 @@ else:
       },
       {
         text: 'The third wait() returns −1 because no child is left.',
-        holds: () => finalView('parent-child').log.some((e) => e.message.includes('wait() = -1')),
+        holds: () =>
+          finalView('parent-child').log.some((e) =>
+            e.message.includes('wait() = -1'),
+          ),
       },
     ],
     explanation:
@@ -188,7 +196,10 @@ else:
         'How many processes exist after fork(); fork(); fork();?',
         'Eight, including the original one. Each call is executed by every process that exists at that moment.',
       ],
-      ['What does fork() return on failure?', '−1 in the caller. No child is created.'],
+      [
+        'What does fork() return on failure?',
+        '−1 in the caller. No child is created.',
+      ],
       [
         'Why is a zombie kept at all?',
         'So that the parent can still read the exit status. Removing the entry at once would lose it.',
@@ -273,7 +284,9 @@ int main(void) {
           const v = finalView('nonblocking');
           return (
             v.processes.some((p) => p.name === 'sender' && p.blocked === 0) &&
-            v.processes.some((p) => p.name === 'receiver' && p.state === 'WAITING')
+            v.processes.some(
+              (p) => p.name === 'receiver' && p.state === 'WAITING',
+            )
           );
         },
       },
@@ -370,7 +383,10 @@ int main(void) {
         text: 'There are two entries in the process table, but three threads.',
         holds: () => {
           const v = finalView('threads-vs-processes');
-          return v.processes.length === 2 && v.processes.reduce((a, p) => a + p.threads.length, 0) === 3;
+          return (
+            v.processes.length === 2 &&
+            v.processes.reduce((a, p) => a + p.threads.length, 0) === 3
+          );
         },
       },
       { text: 'Switches happen between threads as well as between processes.' },
@@ -383,7 +399,10 @@ int main(void) {
       'Confusing browser Web Workers with threads. Workers have separate memory unless they use a SharedArrayBuffer.',
     ],
     viva: [
-      ['What does each thread own?', 'Thread ID, program counter, registers, stack and scheduling state.'],
+      [
+        'What does each thread own?',
+        'Thread ID, program counter, registers, stack and scheduling state.',
+      ],
       [
         'Why is a thread switch cheaper than a process switch?',
         'The address space stays, so neither the page table nor the TLB has to change, and the caches remain useful.',
@@ -463,7 +482,10 @@ thread:
         text: 'Of the 20 possible schedules, 18 lose an update and only 2 give the correct result 2.',
         holds: () => {
           const o = Object.fromEntries(
-            explore(raceProblem('none')).outcomes.map((x) => [x.outcome, x.schedules]),
+            explore(raceProblem('none')).outcomes.map((x) => [
+              x.outcome,
+              x.schedules,
+            ]),
           );
           return o['counter = 1'] === 18n && o['counter = 2'] === 2n;
         },
@@ -472,7 +494,11 @@ thread:
         text: 'With a mutex every schedule ends with 2.',
         holds: () => {
           const e = explore(raceProblem('mutex'));
-          return e.complete && e.outcomes.length === 1 && e.outcomes[0].outcome === 'counter = 2';
+          return (
+            e.complete &&
+            e.outcomes.length === 1 &&
+            e.outcomes[0].outcome === 'counter = 2'
+          );
         },
       },
     ],
@@ -496,7 +522,10 @@ thread:
         'Name three ways to fix it.',
         'A mutex around the update, an atomic read-modify-write instruction, or giving each thread its own counter and adding them at the end.',
       ],
-      ['Can a race occur on a single core?', 'Yes. A preemption between read and write is enough.'],
+      [
+        'Can a race occur on a single core?',
+        'Yes. A preemption between read and write is enough.',
+      ],
       [
         'Why does printing often make a race disappear?',
         'Printing takes time and internal locks, which changes the timing. Such bugs are called heisenbugs.',
@@ -567,7 +596,9 @@ busy = false`,
     output: [
       {
         text: 'The broken flag lets both processes in. The shortest schedule for that has 6 steps.',
-        holds: () => explore(criticalSectionProblem('broken-flag')).violation?.schedule.length === 6,
+        holds: () =>
+          explore(criticalSectionProblem('broken-flag')).violation?.schedule
+            .length === 6,
       },
       {
         text: 'With the mutex no reachable state has two processes inside.',
@@ -585,7 +616,10 @@ busy = false`,
       'Forgetting the exit section on an error path.',
     ],
     viva: [
-      ['State the three requirements.', 'Mutual exclusion, progress and bounded waiting.'],
+      [
+        'State the three requirements.',
+        'Mutual exclusion, progress and bounded waiting.',
+      ],
       [
         'Which requirement does strict alternation violate?',
         'Progress. A process that does not want to enter can keep the other one out when it is its turn.',

@@ -22,9 +22,13 @@ import { Trace } from '../memory/Replacement';
 const IDS = Object.keys(TOPICS) as TopicId[];
 
 export default function ExamApp({ params, act }: AppProps) {
-  const [topic, setTopic] = useState<TopicId>((params.topic as TopicId) ?? 'cpu');
+  const [topic, setTopic] = useState<TopicId>(
+    (params.topic as TopicId) ?? 'cpu',
+  );
   const [mode, setMode] = useState<'learn' | 'practice'>('practice');
-  const [seed, setSeed] = useState(() => 1 + Math.floor(Math.random() * 100000));
+  const [seed, setSeed] = useState(
+    () => 1 + Math.floor(Math.random() * 100000),
+  );
   const progress = useProgress();
   const problem = useMemo(() => generateProblem(topic, seed), [topic, seed]);
   return (
@@ -76,17 +80,24 @@ export default function ExamApp({ params, act }: AppProps) {
           <Practice key={`${topic}-${seed}`} problem={problem} />
         )}
         <p className="small muted">
-          Every problem is generated from its number and answered by the simulation engine. These are original
-          exercises in the style of university and GATE questions, not past papers.
+          Every problem is generated from its number and answered by the
+          simulation engine. These are original exercises in the style of
+          university and GATE questions, not past papers.
         </p>
       </div>
     </div>
   );
 }
 
-function Learn({ topic, onPractice }: { topic: TopicId; onPractice: () => void }) {
+function Learn({
+  topic,
+  onPractice,
+}: {
+  topic: TopicId;
+  onPractice: () => void;
+}) {
   const n = TOPIC_NOTES[topic];
-  // Seed 1 is always the worked example, so notes and tests can refer to it.
+  // seed 1 is always the worked example
   const example = useMemo(() => generateProblem(topic, 1), [topic]);
   const [shown, setShown] = useState(1);
   return (
@@ -139,7 +150,11 @@ function Statement({ p }: { p: ExamProblem }) {
         <DataTable
           key={t.caption}
           caption={t.caption}
-          columns={t.head.map((h, i) => ({ key: h + i, label: h, cell: (r: (string | number)[]) => r[i] }))}
+          columns={t.head.map((h, i) => ({
+            key: h + i,
+            label: h,
+            cell: (r: (string | number)[]) => r[i],
+          }))}
           rows={t.rows}
         />
       ))}
@@ -149,20 +164,28 @@ function Statement({ p }: { p: ExamProblem }) {
 
 function Practice({ problem }: { problem: ExamProblem }) {
   const [input, setInput] = useState<Record<string, string>>({});
-  const [verdicts, setVerdicts] = useState<Record<string, Verdict> | null>(null);
+  const [verdicts, setVerdicts] = useState<Record<string, Verdict> | null>(
+    null,
+  );
   const [hints, setHints] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [scored, setScored] = useState(false);
-  const right = verdicts !== null && problem.fields.every((f) => verdicts[f.key].ok);
+  const right =
+    verdicts !== null && problem.fields.every((f) => verdicts[f.key].ok);
   const filled = problem.fields.every((f) => input[f.key]?.trim());
   const check = () => {
     const v = Object.fromEntries(
-      problem.fields.map((f) => [f.key, problem.check(f.key, input[f.key] ?? '')]),
+      problem.fields.map((f) => [
+        f.key,
+        problem.check(f.key, input[f.key] ?? ''),
+      ]),
     );
     setVerdicts(v);
-    // Only the first attempt at a problem counts, and not after the solution was shown.
+    // only the first try counts, and not after showing the solution
     if (!scored && !revealed) {
-      record(`exam:${problem.topic}`, { correct: problem.fields.every((f) => v[f.key].ok) });
+      record(`exam:${problem.topic}`, {
+        correct: problem.fields.every((f) => v[f.key].ok),
+      });
       setScored(true);
     }
   };
@@ -185,7 +208,9 @@ function Practice({ problem }: { problem: ExamProblem }) {
                   <span>
                     {f.label}{' '}
                     {v && (
-                      <strong className={v.ok ? 'best' : 'bad-text'}>{v.ok ? 'correct' : 'not yet'}</strong>
+                      <strong className={v.ok ? 'best' : 'bad-text'}>
+                        {v.ok ? 'correct' : 'not yet'}
+                      </strong>
                     )}
                   </span>
                   <input
@@ -199,7 +224,9 @@ function Practice({ problem }: { problem: ExamProblem }) {
                       setVerdicts(null);
                     }}
                   />
-                  {v && !v.ok && v.feedback && <span className="small">{v.feedback}</span>}
+                  {v && !v.ok && v.feedback && (
+                    <span className="small">{v.feedback}</span>
+                  )}
                 </label>
               );
             })}
@@ -208,8 +235,12 @@ function Practice({ problem }: { problem: ExamProblem }) {
             <Button kind="primary" type="submit" disabled={!filled || revealed}>
               Check answer
             </Button>
-            <Button disabled={hints >= problem.hints.length} onClick={() => setHints(hints + 1)}>
-              {hints ? 'Another hint' : 'Hint'} ({problem.hints.length - hints} left)
+            <Button
+              disabled={hints >= problem.hints.length}
+              onClick={() => setHints(hints + 1)}
+            >
+              {hints ? 'Another hint' : 'Hint'} ({problem.hints.length - hints}{' '}
+              left)
             </Button>
             <Button onClick={() => setRevealed(true)} disabled={revealed}>
               Show solution
@@ -251,9 +282,18 @@ function Visual({ v }: { v?: ExamVisual }) {
   const drawn = useMemo(() => {
     if (!v) return null;
     if (v.type === 'cpu') {
-      const r = runCpuLab(v.jobs, { scheduler: v.scheduler, quantum: v.quantum, contextSwitchCost: 0 });
+      const r = runCpuLab(v.jobs, {
+        scheduler: v.scheduler,
+        quantum: v.quantum,
+        contextSwitchCost: 0,
+      });
       return (
-        <Gantt segments={r.gantt} end={r.system.elapsed} name="exam-gantt" color={(pid) => hue(pid - 1)} />
+        <Gantt
+          segments={r.gantt}
+          end={r.system.elapsed}
+          name="exam-gantt"
+          color={(pid) => hue(pid - 1)}
+        />
       );
     }
     if (v.type === 'pages')

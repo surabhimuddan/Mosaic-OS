@@ -1,5 +1,14 @@
-import { createRng, nextInt, pick, shuffle, type RngState } from '../../kernel/core/RandomGenerator';
-import type { DiskAlgorithmId, SchedulerId } from '../../kernel/core/SystemConfig';
+import {
+  createRng,
+  nextInt,
+  pick,
+  shuffle,
+  type RngState,
+} from '../../kernel/core/RandomGenerator';
+import type {
+  DiskAlgorithmId,
+  SchedulerId,
+} from '../../kernel/core/SystemConfig';
 import { Kernel } from '../../kernel/core/Kernel';
 import type { Instr } from '../../kernel/core/types';
 import {
@@ -8,15 +17,32 @@ import {
   validateSequence,
   type BankerState,
 } from '../../kernel/deadlock/BankersAlgorithm';
-import { detectDeadlock, type DetectionInput } from '../../kernel/deadlock/Detection';
-import { directAccessBlocks, planAllocation } from '../../kernel/filesystem/BlockAllocator';
+import {
+  detectDeadlock,
+  type DetectionInput,
+} from '../../kernel/deadlock/Detection';
+import {
+  directAccessBlocks,
+  planAllocation,
+} from '../../kernel/filesystem/BlockAllocator';
 import { DISK_NAMES, simulateDisk } from '../../kernel/io/DiskScheduler';
-import { effectiveAccessTime, translate } from '../../kernel/memory/AddressTranslation';
-import { FIT_NAMES, fitIntoPartitions, type FitStrategy } from '../../kernel/memory/ContiguousAllocation';
+import {
+  effectiveAccessTime,
+  translate,
+} from '../../kernel/memory/AddressTranslation';
+import {
+  FIT_NAMES,
+  fitIntoPartitions,
+  type FitStrategy,
+} from '../../kernel/memory/ContiguousAllocation';
 import { simulateReplacement } from '../../kernel/memory/PageReplacement';
 import { runCpuLab, type JobSpec } from '../../kernel/scheduling/CpuLab';
 import { POLICIES } from '../../kernel/scheduling';
-import { createSemaphore, semSignal, semWait } from '../../kernel/synchronization/Semaphore';
+import {
+  createSemaphore,
+  semSignal,
+  semWait,
+} from '../../kernel/synchronization/Semaphore';
 import { plural } from '../../kernel/core/text';
 
 export const TOPICS = {
@@ -45,10 +71,14 @@ export interface Verdict {
   feedback?: string;
 }
 
-/** Lets the interface draw the matching visualisation of the solution. */
 export type ExamVisual =
   | { type: 'cpu'; jobs: JobSpec[]; scheduler: SchedulerId; quantum: number }
-  | { type: 'pages'; refs: number[]; frames: number; policy: 'fifo' | 'lru' | 'optimal' }
+  | {
+      type: 'pages';
+      refs: number[];
+      frames: number;
+      policy: 'fifo' | 'lru' | 'optimal';
+    }
   | {
       type: 'disk';
       algorithm: DiskAlgorithmId;
@@ -65,7 +95,6 @@ export interface ExamProblem {
   statement: string[];
   tables: { caption: string; head: string[]; rows: (string | number)[][] }[];
   fields: ExamField[];
-  /** One correct answer per field; `check` accepts every equivalent one. */
   answers: Record<string, string>;
   check: (key: string, input: string) => Verdict;
   hints: string[];
@@ -87,11 +116,20 @@ export const parseSequence = (s: string): string[] =>
     .split(/[^A-Z0-9]+/)
     .filter(Boolean);
 
-/** Numbers are accepted as decimals (two places are enough) or fractions such as 13/3. */
-function checkNumber(input: string, expected: number, traps: [value: number, why: string][] = []): Verdict {
+// decimals (two places are enough) or fractions like 13/3
+function checkNumber(
+  input: string,
+  expected: number,
+  traps: [value: number, why: string][] = [],
+): Verdict {
   const v = parseNumber(input);
-  if (v === null) return { ok: false, feedback: 'Enter a number, or a fraction such as 13/3.' };
-  const close = (x: number) => Math.abs(v - x) < 0.0051 || (x !== 0 && Math.abs((v - x) / x) < 1e-4);
+  if (v === null)
+    return {
+      ok: false,
+      feedback: 'Enter a number, or a fraction such as 13/3.',
+    };
+  const close = (x: number) =>
+    Math.abs(v - x) < 0.0051 || (x !== 0 && Math.abs((v - x) / x) < 1e-4);
   if (close(expected)) return { ok: true };
   const trap = traps.find(([x]) => Math.abs(x - expected) > 0.01 && close(x));
   return { ok: false, feedback: trap?.[1] };
@@ -140,7 +178,9 @@ function cpu(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
   const withPriority = scheduler.startsWith('priority');
   const { avgWaiting, avgTurnaround } = res.system;
   const order = res.gantt.filter((g) => g.kind === 'run').map((g) => g.name);
-  const fromZero = res.processes.reduce((a, p) => a + p.completion! - p.burst, 0) / jobs.length;
+  const fromZero =
+    res.processes.reduce((a, p) => a + p.completion! - p.burst, 0) /
+    jobs.length;
   const cousin: Partial<Record<SchedulerId, SchedulerId>> = {
     srtf: 'sjf',
     sjf: 'srtf',
@@ -176,24 +216,54 @@ function cpu(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
     tables: [
       {
         caption: 'Processes (times in ms)',
-        head: ['Process', 'Arrival', 'Burst', ...(withPriority ? ['Priority'] : [])],
-        rows: jobs.map((j) => [j.name, j.arrival, j.bursts[0], ...(withPriority ? [j.priority!] : [])]),
+        head: [
+          'Process',
+          'Arrival',
+          'Burst',
+          ...(withPriority ? ['Priority'] : []),
+        ],
+        rows: jobs.map((j) => [
+          j.name,
+          j.arrival,
+          j.bursts[0],
+          ...(withPriority ? [j.priority!] : []),
+        ]),
       },
     ],
     fields: [
-      { key: 'wait', label: 'Average waiting time (ms)', placeholder: 'e.g. 4.25 or 17/4' },
-      { key: 'tat', label: 'Average turnaround time (ms)', placeholder: 'e.g. 8.5' },
-      { key: 'order', label: 'Gantt chart order', placeholder: 'e.g. P1 P2 P1 P3' },
+      {
+        key: 'wait',
+        label: 'Average waiting time (ms)',
+        placeholder: 'e.g. 4.25 or 17/4',
+      },
+      {
+        key: 'tat',
+        label: 'Average turnaround time (ms)',
+        placeholder: 'e.g. 8.5',
+      },
+      {
+        key: 'order',
+        label: 'Gantt chart order',
+        placeholder: 'e.g. P1 P2 P1 P3',
+      },
     ],
-    answers: { wait: fmt(avgWaiting!), tat: fmt(avgTurnaround!), order: order.join(' ') },
+    answers: {
+      wait: fmt(avgWaiting!),
+      tat: fmt(avgTurnaround!),
+      order: order.join(' '),
+    },
     check: (k, v) =>
       k === 'wait'
         ? checkNumber(v, avgWaiting!, traps)
         : k === 'tat'
           ? checkNumber(v, avgTurnaround!, [
-              [avgWaiting!, 'That is the average waiting time. Turnaround also includes the burst.'],
               [
-                res.processes.reduce((a, p) => a + p.completion!, 0) / jobs.length,
+                avgWaiting!,
+                'That is the average waiting time. Turnaround also includes the burst.',
+              ],
+              [
+                res.processes.reduce((a, p) => a + p.completion!, 0) /
+                  jobs.length,
                 'That is the average completion time. Subtract each arrival time.',
               ],
             ])
@@ -250,7 +320,9 @@ function pages(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
     'You left out the first faults that fill the empty frames. They count.',
   ]);
   traps.unshift([res.hits, 'That is the number of hits.']);
-  const last = res.steps[res.steps.length - 1].frames.filter((x) => x !== null).map(String);
+  const last = res.steps[res.steps.length - 1].frames
+    .filter((x) => x !== null)
+    .map(String);
   const name = policy === 'optimal' ? 'Optimal' : policy.toUpperCase();
   return {
     title: `${name} with ${frames} frames`,
@@ -262,16 +334,27 @@ function pages(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
     fields: [
       { key: 'faults', label: 'Number of page faults', placeholder: 'e.g. 9' },
       { key: 'ratio', label: 'Hit ratio', placeholder: 'e.g. 0.31 or 4/13' },
-      { key: 'final', label: 'Pages in memory at the end (any order)', placeholder: 'e.g. 1 3 5' },
+      {
+        key: 'final',
+        label: 'Pages in memory at the end (any order)',
+        placeholder: 'e.g. 1 3 5',
+      },
     ],
-    answers: { faults: String(res.faults), ratio: `${res.hits}/${refs.length}`, final: last.join(' ') },
+    answers: {
+      faults: String(res.faults),
+      ratio: `${res.hits}/${refs.length}`,
+      final: last.join(' '),
+    },
     check: (k, v) =>
       k === 'faults'
         ? checkNumber(v, res.faults, traps)
         : k === 'ratio'
           ? checkNumber(v, res.hitRatio, [
               [res.faultRatio, 'That is the fault ratio.'],
-              [res.hitRatio * 100, 'Give a ratio between 0 and 1, not a percentage.'],
+              [
+                res.hitRatio * 100,
+                'Give a ratio between 0 and 1, not a percentage.',
+              ],
             ])
           : { ok: parseSequence(v).sort().join() === [...last].sort().join() },
     hints: [
@@ -303,9 +386,13 @@ function pages(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
 function allocation(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
   const strategy = pick(r, ['first', 'best', 'worst', 'next'] as const);
   const holes = Array.from({ length: 5 }, () => nextInt(r, 5, 60) * 10);
-  const procs = Array.from({ length: 4 }, () => nextInt(r, 8, 45) * 10 + nextInt(r, 0, 9));
+  const procs = Array.from(
+    { length: 4 },
+    () => nextInt(r, 8, 45) * 10 + nextInt(r, 0, 9),
+  );
   const res = fitIntoPartitions(holes, procs, strategy);
-  const show = (x: (typeof res)[number]) => (x.partition === null ? 'NONE' : `H${x.partition + 1}`);
+  const show = (x: (typeof res)[number]) =>
+    x.partition === null ? 'NONE' : `H${x.partition + 1}`;
   const left = res.reduce(
     (a, x) => a - (x.partition === null ? 0 : x.size),
     holes.reduce((a, b) => a + b, 0),
@@ -313,7 +400,9 @@ function allocation(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
   const order = res.map(show);
   const alt = (['first', 'best', 'worst', 'next'] as FitStrategy[])
     .filter((s) => s !== strategy)
-    .map((s) => [s, fitIntoPartitions(holes, procs, s).map(show).join()] as const);
+    .map(
+      (s) => [s, fitIntoPartitions(holes, procs, s).map(show).join()] as const,
+    );
   return {
     title: FIT_NAMES[strategy],
     statement: [
@@ -322,8 +411,16 @@ function allocation(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
     ],
     tables: [],
     fields: [
-      { key: 'place', label: 'Hole for each process, or NONE', placeholder: 'e.g. H2 H5 NONE H1' },
-      { key: 'free', label: 'Total free memory afterwards (KB)', placeholder: 'e.g. 412' },
+      {
+        key: 'place',
+        label: 'Hole for each process, or NONE',
+        placeholder: 'e.g. H2 H5 NONE H1',
+      },
+      {
+        key: 'free',
+        label: 'Total free memory afterwards (KB)',
+        placeholder: 'e.g. 412',
+      },
     ],
     answers: { place: order.join(' '), free: String(left) },
     check: (k, v) => {
@@ -331,7 +428,9 @@ function allocation(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
       const got = parseSequence(v);
       if (got.join() === order.join()) return { ok: true };
       const match = alt.find(([, s]) => s === got.join());
-      return match ? { ok: false, feedback: `That is ${FIT_NAMES[match[0]]}.` } : checkSequence(v, order);
+      return match
+        ? { ok: false, feedback: `That is ${FIT_NAMES[match[0]]}.` }
+        : checkSequence(v, order);
     },
     hints: [
       'Keep a list of hole sizes and update it after every placement.',
@@ -369,14 +468,29 @@ function translation(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
     statement: [
       `A system uses pages of ${pageSize} bytes. A process references virtual address ${addr}. Its page table is below; all pages are resident.`,
     ],
-    tables: [{ caption: 'Page table', head: ['Page', 'Frame'], rows: table.map((f, i) => [i, f]) }],
+    tables: [
+      {
+        caption: 'Page table',
+        head: ['Page', 'Frame'],
+        rows: table.map((f, i) => [i, f]),
+      },
+    ],
     fields: [
       { key: 'page', label: 'Page number', placeholder: 'e.g. 2' },
       { key: 'offset', label: 'Offset', placeholder: 'e.g. 452' },
       { key: 'phys', label: 'Physical address', placeholder: 'e.g. 5572' },
-      { key: 'bits', label: 'Bits needed for the offset', placeholder: 'e.g. 10' },
+      {
+        key: 'bits',
+        label: 'Bits needed for the offset',
+        placeholder: 'e.g. 10',
+      },
     ],
-    answers: { page: String(t.page), offset: String(t.offset), phys: String(t.physical), bits: String(bits) },
+    answers: {
+      page: String(t.page),
+      offset: String(t.offset),
+      phys: String(t.physical),
+      bits: String(bits),
+    },
     check: (k, v) =>
       checkNumber(
         v,
@@ -384,7 +498,10 @@ function translation(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
         k === 'phys'
           ? [
               [t.frame! * pageSize, 'Add the offset.'],
-              [t.frame! + t.offset, 'Multiply the frame number by the page size before adding the offset.'],
+              [
+                t.frame! + t.offset,
+                'Multiply the frame number by the page size before adding the offset.',
+              ],
               [addr, 'That is still the virtual address.'],
             ]
           : k === 'page'
@@ -401,7 +518,10 @@ function translation(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
       `The page number is ${t.page}.`,
     ],
     solution: [`${t.explanation}.`, `log₂(${pageSize}) = ${bits} offset bits.`],
-    mistakes: ['Numbering pages from 1.', 'Adding the frame number instead of the frame’s base address.'],
+    mistakes: [
+      'Numbering pages from 1.',
+      'Adding the frame number instead of the frame’s base address.',
+    ],
   };
 }
 
@@ -420,8 +540,16 @@ function tlb(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
     ],
     tables: [],
     fields: [
-      { key: 'eat', label: 'Effective access time (ns)', placeholder: 'e.g. 140' },
-      { key: 'slow', label: 'Slowdown compared with one bare memory access (%)', placeholder: 'e.g. 40' },
+      {
+        key: 'eat',
+        label: 'Effective access time (ns)',
+        placeholder: 'e.g. 140',
+      },
+      {
+        key: 'slow',
+        label: 'Slowdown compared with one bare memory access (%)',
+        placeholder: 'e.g. 40',
+      },
     ],
     answers: { eat: fmt(eat), slow: fmt(slow) },
     check: (k, v) =>
@@ -431,8 +559,14 @@ function tlb(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
               h * (t + m) + (1 - h) * (t + levels * m),
               'After a miss you still have to access the data itself, in addition to the page table.',
             ],
-            [h * (t + m) + (1 - h) * (levels + 1) * m, 'The TLB lookup time is also paid on a miss.'],
-            [h * m + (1 - h) * (levels + 1) * m, 'Include the TLB lookup time.'],
+            [
+              h * (t + m) + (1 - h) * (levels + 1) * m,
+              'The TLB lookup time is also paid on a miss.',
+            ],
+            [
+              h * m + (1 - h) * (levels + 1) * m,
+              'Include the TLB lookup time.',
+            ],
           ])
         : checkNumber(v, slow),
     hints: [
@@ -457,16 +591,19 @@ function tlb(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
 function bankerState(r: RngState): BankerState {
   for (;;) {
     const n = nextInt(r, 4, 5);
-    const allocation = Array.from({ length: n }, () => Array.from({ length: 3 }, () => nextInt(r, 0, 3)));
+    const allocation = Array.from({ length: n }, () =>
+      Array.from({ length: 3 }, () => nextInt(r, 0, 3)),
+    );
     const max = allocation.map((a) => a.map((x) => x + nextInt(r, 0, 4)));
     const available = Array.from({ length: 3 }, () => nextInt(r, 1, 3));
     const s = { available, allocation, max };
     try {
       const x = checkSafety(s);
-      // Prefer safe states that need some thought; keep an occasional unsafe one.
-      if (x.safe ? x.steps[0].eligible.length < n : nextInt(r, 0, 9) === 0) return s;
+      // prefer safe states that aren't trivial, keep a few unsafe ones
+      if (x.safe ? x.steps[0].eligible.length < n : nextInt(r, 0, 9) === 0)
+        return s;
     } catch {
-      // The random maximum exceeded the totals. Draw again.
+      // max exceeded the totals, try again
     }
   }
 }
@@ -493,9 +630,17 @@ function banker(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
       },
     ],
     fields: [
-      { key: 'need', label: `Need of ${P(p)} (A B C)`, placeholder: 'e.g. 1 2 2' },
+      {
+        key: 'need',
+        label: `Need of ${P(p)} (A B C)`,
+        placeholder: 'e.g. 1 2 2',
+      },
       { key: 'safe', label: 'Safe? (yes or no)', placeholder: 'yes / no' },
-      { key: 'seq', label: 'A safe sequence, or NONE', placeholder: 'e.g. P1 P3 P0 P2 P4' },
+      {
+        key: 'seq',
+        label: 'A safe sequence, or NONE',
+        placeholder: 'e.g. P1 P3 P0 P2 P4',
+      },
     ],
     answers: { need: v3(need[p]), safe: res.safe ? 'yes' : 'no', seq: example },
     check: (k, input) => {
@@ -511,10 +656,17 @@ function banker(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
                   : 'Need = Max − Allocation, entry by entry.',
             };
       }
-      if (k === 'safe') return { ok: /^y/i.test(input.trim()) === res.safe && /^[yn]/i.test(input.trim()) };
+      if (k === 'safe')
+        return {
+          ok:
+            /^y/i.test(input.trim()) === res.safe &&
+            /^[yn]/i.test(input.trim()),
+        };
       const seq = parseSequence(input);
       if (seq.join() === 'NONE')
-        return res.safe ? { ok: false, feedback: 'A safe sequence exists.' } : { ok: true };
+        return res.safe
+          ? { ok: false, feedback: 'A safe sequence exists.' }
+          : { ok: true };
       const c = validateSequence(
         s,
         seq.map((x) => Number(x.replace(/^P/, ''))),
@@ -525,7 +677,9 @@ function banker(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
       'Compute Need = Max − Allocation for every process.',
       'Work starts equal to Available. Find any process whose whole Need row fits in Work.',
       'When a process finishes, add its Allocation (not its Max) to Work.',
-      res.safe ? `${P(res.sequence[0])} can go first.` : 'At some point nobody fits any more.',
+      res.safe
+        ? `${P(res.sequence[0])} can go first.`
+        : 'At some point nobody fits any more.',
     ],
     solution: [
       ...need.map((n, i) => `Need ${P(i)} = (${n.join(', ')})`),
@@ -553,12 +707,21 @@ function detection(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
     const n = 4;
     d = {
       available: [nextInt(r, 0, 1), nextInt(r, 0, 1), nextInt(r, 0, 1)],
-      allocation: Array.from({ length: n }, () => [0, 1, 2].map(() => nextInt(r, 0, 2))),
-      request: Array.from({ length: n }, () => [0, 1, 2].map(() => nextInt(r, 0, 2))),
+      allocation: Array.from({ length: n }, () =>
+        [0, 1, 2].map(() => nextInt(r, 0, 2)),
+      ),
+      request: Array.from({ length: n }, () =>
+        [0, 1, 2].map(() => nextInt(r, 0, 2)),
+      ),
     };
     res = detectDeadlock(d);
-  } while (res.deadlocked.length > 0 !== Boolean(want) || res.steps.length === 0);
-  const ans = res.deadlocked.length ? res.deadlocked.map((p) => `P${p}`).join(' ') : 'NONE';
+  } while (
+    res.deadlocked.length > 0 !== Boolean(want) ||
+    res.steps.length === 0
+  );
+  const ans = res.deadlocked.length
+    ? res.deadlocked.map((p) => `P${p}`).join(' ')
+    : 'NONE';
   return {
     title: 'Multiple-instance detection',
     statement: [
@@ -568,13 +731,24 @@ function detection(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
       {
         caption: 'Allocation and outstanding requests',
         head: ['Process', 'Allocation A B C', 'Request A B C'],
-        rows: d.allocation.map((a, i) => [`P${i}`, a.join(' '), d.request[i].join(' ')]),
+        rows: d.allocation.map((a, i) => [
+          `P${i}`,
+          a.join(' '),
+          d.request[i].join(' '),
+        ]),
       },
     ],
-    fields: [{ key: 'dead', label: 'Deadlocked processes, or NONE', placeholder: 'e.g. P1 P3' }],
+    fields: [
+      {
+        key: 'dead',
+        label: 'Deadlocked processes, or NONE',
+        placeholder: 'e.g. P1 P3',
+      },
+    ],
     answers: { dead: ans },
     check: (_k, v) => {
-      const ok = parseSequence(v).sort().join() === parseSequence(ans).sort().join();
+      const ok =
+        parseSequence(v).sort().join() === parseSequence(ans).sort().join();
       return ok
         ? { ok }
         : {
@@ -590,7 +764,9 @@ function detection(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
       res.steps.length ? `P${res.steps[0].process} is not deadlocked.` : '',
     ].filter(Boolean),
     solution: [
-      ...res.steps.map((s) => `P${s.process} ${s.reason}. Work = (${s.workAfter.join(', ')})`),
+      ...res.steps.map(
+        (s) => `P${s.process} ${s.reason}. Work = (${s.workAfter.join(', ')})`,
+      ),
       res.deadlocked.length
         ? `No remaining request fits, so ${ans} are deadlocked.`
         : 'Everyone can finish: no deadlock.',
@@ -603,7 +779,14 @@ function detection(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
 }
 
 function disk(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
-  const algorithm = pick(r, ['fcfs', 'sstf', 'scan', 'cscan', 'look', 'clook'] as const);
+  const algorithm = pick(r, [
+    'fcfs',
+    'sstf',
+    'scan',
+    'cscan',
+    'look',
+    'clook',
+  ] as const);
   const cylinders: number[] = [];
   while (cylinders.length < 7) {
     const c = nextInt(r, 2, 197);
@@ -645,7 +828,11 @@ function disk(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
     ],
     tables: [],
     fields: [
-      { key: 'total', label: 'Total head movement (cylinders)', placeholder: 'e.g. 236' },
+      {
+        key: 'total',
+        label: 'Total head movement (cylinders)',
+        placeholder: 'e.g. 236',
+      },
       { key: 'order', label: 'Service order', placeholder: 'e.g. 65 67 37 …' },
     ],
     answers: { total: String(res.totalMovement), order: order.join(' ') },
@@ -699,7 +886,7 @@ function semaphore(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
   let waits = 0;
   let signals = 0;
   for (let i = 0; i < nextInt(r, 8, 11); i++) {
-    // Keep it a plausible trace: at most one more signal than waits so far.
+    // at most one more signal than waits so far
     if (nextInt(r, 0, 9) < 6) {
       ops.push('P');
       waits++;
@@ -721,10 +908,22 @@ function semaphore(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
     tables: [],
     fields: [
       { key: 'value', label: 'Final value of S', placeholder: 'e.g. 1' },
-      { key: 'blocked', label: 'Processes still blocked', placeholder: 'e.g. 2' },
-      { key: 'signed', label: 'Final value if S were allowed to go negative', placeholder: 'e.g. -2' },
+      {
+        key: 'blocked',
+        label: 'Processes still blocked',
+        placeholder: 'e.g. 2',
+      },
+      {
+        key: 'signed',
+        label: 'Final value if S were allowed to go negative',
+        placeholder: 'e.g. -2',
+      },
     ],
-    answers: { value: String(s.value), blocked: String(s.waiters.length), signed: String(signed) },
+    answers: {
+      value: String(s.value),
+      blocked: String(s.waiters.length),
+      signed: String(signed),
+    },
     check: (k, v) =>
       checkNumber(
         v,
@@ -757,8 +956,13 @@ function semaphore(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
 function fork(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
   const n = nextInt(r, 2, 4);
   const before = nextInt(r, 0, 1) === 1;
-  // Verified by running the program on the simulated kernel, not just by the formula.
-  const print: Instr = { op: 'SEND', channel: 'stdout', data: 'x', nonblocking: true };
+  // run it on the kernel instead of trusting the formula
+  const print: Instr = {
+    op: 'SEND',
+    channel: 'stdout',
+    data: 'x',
+    nonblocking: true,
+  };
   const k = new Kernel();
   k.dispatch({ type: 'channel', name: 'stdout', capacity: 1000 });
   k.dispatch({
@@ -790,18 +994,33 @@ function fork(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
     ],
     tables: [],
     fields: [
-      { key: 'total', label: 'Total processes, including the original', placeholder: 'e.g. 8' },
+      {
+        key: 'total',
+        label: 'Total processes, including the original',
+        placeholder: 'e.g. 8',
+      },
       { key: 'child', label: 'Child processes created', placeholder: 'e.g. 7' },
-      { key: 'prints', label: 'Number of x characters written', placeholder: 'e.g. 8' },
+      {
+        key: 'prints',
+        label: 'Number of x characters written',
+        placeholder: 'e.g. 8',
+      },
     ],
-    answers: { total: String(total), child: String(total - 1), prints: String(prints) },
+    answers: {
+      total: String(total),
+      child: String(total - 1),
+      prints: String(prints),
+    },
     check: (key, v) =>
       checkNumber(
         v,
         { total, child: total - 1, prints }[key]!,
         key === 'total'
           ? [
-              [n + 1, 'Children also execute the forks that follow, so the count doubles each time.'],
+              [
+                n + 1,
+                'Children also execute the forks that follow, so the count doubles each time.',
+              ],
               [total - 1, 'Include the original process.'],
             ]
           : key === 'child'
@@ -855,18 +1074,34 @@ function files(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
     tables: [],
     fields: [
       { key: 'blocks', label: 'Data blocks occupied', placeholder: 'e.g. 9' },
-      { key: 'logical', label: 'Logical block of the byte (from 0)', placeholder: 'e.g. 4' },
+      {
+        key: 'logical',
+        label: 'Logical block of the byte (from 0)',
+        placeholder: 'e.g. 4',
+      },
       { key: 'reads', label: 'Disk block reads needed', placeholder: 'e.g. 5' },
-      { key: 'waste', label: 'Internal fragmentation (bytes)', placeholder: 'e.g. 112' },
+      {
+        key: 'waste',
+        label: 'Internal fragmentation (bytes)',
+        placeholder: 'e.g. 112',
+      },
     ],
-    answers: { blocks: String(blocks), logical: String(logical), reads: String(reads), waste: String(waste) },
+    answers: {
+      blocks: String(blocks),
+      logical: String(logical),
+      reads: String(reads),
+      waste: String(waste),
+    },
     check: (k, v) =>
       checkNumber(
         v,
         { blocks, logical, reads, waste }[k]!,
         k === 'blocks'
           ? [
-              [blocks - 1, 'Round up: a partly filled block is still a whole block.'],
+              [
+                blocks - 1,
+                'Round up: a partly filled block is still a whole block.',
+              ],
               [blocks + 1, 'Count only data blocks here.'],
             ]
           : k === 'reads' && strategy === 'linked'
@@ -877,18 +1112,28 @@ function files(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
                 ? [[logical + 1, 'Blocks are numbered from 0.']]
                 : [],
       ),
-    hints: ['blocks = ⌈size / block size⌉.', 'logical block = ⌊position / block size⌋.', slow],
+    hints: [
+      'blocks = ⌈size / block size⌉.',
+      'logical block = ⌊position / block size⌋.',
+      slow,
+    ],
     solution: [
       `⌈${size} / ${blockSize}⌉ = ${blocks} blocks`,
       `⌊${byte} / ${blockSize}⌋ = ${logical}`,
       `Reads: ${slow}`,
       `Waste: ${blocks} × ${blockSize} − ${size} = ${plural(waste, 'byte')}`,
     ],
-    mistakes: ['Expecting fast random access from linked allocation.', 'Forgetting the index block.'],
+    mistakes: [
+      'Expecting fast random access from linked allocation.',
+      'Forgetting the index block.',
+    ],
   };
 }
 
-const GENERATORS: Record<TopicId, (r: RngState) => Omit<ExamProblem, 'topic' | 'seed'>> = {
+const GENERATORS: Record<
+  TopicId,
+  (r: RngState) => Omit<ExamProblem, 'topic' | 'seed'>
+> = {
   cpu,
   pages,
   allocation,
@@ -902,7 +1147,6 @@ const GENERATORS: Record<TopicId, (r: RngState) => Omit<ExamProblem, 'topic' | '
   files,
 };
 
-/** Original problem, fully determined by topic and seed. Answers come from the simulation engine. */
 export function generateProblem(topic: TopicId, seed: number): ExamProblem {
   return { topic, seed, ...GENERATORS[topic](createRng(seed * 2654435761)) };
 }

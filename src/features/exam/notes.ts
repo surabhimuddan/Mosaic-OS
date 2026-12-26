@@ -1,7 +1,9 @@
 import type { TopicId } from './problems';
 
-/** The short theory behind each exam topic: idea, formulas and a method that works by hand. */
-export const TOPIC_NOTES: Record<TopicId, { idea: string; formulas: string[]; method: string[] }> = {
+export const TOPIC_NOTES: Record<
+  TopicId,
+  { idea: string; formulas: string[]; method: string[] }
+> = {
   cpu: {
     idea: 'Several processes are ready and one CPU is free. The policy decides who goes next; the averages follow from the Gantt chart.',
     formulas: [
@@ -18,7 +20,10 @@ export const TOPIC_NOTES: Record<TopicId, { idea: string; formulas: string[]; me
   },
   pages: {
     idea: 'Memory holds only some pages. On a fault with all frames full, one page must leave, and the policy picks which.',
-    formulas: ['fault rate = faults / references', 'hit ratio = 1 − fault rate'],
+    formulas: [
+      'fault rate = faults / references',
+      'hit ratio = 1 − fault rate',
+    ],
     method: [
       'Make one column per reference and one row per frame.',
       'The first few faults only fill empty frames.',
@@ -69,7 +74,10 @@ export const TOPIC_NOTES: Record<TopicId, { idea: string; formulas: string[]; me
   },
   banker: {
     idea: 'Every process declares its maximum. A state is safe if some order lets all of them finish even if each asks for its maximum.',
-    formulas: ['Need = Max − Allocation', 'after P finishes: Work = Work + Allocation of P'],
+    formulas: [
+      'Need = Max − Allocation',
+      'after P finishes: Work = Work + Allocation of P',
+    ],
     method: [
       'Compute the Need matrix.',
       'Find any unfinished process whose Need fits in Work.',
@@ -92,7 +100,10 @@ export const TOPIC_NOTES: Record<TopicId, { idea: string; formulas: string[]; me
   },
   disk: {
     idea: 'On a moving-head disk the seek dominates, so the order of service decides how long everything takes.',
-    formulas: ['total movement = sum of |next − current|', 'seek time = movement × time per cylinder'],
+    formulas: [
+      'total movement = sum of |next − current|',
+      'seek time = movement × time per cylinder',
+    ],
     method: [
       'Sort the requests and mark the head.',
       'Note the direction, and whether the algorithm runs to the end of the disk (SCAN, C-SCAN) or turns at the last request (LOOK, C-LOOK).',
@@ -115,7 +126,10 @@ export const TOPIC_NOTES: Record<TopicId, { idea: string; formulas: string[]; me
   },
   fork: {
     idea: 'fork() returns twice: once in the parent and once in the child. Both continue with the next statement.',
-    formulas: ['n unconditional forks in a row: 2ⁿ processes', 'new processes = 2ⁿ − 1'],
+    formulas: [
+      'n unconditional forks in a row: 2ⁿ processes',
+      'new processes = 2ⁿ − 1',
+    ],
     method: [
       'Draw a tree and add one node per successful fork.',
       'Keep track of who executes each fork: conditions on the return value exclude the parent or the child.',

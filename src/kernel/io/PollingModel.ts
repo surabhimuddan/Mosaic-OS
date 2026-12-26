@@ -1,30 +1,29 @@
 export interface TransferModel {
-  /** Device time to produce one unit, in microseconds. */
+  // time per unit, µs
   deviceUs: number;
   units: number;
-  /** CPU time per status check. */
+  // cpu time per check
   pollUs: number;
-  /** Gap between checks; 0 is a busy-wait loop. */
+  // gap between checks, 0 = busy waiting
   pollIntervalUs: number;
-  /** CPU time to take and return from one interrupt. */
+  // cpu time per interrupt
   interruptUs: number;
 }
 
 export interface TransferCost {
   elapsedUs: number;
   cpuUs: number;
-  /** Share of the elapsed time the CPU spends on this device. */
   cpuShare: number;
   events: number;
-  /** Mean delay between data ready and the CPU noticing. */
+  // mean delay until the cpu notices
   latencyUs: number;
 }
 
-/**
- * Cost of moving `units` items under polling and under interrupts, by direct simulation of the poll
- * loop. The device starts the next unit when the CPU has collected the previous one.
- */
-export function compareTransfer(m: TransferModel): { polling: TransferCost; interrupts: TransferCost } {
+// the device starts the next unit once the cpu has collected the last one
+export function compareTransfer(m: TransferModel): {
+  polling: TransferCost;
+  interrupts: TransferCost;
+} {
   if (
     m.units < 1 ||
     m.units > 10000 ||
@@ -40,7 +39,8 @@ export function compareTransfer(m: TransferModel): { polling: TransferCost; inte
   let late = 0;
   for (let u = 0; u < m.units; u++) {
     const ready = t + m.deviceUs;
-    // Checks end at t+poll, then every poll+interval; the first that ends at or after `ready` succeeds.
+    // checks end at t+poll, then every poll+interval. The first one at or after
+    // `ready` succeeds.
     const period = m.pollUs + m.pollIntervalUs;
     const n = Math.max(1, Math.ceil((ready - t - m.pollUs) / period) + 1);
     const seen = t + m.pollUs + (n - 1) * period;
@@ -51,7 +51,13 @@ export function compareTransfer(m: TransferModel): { polling: TransferCost; inte
   }
   const intElapsed = m.units * (m.deviceUs + m.interruptUs);
   return {
-    polling: { elapsedUs: t, cpuUs: cpu, cpuShare: cpu / t, events: polls, latencyUs: late / m.units },
+    polling: {
+      elapsedUs: t,
+      cpuUs: cpu,
+      cpuShare: cpu / t,
+      events: polls,
+      latencyUs: late / m.units,
+    },
     interrupts: {
       elapsedUs: intElapsed,
       cpuUs: m.units * m.interruptUs,

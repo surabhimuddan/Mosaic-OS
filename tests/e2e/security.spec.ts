@@ -1,9 +1,11 @@
-// The plain test function: the errors that the policy reports are expected here.
+// not from ./desk, the csp errors are expected here
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { open, start, watchPolicy } from './desk';
 
-test('the security policy blocks injected code and outside connections', async ({ page }) => {
+test('the security policy blocks injected code and outside connections', async ({
+  page,
+}) => {
   await watchPolicy(page);
   await start(page);
   const r = await page.evaluate(async () => {
@@ -15,7 +17,7 @@ test('the security policy blocks injected code and outside connections', async (
     document.body.append(button);
     button.click();
     button.remove();
-    // The tool that runs this function lifts the ban on eval while it does, so try in a later task.
+    // playwright allows eval while evaluate runs, so try it in a later task
     const evaluated = await new Promise<boolean>((done) =>
       setTimeout(() => {
         try {
@@ -33,13 +35,15 @@ test('the security policy blocks injected code and outside connections', async (
     return { injected: 'injected' in window, evaluated, sent };
   });
   expect(r).toEqual({ injected: false, evaluated: false, sent: false });
-  // The connection must have failed because of the policy, not for lack of a network.
+  // blocked by the policy, not because there is no network
   expect((await page.evaluate(() => window.blocked)).join('\n')).toMatch(
     /connect-src https:\/\/example\.com/,
   );
 });
 
-test('charts can still be saved as images under the policy', async ({ page }) => {
+test('charts can still be saved as images under the policy', async ({
+  page,
+}) => {
   await watchPolicy(page);
   await start(page);
   const w = await open(page, 'Scheduler Lab');

@@ -1,10 +1,5 @@
-/**
- * Mutex as plain data plus pure transitions. The live kernel and the concurrency laboratory both use
- * these functions, so a lock means the same thing everywhere.
- *
- * Semantics: FIFO hand-off. Releasing a contended mutex passes ownership directly to the longest
- * waiter, so no third thread can barge in between.
- */
+// Used by the live kernel and the sync lab. Release hands the lock directly to
+// the longest waiter, so nobody can sneak in between.
 export interface MutexState {
   name: string;
   owner: number | null;
@@ -31,14 +26,16 @@ export function mutexAcquire(m: MutexState, id: number): AcquireResult {
   }
   m.contentions++;
   if (!m.waiters.includes(id)) m.waiters.push(id);
-  // Non-recursive: the owner waiting for itself can never proceed.
+  // not recursive
   return m.owner === id ? 'self-deadlock' : 'blocked';
 }
 
-/** Returns the new owner that must be woken, or null. Releasing a mutex you do not own is an error. */
+// returns the thread to wake up
 export function mutexRelease(m: MutexState, id: number): number | null {
   if (m.owner !== id)
-    throw new Error(`thread ${id} released mutex "${m.name}" owned by ${m.owner ?? 'nobody'}`);
+    throw new Error(
+      `thread ${id} released mutex "${m.name}" owned by ${m.owner ?? 'nobody'}`,
+    );
   const next = m.waiters.shift() ?? null;
   m.owner = next;
   if (next !== null) m.acquisitions++;

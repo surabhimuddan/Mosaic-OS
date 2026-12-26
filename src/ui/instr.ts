@@ -1,7 +1,6 @@
 import { plural } from '../kernel/core/text';
 import type { Instr } from '../kernel/core/types';
 
-/** An instruction as a line of assembly-like text. */
 export function instrText(i: Instr | undefined): string {
   if (!i) return 'end of program';
   switch (i.op) {

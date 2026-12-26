@@ -18,12 +18,11 @@ interface LineProps {
   format?: (v: number) => string;
   xLabel?: string;
   area?: boolean;
-  /** Steps instead of slopes, for counts that change at instants. */
+  // steps instead of slopes
   step?: boolean;
   onPick?: (index: number) => void;
 }
 
-/** Line chart with a crosshair. One axis only. */
 export function LineChart({
   title,
   x,
@@ -39,7 +38,10 @@ export function LineChart({
   const [ref, width] = useWidth<HTMLDivElement>();
   const [at, setAt] = useState<number | null>(null);
   const all = series.flatMap((s) => s.values.filter((v) => v !== null));
-  const top = max === undefined ? niceTop(Math.max(0, ...all), all.every(Number.isInteger)) : max || 1;
+  const top =
+    max === undefined
+      ? niceTop(Math.max(0, ...all), all.every(Number.isInteger))
+      : max || 1;
   const L = 44;
   const R = 10;
   const T = 8;
@@ -54,7 +56,10 @@ export function LineChart({
     v.forEach((y, i) => {
       if (y === null) return void (pen = false);
       if (!pen) d += `M${X(i).toFixed(1)},${Y(y).toFixed(1)}`;
-      else d += step ? `H${X(i).toFixed(1)}V${Y(y).toFixed(1)}` : `L${X(i).toFixed(1)},${Y(y).toFixed(1)}`;
+      else
+        d += step
+          ? `H${X(i).toFixed(1)}V${Y(y).toFixed(1)}`
+          : `L${X(i).toFixed(1)},${Y(y).toFixed(1)}`;
       pen = true;
     });
     return d;
@@ -62,7 +67,8 @@ export function LineChart({
   const move = (clientX: number, el: SVGElement) => {
     const px = clientX - el.getBoundingClientRect().left;
     let best = 0;
-    for (let i = 0; i < x.length; i++) if (Math.abs(X(i) - px) < Math.abs(X(best) - px)) best = i;
+    for (let i = 0; i < x.length; i++)
+      if (Math.abs(X(i) - px) < Math.abs(X(best) - px)) best = i;
     setAt(best);
   };
   const i = at !== null && at < x.length ? at : null;
@@ -130,7 +136,11 @@ export function LineChart({
           {series.map((s) => (
             <g key={s.name}>
               {area && x.length > 1 && (
-                <path d={`${path(s.values)}V${Y(0)}H${L}Z`} fill={s.color} fillOpacity={0.16} />
+                <path
+                  d={`${path(s.values)}V${Y(0)}H${L}Z`}
+                  fill={s.color}
+                  fillOpacity={0.16}
+                />
               )}
               <path
                 d={path(s.values)}
@@ -144,7 +154,13 @@ export function LineChart({
           ))}
           {i !== null && (
             <>
-              <line x1={X(i)} x2={X(i)} y1={T} y2={height - B} stroke="var(--text-2)" />
+              <line
+                x1={X(i)}
+                x2={X(i)}
+                y1={T}
+                y2={height - B}
+                stroke="var(--text-2)"
+              />
               {series.map(
                 (s) =>
                   s.values[i] !== null && (
@@ -176,8 +192,11 @@ export function LineChart({
             </div>
             {series.map((s) => (
               <div key={s.name}>
-                <i className="swatch" style={{ background: s.color }} /> {s.name}:{' '}
-                <strong>{s.values[i] === null ? '–' : format(s.values[i]!)}</strong>
+                <i className="swatch" style={{ background: s.color }} />{' '}
+                {s.name}:{' '}
+                <strong>
+                  {s.values[i] === null ? '–' : format(s.values[i]!)}
+                </strong>
               </div>
             ))}
           </div>
@@ -187,7 +206,6 @@ export function LineChart({
   );
 }
 
-/** Horizontal bars for comparing named things on one measure. Values are printed, so no axis is needed. */
 export function Bars({
   title,
   items,
@@ -200,7 +218,8 @@ export function Bars({
   best?: 'min' | 'max';
 }) {
   const top = Math.max(...items.map((i) => i.value), 1e-9);
-  const target = best && items.length ? Math[best](...items.map((i) => i.value)) : null;
+  const target =
+    best && items.length ? Math[best](...items.map((i) => i.value)) : null;
   return (
     <figure className="stack tight">
       <figcaption>
@@ -211,7 +230,12 @@ export function Bars({
           <div key={i.label} className="bar-row" title={i.note}>
             <span className="bar-label">{i.label}</span>
             <span className="bar-track">
-              <i style={{ width: `${(100 * i.value) / top}%`, background: i.color ?? 'var(--c1)' }} />
+              <i
+                style={{
+                  width: `${(100 * i.value) / top}%`,
+                  background: i.color ?? 'var(--c1)',
+                }}
+              />
             </span>
             <span className="mono">
               {format(i.value)}
@@ -224,7 +248,6 @@ export function Bars({
   );
 }
 
-/** A small coloured cell: page, block or frame. */
 export function Cell({
   children,
   color,

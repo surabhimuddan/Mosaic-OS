@@ -1,6 +1,5 @@
 import type { Pid, Tid, Time } from './types';
 
-/** Events that sit in the priority queue and drive the simulation forward. */
 export type SimEventType =
   | 'CPU_BURST_COMPLETE'
   | 'IO_COMPLETED'
@@ -14,14 +13,12 @@ export type SimEventType =
   | 'PRIORITY_BOOST'
   | 'METRICS_SAMPLED';
 
-/**
- * Deterministic ordering of simultaneous events (lower runs first).
- *
- * The consequences worth remembering:
- *  - a burst that finishes exactly at its quantum boundary counts as finished, not preempted;
- *  - an I/O completion or an arrival at time t enters the ready queue BEFORE a process whose
- *    quantum expires at t (the convention used by most textbooks and GATE solutions);
- *  - the scheduler runs only after every other event at t, so it sees all eligible threads.
+/*
+ * Order of events at the same instant, lower first:
+ * - a burst that ends exactly at its quantum is finished, not preempted
+ * - arrivals and finished I/O enter the ready queue before a process whose quantum expires
+ *   (same as most textbooks and GATE solutions)
+ * - the scheduler runs last, so it sees every ready thread
  */
 export const EVENT_PRIORITY: Record<SimEventType, number> = {
   CPU_BURST_COMPLETE: 0,
@@ -41,19 +38,18 @@ export interface SimEvent {
   id: number;
   time: Time;
   priority: number;
-  /** Insertion sequence: the final tie-breaker, which makes the order total. */
+  // tie-breaker
   seq: number;
   type: SimEventType;
   pid?: Pid;
   tid?: Tid;
-  /** CPU id, device name or request id, depending on the type. */
+  // cpu id, device name or request id
   resource?: string | number;
   payload?: Record<string, unknown>;
-  /** Housekeeping events (sampling, aging) do not keep a headless run alive. */
+  // sampling and aging don't keep a run alive
   background?: boolean;
 }
 
-/** What the kernel reports about itself: the observable event log. */
 export type LogType =
   | 'BOOT'
   | 'PROCESS_CREATED'
@@ -111,9 +107,8 @@ export type LogType =
   | 'SYSTEM_ERROR';
 
 export interface LogEvent {
-  /** Position in the log; strictly increasing. */
   seq: number;
-  /** Number of queue events processed when this was emitted; used to seek the time-travel debugger. */
+  // queue events processed so far, used for seeking
   step: number;
   time: Time;
   type: LogType;
@@ -121,11 +116,11 @@ export interface LogEvent {
   tid?: Tid;
   resource?: string | number;
   message: string;
-  /** The runtime values behind the event. The explanation engine reads these and nothing else. */
+  // the values behind the decision, used by explain()
   data?: Record<string, unknown>;
 }
 
-/** High-volume entries that the 'essential' trace level leaves out. */
+// left out at the 'essential' trace level
 export const VERBOSE_LOG_TYPES: ReadonlySet<LogType> = new Set<LogType>([
   'TLB_HIT',
   'TLB_MISS',

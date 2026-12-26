@@ -1,8 +1,8 @@
 import { memo } from 'react';
 
-/**
- * Original 16×16 icons drawn as text. One character is one pixel:
- * . empty, k outline, w light, g grey, b blue, m mint, y amber, r coral, v lavender, d dark fill, n brown
+/*
+ * 16x16 icons, one character per pixel:
+ * . empty, k outline, w light, g grey, b blue, m mint, y amber, r coral, v lavender, d dark, n brown
  */
 const PALETTE: Record<string, string> = {
   k: '#0b1220',
@@ -360,7 +360,7 @@ kggggkddddkggggk
 ................`,
 };
 
-/** Rows of equal colour become one rect, which keeps the DOM small. */
+// merge runs of the same colour to keep the DOM small
 function rects(name: string) {
   const out: { x: number; y: number; w: number; c: string }[] = [];
   (ICONS[name] ?? ICONS.file)
@@ -379,7 +379,13 @@ function rects(name: string) {
 }
 const cache = new Map<string, ReturnType<typeof rects>>();
 
-export const PixelIcon = memo(function PixelIcon({ name, size = 32 }: { name: string; size?: number }) {
+export const PixelIcon = memo(function PixelIcon({
+  name,
+  size = 32,
+}: {
+  name: string;
+  size?: number;
+}) {
   let r = cache.get(name);
   if (!r) cache.set(name, (r = rects(name)));
   return (
@@ -392,13 +398,19 @@ export const PixelIcon = memo(function PixelIcon({ name, size = 32 }: { name: st
       focusable="false"
     >
       {r.map((p, i) => (
-        <rect key={i} x={p.x} y={p.y} width={p.w} height={1} fill={PALETTE[p.c]} />
+        <rect
+          key={i}
+          x={p.x}
+          y={p.y}
+          width={p.w}
+          height={1}
+          fill={PALETTE[p.c]}
+        />
       ))}
     </svg>
   );
 });
 
-/** Four tiles, one lifted: the desktop raised to show the machine below. */
 export function Logo({ size = 24 }: { size?: number }) {
   return (
     <svg

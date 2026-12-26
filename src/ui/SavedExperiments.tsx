@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { deleteExperiment, listExperiments, putExperiment } from '../storage/db';
+import {
+  deleteExperiment,
+  listExperiments,
+  putExperiment,
+} from '../storage/db';
 import type { Experiment } from '../storage/schemas';
 import { confirm, notify } from '../stores/ui';
 import { Button } from './controls';
 
-/** Save the current lab input under a name, and load it again. `onLoad` must validate what it gets. */
+// onLoad has to validate what it gets
 export function SavedExperiments({
   kind,
   data,
@@ -16,7 +20,10 @@ export function SavedExperiments({
 }) {
   const [items, setItems] = useState<Experiment[]>([]);
   const [name, setName] = useState('');
-  const refresh = useCallback(() => void listExperiments(kind).then(setItems), [kind]);
+  const refresh = useCallback(
+    () => void listExperiments(kind).then(setItems),
+    [kind],
+  );
   useEffect(refresh, [refresh]);
   const save = async () => {
     const ok = await putExperiment({
@@ -27,7 +34,11 @@ export function SavedExperiments({
       data,
     });
     if (!ok)
-      return notify('Not saved', 'This browser refuses to store data. Private windows often do.', 'bad');
+      return notify(
+        'Not saved',
+        'This browser refuses to store data. Private windows often do.',
+        'bad',
+      );
     setName('');
     refresh();
   };
@@ -36,11 +47,15 @@ export function SavedExperiments({
       onLoad(e.data);
       notify(`Loaded “${e.name}”`, undefined, 'good');
     } catch (err) {
-      // A schema error is a list for programmers; the sentences the labs write themselves are for people.
-      const technical = (err as Error).name === 'ZodError' || (err as Error).message.startsWith('[');
+      // zod errors aren't readable, the ones from the labs are
+      const technical =
+        (err as Error).name === 'ZodError' ||
+        (err as Error).message.startsWith('[');
       notify(
         'This experiment cannot be loaded',
-        technical ? 'What it holds does not fit this lab.' : (err as Error).message,
+        technical
+          ? 'What it holds does not fit this lab.'
+          : (err as Error).message,
         'bad',
       );
     }

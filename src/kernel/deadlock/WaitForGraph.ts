@@ -1,9 +1,8 @@
-/**
- * Find a cycle in a wait-for graph with depth-first search, or null. With `start` given, only cycles
- * reachable from it are considered. A cycle proves deadlock only when every resource involved has a
- * single instance; use Detection.ts otherwise.
- */
-export function findWaitCycle<T>(edges: readonly { from: T; to: T }[], start?: T): T[] | null {
+// DFS. Only valid for single-instance resources, use Detection.ts otherwise.
+export function findWaitCycle<T>(
+  edges: readonly { from: T; to: T }[],
+  start?: T,
+): T[] | null {
   const out = new Map<T, T[]>();
   for (const e of edges) {
     if (!out.has(e.from)) out.set(e.from, []);

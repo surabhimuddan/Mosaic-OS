@@ -1,18 +1,28 @@
 import type { Kernel } from '../core/Kernel';
 import type { Channel, Thread, Tid } from '../core/types';
 
-/** Bounded FIFO message channels: the common core of pipes, named channels and message queues. */
 export class IpcManager {
   constructor(private readonly k: Kernel) {}
 
   channel(name: string, capacity = 4): Channel {
     const { channels } = this.k.s;
     let c = channels.get(name);
-    if (!c) channels.set(name, (c = { name, capacity, buffer: [], senders: [], receivers: [], sent: 0 }));
+    if (!c)
+      channels.set(
+        name,
+        (c = {
+          name,
+          capacity,
+          buffer: [],
+          senders: [],
+          receivers: [],
+          sent: 0,
+        }),
+      );
     return c;
   }
 
-  /** Returns true when the sender keeps running. A capacity of 0 is a rendezvous. */
+  // true if the sender keeps running. Capacity 0 is a rendezvous.
   send(t: Thread, name: string, data: string, nonblocking: boolean): boolean {
     const c = this.channel(name);
     const receiver = c.receivers.shift();
@@ -34,7 +44,11 @@ export class IpcManager {
       return true;
     }
     c.senders.push({ tid: t.tid, data });
-    this.k.procs.block(t, { reason: 'send', target: name }, `channel ${name} is full (${c.capacity})`);
+    this.k.procs.block(
+      t,
+      { reason: 'send', target: name },
+      `channel ${name} is full (${c.capacity})`,
+    );
     return false;
   }
 
@@ -43,7 +57,7 @@ export class IpcManager {
     const sender = c.senders.shift();
     const msg = c.buffer.shift();
     if (sender) {
-      // A slot opened, or this is a rendezvous: the blocked sender's message moves in, keeping FIFO order.
+      // a slot is free (or rendezvous), so the blocked sender goes next
       const st = this.k.thread(sender.tid);
       this.sent(st, c, sender.data);
       const moved = { from: st.pid, data: sender.data };
@@ -62,29 +76,45 @@ export class IpcManager {
       return true;
     }
     c.receivers.push(t.tid);
-    this.k.procs.block(t, { reason: 'receive', target: name }, `channel ${name} is empty`);
+    this.k.procs.block(
+      t,
+      { reason: 'receive', target: name },
+      `channel ${name} is empty`,
+    );
     return false;
   }
 
   private sent(t: Thread, c: Channel, data: string): void {
     c.sent++;
     this.k.s.counters.messages++;
-    this.k.emit('MESSAGE_SENT', `${this.k.procs.tlabel(t)} → ${c.name}: "${data}"`, {
-      pid: t.pid,
-      tid: t.tid,
-      resource: c.name,
-      data: { data, buffered: c.buffer.length, capacity: c.capacity },
-    });
+    this.k.emit(
+      'MESSAGE_SENT',
+      `${this.k.procs.tlabel(t)} → ${c.name}: "${data}"`,
+      {
+        pid: t.pid,
+        tid: t.tid,
+        resource: c.name,
+        data: { data, buffered: c.buffer.length, capacity: c.capacity },
+      },
+    );
   }
 
-  private deliver(t: Thread, c: Channel, m: { from: number; data: string }): void {
+  private deliver(
+    t: Thread,
+    c: Channel,
+    m: { from: number; data: string },
+  ): void {
     t.regs.msg = m.data;
-    this.k.emit('MESSAGE_RECEIVED', `${this.k.procs.tlabel(t)} ← ${c.name}: "${m.data}"`, {
-      pid: t.pid,
-      tid: t.tid,
-      resource: c.name,
-      data: { data: m.data, from: m.from, buffered: c.buffer.length },
-    });
+    this.k.emit(
+      'MESSAGE_RECEIVED',
+      `${this.k.procs.tlabel(t)} ← ${c.name}: "${m.data}"`,
+      {
+        pid: t.pid,
+        tid: t.tid,
+        resource: c.name,
+        data: { data: m.data, from: m.from, buffered: c.buffer.length },
+      },
+    );
   }
 
   forget(tid: Tid): void {

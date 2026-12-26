@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react';
-import { regionOf, type VmProblem, type VmState } from '../../kernel/synchronization/ConcurrencyVM';
+import {
+  regionOf,
+  type VmProblem,
+  type VmState,
+} from '../../kernel/synchronization/ConcurrencyVM';
 import { Cell } from '../../ui/charts';
 import { hue } from '../../ui/format';
 
@@ -10,7 +14,6 @@ interface V {
 
 const soft = (c: string) => `color-mix(in srgb, ${c} 32%, var(--window))`;
 
-/** A thread as a labelled token, the same shape in every drawing. */
 function Token({
   x,
   y,
@@ -27,7 +30,11 @@ function Token({
   r?: number;
 }) {
   return (
-    <g className="token" style={{ transform: `translate(${x}px, ${y}px)` }} opacity={dim ? 0.5 : 1}>
+    <g
+      className="token"
+      style={{ transform: `translate(${x}px, ${y}px)` }}
+      opacity={dim ? 0.5 : 1}
+    >
       <circle r={r} fill={soft(hue(i))} stroke={hue(i)} strokeWidth={2} />
       <text textAnchor="middle" dy={4.5} className="strong">
         {label}
@@ -38,11 +45,22 @@ function Token({
 
 const short = (name: string) => name.replace(/^([A-Z])[a-z]+ (\d+)$/, '$1$2');
 
-/** Shared memory in the middle, one private register per thread beside it. */
 export function RaceDesk({ p, s }: V) {
-  const box = (x: number, title: string, value: ReactNode, color: string, note: string) => (
+  const box = (
+    x: number,
+    title: string,
+    value: ReactNode,
+    color: string,
+    note: string,
+  ) => (
     <g transform={`translate(${x},22)`}>
-      <rect width={140} height={104} fill={soft(color)} stroke={color} strokeWidth={2} />
+      <rect
+        width={140}
+        height={104}
+        fill={soft(color)}
+        stroke={color}
+        strokeWidth={2}
+      />
       <text x={70} y={22} textAnchor="middle" className="strong">
         {title}
       </text>
@@ -62,18 +80,35 @@ export function RaceDesk({ p, s }: V) {
       role="img"
       aria-label={`Shared counter ${s.shared.counter}. ${s.threads.map((t, i) => `${p.threads[i].name} register ${t.regs.r ?? 'unset'}`).join(', ')}`}
     >
-      {box(10, `${p.threads[0].name} register r`, s.threads[0].regs.r ?? '–', hue(0), 'private')}
+      {box(
+        10,
+        `${p.threads[0].name} register r`,
+        s.threads[0].regs.r ?? '–',
+        hue(0),
+        'private',
+      )}
       {box(210, 'counter', s.shared.counter, 'var(--c0)', 'shared memory')}
-      {box(410, `${p.threads[1].name} register r`, s.threads[1].regs.r ?? '–', hue(1), 'private')}
+      {box(
+        410,
+        `${p.threads[1].name} register r`,
+        s.threads[1].regs.r ?? '–',
+        hue(1),
+        'private',
+      )}
       {last && (
         <g
-          transform={last.thread === 0 ? undefined : 'translate(560,0) scale(-1,1)'}
+          transform={
+            last.thread === 0 ? undefined : 'translate(560,0) scale(-1,1)'
+          }
           stroke={hue(last.thread)}
           fill={hue(last.thread)}
           strokeWidth={3}
         >
           <line x1={157} x2={203} y1={74} y2={74} />
-          <path d={reading ? 'M154 74 l10 -6 v12 z' : 'M206 74 l-10 -6 v12 z'} strokeWidth={0} />
+          <path
+            d={reading ? 'M154 74 l10 -6 v12 z' : 'M206 74 l-10 -6 v12 z'}
+            strokeWidth={0}
+          />
         </g>
       )}
     </svg>
@@ -87,7 +122,6 @@ const ROOMS = [
   ['exit', 'Exit section'],
 ] as const;
 
-/** Four rooms in a corridor; the critical one should hold a single thread. */
 export function Sections({ p, s }: V) {
   const spot = (i: number) => {
     const r = regionOf(p, s, i);
@@ -98,20 +132,37 @@ export function Sections({ p, s }: V) {
     <svg
       viewBox="0 0 560 140"
       role="img"
-      aria-label={p.threads.map((t, i) => `${t.name}: ${ROOMS[spot(i)]?.[1] ?? 'finished'}`).join('; ')}
+      aria-label={p.threads
+        .map((t, i) => `${t.name}: ${ROOMS[spot(i)]?.[1] ?? 'finished'}`)
+        .join('; ')}
     >
       {ROOMS.map(([id, label], k) => (
         <g key={id} transform={`translate(${8 + k * 114},14)`}>
           <rect
             width={108}
             height={112}
-            fill={id === 'critical' ? (inside > 1 ? 'var(--bad-soft)' : 'var(--warn-soft)') : 'var(--sunken)'}
+            fill={
+              id === 'critical'
+                ? inside > 1
+                  ? 'var(--bad-soft)'
+                  : 'var(--warn-soft)'
+                : 'var(--sunken)'
+            }
             stroke={
-              id === 'critical' ? (inside > 1 ? 'var(--coral)' : 'var(--amber)') : 'var(--border-strong)'
+              id === 'critical'
+                ? inside > 1
+                  ? 'var(--coral)'
+                  : 'var(--amber)'
+                : 'var(--border-strong)'
             }
             strokeWidth={id === 'critical' ? 2 : 1}
           />
-          <text x={54} y={20} textAnchor="middle" className={id === 'critical' ? 'strong' : ''}>
+          <text
+            x={54}
+            y={20}
+            textAnchor="middle"
+            className={id === 'critical' ? 'strong' : ''}
+          >
             {label}
           </text>
         </g>
@@ -132,7 +183,6 @@ export function Sections({ p, s }: V) {
   );
 }
 
-/** Two flags and a turn sign guarding one gate. */
 export function PetersonGate({ p, s }: V) {
   const turn = s.shared.turn as number | undefined;
   const pos = (i: number) => {
@@ -181,7 +231,14 @@ export function PetersonGate({ p, s }: V) {
         const x = i ? 445 : 115;
         return (
           <g key={i} transform={`translate(${x},16)`}>
-            <line x1={0} x2={0} y1={0} y2={58} stroke="var(--text-2)" strokeWidth={3} />
+            <line
+              x1={0}
+              x2={0}
+              y1={0}
+              y2={58}
+              stroke="var(--text-2)"
+              strokeWidth={3}
+            />
             <path
               d="M0 0 h34 l-8 9 l8 9 h-34 z"
               transform={up ? 'translate(1,0)' : 'translate(1,38)'}
@@ -214,21 +271,32 @@ export function PetersonGate({ p, s }: V) {
       <line x1={10} x2={225} y1={128} y2={128} stroke="var(--border-strong)" />
       <line x1={335} x2={550} y1={128} y2={128} stroke="var(--border-strong)" />
       {[0, 1].map((i) => (
-        <Token key={i} x={pos(i) + (both ? (i ? 22 : -22) : 0)} y={110} i={i} label={`P${i}`} />
+        <Token
+          key={i}
+          x={pos(i) + (both ? (i ? 22 : -22) : 0)}
+          y={110}
+          i={i}
+          label={`P${i}`}
+        />
       ))}
     </svg>
   );
 }
 
-/** The buffer as numbered slots between the producers and the consumers. */
 export function BufferBelt({ p, s }: V) {
   const { capacity, items } = s.buffers.buffer;
   const side = (word: string) =>
-    p.threads.map((t, i) => ({ t, i, st: s.threads[i] })).filter(({ t }) => t.name.startsWith(word));
+    p.threads
+      .map((t, i) => ({ t, i, st: s.threads[i] }))
+      .filter(({ t }) => t.name.startsWith(word));
   const col = (word: string) => (
     <div className="stack tight">
       {side(word).map(({ t, i, st }) => (
-        <span key={t.name} className="vm-actor" style={{ ['--cell' as string]: hue(i) }}>
+        <span
+          key={t.name}
+          className="vm-actor"
+          style={{ ['--cell' as string]: hue(i) }}
+        >
           <strong>{t.name}</strong>
           <small>
             {st.status === 'blocked'
@@ -257,7 +325,11 @@ export function BufferBelt({ p, s }: V) {
               key={k}
               size={52}
               state={items[k] === undefined ? 'free' : undefined}
-              color={items[k] === undefined ? undefined : hue(Math.floor(items[k] / 10))}
+              color={
+                items[k] === undefined
+                  ? undefined
+                  : hue(Math.floor(items[k] / 10))
+              }
             >
               {items[k] ?? ''}
               <small>{k === 0 ? 'next out' : `slot ${k}`}</small>
@@ -273,9 +345,13 @@ export function BufferBelt({ p, s }: V) {
   );
 }
 
-/** Readers share the room; a writer needs it alone. */
 export function ReadingRoom({ p, s }: V) {
-  const at = p.threads.map((t, i) => ({ t, i, reg: regionOf(p, s, i), st: s.threads[i] }));
+  const at = p.threads.map((t, i) => ({
+    t,
+    i,
+    reg: regionOf(p, s, i),
+    st: s.threads[i],
+  }));
   const zone = (f: (x: (typeof at)[number]) => boolean) => at.filter(f);
   const inside = zone((x) => x.reg === 'critical');
   const queue = zone((x) => x.st.status === 'blocked');
@@ -308,7 +384,11 @@ export function ReadingRoom({ p, s }: V) {
         strokeWidth={2}
       />
       <text x={425} y={32} textAnchor="middle" className="strong">
-        {writing ? 'Being written' : inside.length ? `Being read by ${inside.length}` : 'Data, nobody inside'}
+        {writing
+          ? 'Being written'
+          : inside.length
+            ? `Being read by ${inside.length}`
+            : 'Data, nobody inside'}
       </text>
       <g transform="translate(398,112)">
         <path
@@ -317,7 +397,14 @@ export function ReadingRoom({ p, s }: V) {
           stroke="var(--text-2)"
           strokeWidth={2}
         />
-        <line x1={27} x2={27} y1={0} y2={28} stroke="var(--text-2)" strokeWidth={2} />
+        <line
+          x1={27}
+          x2={27}
+          y1={0}
+          y2={28}
+          stroke="var(--text-2)"
+          strokeWidth={2}
+        />
       </g>
       {row(inside, 310, 72, 230)}
       <text x={10} y={26}>
@@ -332,7 +419,6 @@ export function ReadingRoom({ p, s }: V) {
   );
 }
 
-/** A round table seen from above. A held fork lies next to its owner's plate. */
 export function DiningTable({ p, s, n }: V & { n: number }) {
   const C = 150;
   const spot = (k: number, r: number): [number, number] => {
@@ -357,16 +443,41 @@ export function DiningTable({ p, s, n }: V & { n: number }) {
       viewBox="0 0 440 300"
       className="dining"
       role="img"
-      aria-label={p.threads.map((t, i) => `${t.name} is ${status(i)}`).join('; ')}
+      aria-label={p.threads
+        .map((t, i) => `${t.name} is ${status(i)}`)
+        .join('; ')}
     >
-      <circle cx={C} cy={C} r={92} fill="var(--elevated)" stroke="var(--border-strong)" strokeWidth={3} />
-      <circle cx={C} cy={C} r={22} fill={soft('var(--c4)')} stroke="var(--c4)" strokeWidth={2} />
+      <circle
+        cx={C}
+        cy={C}
+        r={92}
+        fill="var(--elevated)"
+        stroke="var(--border-strong)"
+        strokeWidth={3}
+      />
+      <circle
+        cx={C}
+        cy={C}
+        r={22}
+        fill={soft('var(--c4)')}
+        stroke="var(--c4)"
+        strokeWidth={2}
+      />
       {Array.from({ length: n }, (_, f) => {
         const owner = s.mutexes[`fork${f}`].owner;
-        const [x, y] = owner === null ? spot(f - 0.5, 72) : spot(owner === f ? f - 0.2 : owner + 0.2, 84);
+        const [x, y] =
+          owner === null
+            ? spot(f - 0.5, 72)
+            : spot(owner === f ? f - 0.2 : owner + 0.2, 84);
         const angle = ((owner === null ? f - 0.5 : owner) * 360) / n;
         return (
-          <g key={f} className="token" style={{ transform: `translate(${x}px, ${y}px) rotate(${angle}deg)` }}>
+          <g
+            key={f}
+            className="token"
+            style={{
+              transform: `translate(${x}px, ${y}px) rotate(${angle}deg)`,
+            }}
+          >
             <path
               d="M0 14 V-4 M-5 -14 v7 q0 4 5 4 q5 0 5 -4 v-7 M0 -14 v9"
               fill="none"

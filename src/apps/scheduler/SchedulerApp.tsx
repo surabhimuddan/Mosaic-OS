@@ -43,7 +43,13 @@ interface Row {
   queueClass: number;
 }
 
-const row = (name: string, arrival: number, bursts: string, priority = 1, queueClass = 0): Row => ({
+const row = (
+  name: string,
+  arrival: number,
+  bursts: string,
+  priority = 1,
+  queueClass = 0,
+): Row => ({
   name,
   arrival,
   bursts,
@@ -57,20 +63,38 @@ export const PRESETS: Record<
 > = {
   textbook: {
     label: 'Textbook: four staggered jobs',
-    rows: [row('P1', 0, '8', 3), row('P2', 1, '4', 1), row('P3', 2, '9', 4), row('P4', 3, '5', 2)],
+    rows: [
+      row('P1', 0, '8', 3),
+      row('P2', 1, '4', 1),
+      row('P3', 2, '9', 4),
+      row('P4', 3, '5', 2),
+    ],
   },
   convoy: {
     label: 'Convoy: one long job first',
-    rows: [row('long', 0, '24', 3), row('short1', 0, '3', 1), row('short2', 0, '3', 2)],
+    rows: [
+      row('long', 0, '24', 3),
+      row('short1', 0, '3', 1),
+      row('short2', 0, '3', 2),
+    ],
     scheduler: 'fcfs',
   },
   io: {
     label: 'Mixed CPU and I/O bursts',
-    rows: [row('editor', 0, '2 6 2 6 2', 1), row('render', 0, '16', 3, 1), row('backup', 1, '4 8 4', 2, 1)],
+    rows: [
+      row('editor', 0, '2 6 2 6 2', 1),
+      row('render', 0, '16', 3, 1),
+      row('backup', 1, '4 8 4', 2, 1),
+    ],
   },
   starve: {
     label: 'Starvation under priority',
-    rows: [row('low', 0, '6', 9), ...Array.from({ length: 6 }, (_, i) => row(`high${i + 1}`, i * 3, '3', 1))],
+    rows: [
+      row('low', 0, '6', 9),
+      ...Array.from({ length: 6 }, (_, i) =>
+        row(`high${i + 1}`, i * 3, '3', 1),
+      ),
+    ],
     scheduler: 'priority-preemptive',
   },
   queues: {
@@ -103,20 +127,22 @@ const saved = z.object({
   scheduler: z.enum(SCHEDULERS),
   quantum: int(1, 1000),
   switchCost: int(0, 100),
-  // Not in experiments saved by the first version.
+  // missing in older saved experiments
   cores: int(1, 4).default(1),
   aging: int(1, 1000).default(5),
   order: z.enum(['lower', 'higher']).default('lower'),
 });
 
-/** The first of P1, P2, … that no row uses yet. */
 const freeName = (rows: Row[]) => {
   let i = 1;
   while (rows.some((r) => r.name === `P${i}`)) i++;
   return `P${i}`;
 };
 
-export default function SchedulerApp({ act, params }: Pick<AppProps, 'act' | 'params'>) {
+export default function SchedulerApp({
+  act,
+  params,
+}: Pick<AppProps, 'act' | 'params'>) {
   const preset = PRESETS[params.preset ?? 'textbook'] ?? PRESETS.textbook;
   const [rows, setRows] = useState<Row[]>(preset.rows);
   const [scheduler, setScheduler] = useState<SchedulerId>(
@@ -216,13 +242,28 @@ export default function SchedulerApp({ act, params }: Pick<AppProps, 'act' | 'pa
               setScheduler(v);
               act(`simulate ${v}`, [{ op: 'COMPUTE', ms: 2 }]);
             }}
-            options={SCHEDULERS.map((s) => ({ value: s, label: POLICIES[s].name }))}
+            options={SCHEDULERS.map((s) => ({
+              value: s,
+              label: POLICIES[s].name,
+            }))}
           />
           {POLICIES[scheduler].usesQuantum && (
-            <NumberField label="Quantum (ms)" value={quantum} min={1} max={1000} onChange={setQuantum} />
+            <NumberField
+              label="Quantum (ms)"
+              value={quantum}
+              min={1}
+              max={1000}
+              onChange={setQuantum}
+            />
           )}
           {scheduler === 'priority-aging' && (
-            <NumberField label="Aging every (ms)" value={aging} min={1} max={1000} onChange={setAging} />
+            <NumberField
+              label="Aging every (ms)"
+              value={aging}
+              min={1}
+              max={1000}
+              onChange={setAging}
+            />
           )}
           {scheduler.startsWith('priority') && (
             <Select
@@ -242,7 +283,13 @@ export default function SchedulerApp({ act, params }: Pick<AppProps, 'act' | 'pa
             max={100}
             onChange={setSwitchCost}
           />
-          <NumberField label="Cores" value={cores} min={1} max={4} onChange={setCores} />
+          <NumberField
+            label="Cores"
+            value={cores}
+            min={1}
+            max={4}
+            onChange={setCores}
+          />
         </div>
         <Panel
           title="Processes"
@@ -274,7 +321,12 @@ export default function SchedulerApp({ act, params }: Pick<AppProps, 'act' | 'pa
               <Button
                 small
                 disabled={rows.length >= 20}
-                onClick={() => setRows([...rows, row(freeName(rows), rows.at(-1)?.arrival ?? 0, '5', 1)])}
+                onClick={() =>
+                  setRows([
+                    ...rows,
+                    row(freeName(rows), rows.at(-1)?.arrival ?? 0, '5', 1),
+                  ])
+                }
               >
                 <Plus size={13} /> Add
               </Button>
@@ -389,13 +441,22 @@ export default function SchedulerApp({ act, params }: Pick<AppProps, 'act' | 'pa
 
 type JobState = 'not arrived' | 'ready' | 'running' | 'waiting' | 'finished';
 
-/** Rebuilds who was where at time t from the run's own log. */
-export function statesAt(log: LogEvent[], names: Map<number, string>, t: number): Map<number, JobState> {
-  const out = new Map<number, JobState>([...names.keys()].map((p) => [p, 'not arrived']));
+export function statesAt(
+  log: LogEvent[],
+  names: Map<number, string>,
+  t: number,
+): Map<number, JobState> {
+  const out = new Map<number, JobState>(
+    [...names.keys()].map((p) => [p, 'not arrived']),
+  );
   for (const e of log) {
     if (e.time > t) break;
     if (e.pid === undefined || !out.has(e.pid)) continue;
-    if (e.type === 'PROCESS_READY' || e.type === 'PROCESS_PREEMPTED' || e.type === 'PROCESS_ADMITTED')
+    if (
+      e.type === 'PROCESS_READY' ||
+      e.type === 'PROCESS_PREEMPTED' ||
+      e.type === 'PROCESS_ADMITTED'
+    )
       out.set(e.pid, 'ready');
     else if (e.type === 'PROCESS_DISPATCHED') out.set(e.pid, 'running');
     else if (e.type === 'PROCESS_BLOCKED') out.set(e.pid, 'waiting');
@@ -405,23 +466,34 @@ export function statesAt(log: LogEvent[], names: Map<number, string>, t: number)
 }
 
 export function Result({ r }: { r: CpuRunResult }) {
-  // A bar belongs to the run it was selected in; a new run has other bars.
-  const [picked, setPicked] = useState<{ r: CpuRunResult; bar: GanttSegment | null } | null>(null);
+  // the selected bar belongs to one run
+  const [picked, setPicked] = useState<{
+    r: CpuRunResult;
+    bar: GanttSegment | null;
+  } | null>(null);
   const bar = picked?.r === r ? picked.bar : null;
   const end = r.system.elapsed;
-  // Stop at every instant where something changed, rather than at every millisecond.
+  // only stop where something changed
   const times = useMemo(
-    () => [...new Set([0, ...r.log.map((e) => e.time), end])].filter((t) => t <= end).sort((a, b) => a - b),
+    () =>
+      [...new Set([0, ...r.log.map((e) => e.time), end])]
+        .filter((t) => t <= end)
+        .sort((a, b) => a - b),
     [r, end],
   );
   const s = useStepper(times.length, r);
   const t = times[s.index] ?? end;
-  const names = useMemo(() => new Map(r.processes.map((p) => [p.pid, p.name])), [r]);
+  const names = useMemo(
+    () => new Map(r.processes.map((p) => [p.pid, p.name])),
+    [r],
+  );
   const states = useMemo(() => statesAt(r.log, names, t), [r, names, t]);
   const complete = s.index === times.length - 1;
   const segments = complete
     ? r.gantt
-    : r.gantt.filter((g) => g.start < t).map((g) => (g.end > t ? { ...g, end: t } : g));
+    : r.gantt
+        .filter((g) => g.start < t)
+        .map((g) => (g.end > t ? { ...g, end: t } : g));
   const markers = useMemo<GanttMarker[]>(
     () => [
       ...r.processes.map((p): GanttMarker => ({
@@ -440,7 +512,12 @@ export function Result({ r }: { r: CpuRunResult }) {
         })),
       ...r.log
         .filter((e) => e.type === 'PROCESS_PREEMPTED')
-        .map((e): GanttMarker => ({ time: e.time, pid: e.pid!, kind: 'preemption', label: e.message })),
+        .map((e): GanttMarker => ({
+          time: e.time,
+          pid: e.pid!,
+          kind: 'preemption',
+          label: e.message,
+        })),
     ],
     [r],
   );
@@ -463,7 +540,11 @@ export function Result({ r }: { r: CpuRunResult }) {
           name={`gantt-${r.config.scheduler}`}
           color={labColor}
         />
-        <StepControls s={s} noun="Moment" extra={<span className="mono small">t = {t} ms</span>} />
+        <StepControls
+          s={s}
+          noun="Moment"
+          extra={<span className="mono small">t = {t} ms</span>}
+        />
         <dl className="pairs">
           <dt>Running</dt>
           <dd>{at('running')}</dd>
@@ -476,8 +557,8 @@ export function Result({ r }: { r: CpuRunResult }) {
           <Why event={decision} config={r.config} />
         ) : (
           <Hint>
-            Select a bar to see why that process was chosen, who else was eligible and what the policy
-            compared.
+            Select a bar to see why that process was chosen, who else was
+            eligible and what the policy compared.
           </Hint>
         )}
       </Panel>
@@ -500,17 +581,36 @@ export function Result({ r }: { r: CpuRunResult }) {
               label: 'Process',
               cell: (p) => (
                 <span className="row">
-                  <i className="swatch" style={{ background: labColor(p.pid) }} /> {p.name}
+                  <i
+                    className="swatch"
+                    style={{ background: labColor(p.pid) }}
+                  />{' '}
+                  {p.name}
                 </span>
               ),
             },
             { key: 'a', label: 'Arrival', num: true, cell: (p) => p.arrival },
             { key: 'b', label: 'CPU burst', num: true, cell: (p) => p.burst },
-            { key: 'c', label: 'Completion', num: true, cell: (p) => num(p.completion) },
-            { key: 't', label: 'Turnaround', num: true, cell: (p) => num(p.turnaround) },
+            {
+              key: 'c',
+              label: 'Completion',
+              num: true,
+              cell: (p) => num(p.completion),
+            },
+            {
+              key: 't',
+              label: 'Turnaround',
+              num: true,
+              cell: (p) => num(p.turnaround),
+            },
             { key: 'w', label: 'Waiting', num: true, cell: (p) => p.waiting },
             { key: 'i', label: 'I/O', num: true, cell: (p) => p.blocked },
-            { key: 'r', label: 'Response', num: true, cell: (p) => num(p.response) },
+            {
+              key: 'r',
+              label: 'Response',
+              num: true,
+              cell: (p) => num(p.response),
+            },
           ]}
           rows={r.processes}
           rowKey={(p) => p.pid}
@@ -527,7 +627,10 @@ export function Result({ r }: { r: CpuRunResult }) {
         <details>
           <summary>Event timeline ({r.log.length})</summary>
           <div style={{ maxHeight: 300, overflow: 'auto' }}>
-            <EventList events={r.log.filter((e) => e.time <= t).slice(-400)} config={r.config} />
+            <EventList
+              events={r.log.filter((e) => e.time <= t).slice(-400)}
+              config={r.config}
+            />
           </div>
         </details>
       </Panel>
@@ -551,35 +654,77 @@ function Compare({
     const tooLong: string[] = [];
     for (const s of SCHEDULERS)
       try {
-        all.push({ s, r: runCpuLab(jobs, { ...config, scheduler: s }, INTERACTIVE_EVENTS) });
+        all.push({
+          s,
+          r: runCpuLab(jobs, { ...config, scheduler: s }, INTERACTIVE_EVENTS),
+        });
       } catch {
         tooLong.push(POLICIES[s].name);
       }
     return { all, tooLong };
   }, [jobs, config]);
-  const best = (f: (r: CpuRunResult) => number | null) => Math.min(...all.map((x) => f(x.r) ?? Infinity));
+  const best = (f: (r: CpuRunResult) => number | null) =>
+    Math.min(...all.map((x) => f(x.r) ?? Infinity));
   const cell = (f: (r: CpuRunResult) => number | null) => {
     const b = best(f);
     return ({ r }: (typeof all)[number]) =>
-      f(r) !== null && Math.abs(f(r)! - b) < 1e-9 ? <strong className="best">{num(f(r))}</strong> : num(f(r));
+      f(r) !== null && Math.abs(f(r)! - b) < 1e-9 ? (
+        <strong className="best">{num(f(r))}</strong>
+      ) : (
+        num(f(r))
+      );
   };
   return (
     <Panel title="Every policy on this workload">
       <DataTable
         caption="Policy comparison"
         columns={[
-          { key: 'p', label: 'Policy', cell: ({ s }) => <strong>{POLICIES[s].name}</strong> },
-          { key: 'w', label: 'Avg waiting', num: true, cell: cell((r) => r.system.avgWaiting) },
-          { key: 't', label: 'Avg turnaround', num: true, cell: cell((r) => r.system.avgTurnaround) },
-          { key: 'r', label: 'Avg response', num: true, cell: cell((r) => r.system.avgResponse) },
-          { key: 'm', label: 'Longest wait', num: true, cell: cell((r) => r.system.maxWaiting) },
-          { key: 'c', label: 'Switches', num: true, cell: cell((r) => r.system.contextSwitches) },
+          {
+            key: 'p',
+            label: 'Policy',
+            cell: ({ s }) => <strong>{POLICIES[s].name}</strong>,
+          },
+          {
+            key: 'w',
+            label: 'Avg waiting',
+            num: true,
+            cell: cell((r) => r.system.avgWaiting),
+          },
+          {
+            key: 't',
+            label: 'Avg turnaround',
+            num: true,
+            cell: cell((r) => r.system.avgTurnaround),
+          },
+          {
+            key: 'r',
+            label: 'Avg response',
+            num: true,
+            cell: cell((r) => r.system.avgResponse),
+          },
+          {
+            key: 'm',
+            label: 'Longest wait',
+            num: true,
+            cell: cell((r) => r.system.maxWaiting),
+          },
+          {
+            key: 'c',
+            label: 'Switches',
+            num: true,
+            cell: cell((r) => r.system.contextSwitches),
+          },
           {
             key: 'g',
             label: 'Schedule',
             cell: ({ r }) => (
               <div style={{ width: 260 }}>
-                <Gantt compact segments={r.gantt} end={r.system.elapsed} color={labColor} />
+                <Gantt
+                  compact
+                  segments={r.gantt}
+                  end={r.system.elapsed}
+                  color={labColor}
+                />
               </div>
             ),
           },
@@ -592,28 +737,47 @@ function Compare({
       />
       {tooLong.length > 0 && (
         <p className="note warn">
-          Left out because the schedule has too many events to compute here: {tooLong.join(', ')}. Use shorter
-          bursts or a longer quantum.
+          Left out because the schedule has too many events to compute here:{' '}
+          {tooLong.join(', ')}. Use shorter bursts or a longer quantum.
         </p>
       )}
       <Hint>
-        The lowest value in each column is marked. No column has the same winner for every workload: change
-        the processes and look again. Select a row to open that schedule.
+        The lowest value in each column is marked. No column has the same winner
+        for every workload: change the processes and look again. Select a row to
+        open that schedule.
       </Hint>
     </Panel>
   );
 }
 
-function Sweep({ jobs, switchCost, cores }: { jobs: JobSpec[]; switchCost: number; cores: number }) {
-  const longest = Math.max(...jobs.flatMap((j) => j.bursts.filter((_, i) => i % 2 === 0)));
+function Sweep({
+  jobs,
+  switchCost,
+  cores,
+}: {
+  jobs: JobSpec[];
+  switchCost: number;
+  cores: number;
+}) {
+  const longest = Math.max(
+    ...jobs.flatMap((j) => j.bursts.filter((_, i) => i % 2 === 0)),
+  );
   const max = Math.min(60, Math.max(8, longest + 2));
   const data = useMemo(() => {
     const out: { quantum: number; system: CpuRunResult['system'] }[] = [];
-    // From the longest quantum down: once one is too much work, every shorter one is too.
+    // longest quantum first: once one is too slow, all shorter ones are too
     for (let quantum = max; quantum >= 1; quantum--)
       try {
-        const config = { scheduler: 'rr', quantum, contextSwitchCost: switchCost, cores } as const;
-        out.unshift({ quantum, system: runCpuLab(jobs, config, INTERACTIVE_EVENTS).system });
+        const config = {
+          scheduler: 'rr',
+          quantum,
+          contextSwitchCost: switchCost,
+          cores,
+        } as const;
+        out.unshift({
+          quantum,
+          system: runCpuLab(jobs, config, INTERACTIVE_EVENTS).system,
+        });
       } catch {
         break;
       }
@@ -621,7 +785,11 @@ function Sweep({ jobs, switchCost, cores }: { jobs: JobSpec[]; switchCost: numbe
   }, [jobs, max, switchCost, cores]);
   const x = data.map((d) => d.quantum);
   if (!data.length)
-    return <p className="note warn">These bursts are too long for a sweep. Use shorter ones.</p>;
+    return (
+      <p className="note warn">
+        These bursts are too long for a sweep. Use shorter ones.
+      </p>
+    );
   return (
     <Panel title="Round Robin with every quantum">
       <LineChart
@@ -630,9 +798,21 @@ function Sweep({ jobs, switchCost, cores }: { jobs: JobSpec[]; switchCost: numbe
         xLabel="ms quantum"
         height={210}
         series={[
-          { name: 'waiting', color: 'var(--c1)', values: data.map((d) => d.system.avgWaiting) },
-          { name: 'turnaround', color: 'var(--c3)', values: data.map((d) => d.system.avgTurnaround) },
-          { name: 'response', color: 'var(--c2)', values: data.map((d) => d.system.avgResponse) },
+          {
+            name: 'waiting',
+            color: 'var(--c1)',
+            values: data.map((d) => d.system.avgWaiting),
+          },
+          {
+            name: 'turnaround',
+            color: 'var(--c3)',
+            values: data.map((d) => d.system.avgTurnaround),
+          },
+          {
+            name: 'response',
+            color: 'var(--c2)',
+            values: data.map((d) => d.system.avgResponse),
+          },
         ]}
       />
       <LineChart
@@ -640,17 +820,24 @@ function Sweep({ jobs, switchCost, cores }: { jobs: JobSpec[]; switchCost: numbe
         x={x}
         xLabel="ms quantum"
         step
-        series={[{ name: 'switches', color: 'var(--c7)', values: data.map((d) => d.system.contextSwitches) }]}
+        series={[
+          {
+            name: 'switches',
+            color: 'var(--c7)',
+            values: data.map((d) => d.system.contextSwitches),
+          },
+        ]}
       />
       {x[0] > 1 && (
         <p className="note warn">
-          A quantum below {x[0]} ms gives too many events to compute here, so the charts start there.
+          A quantum below {x[0]} ms gives too many events to compute here, so
+          the charts start there.
         </p>
       )}
       <Hint>
-        Once the quantum exceeds the longest burst ({longest} ms), Round Robin is First-Come, First-Served.
-        Turnaround does not improve steadily on the way there. Raise the switch cost to see what small quanta
-        really cost.
+        Once the quantum exceeds the longest burst ({longest} ms), Round Robin
+        is First-Come, First-Served. Turnaround does not improve steadily on the
+        way there. Raise the switch cost to see what small quanta really cost.
       </Hint>
     </Panel>
   );

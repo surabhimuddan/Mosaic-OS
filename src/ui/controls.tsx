@@ -13,7 +13,13 @@ type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   pressed?: boolean;
 };
 
-export function Button({ kind, small, pressed, className = '', ...rest }: BtnProps) {
+export function Button({
+  kind,
+  small,
+  pressed,
+  className = '',
+  ...rest
+}: BtnProps) {
   return (
     <button
       type="button"
@@ -24,13 +30,29 @@ export function Button({ kind, small, pressed, className = '', ...rest }: BtnPro
   );
 }
 
-/** A button that shows only an icon needs a name for assistive technology and a tooltip for everyone else. */
-export function IconButton({ label, className = '', ...rest }: BtnProps & { label: string }) {
-  return <Button aria-label={label} title={label} className={`icon ${className}`} {...rest} />;
+export function IconButton({
+  label,
+  className = '',
+  ...rest
+}: BtnProps & { label: string }) {
+  return (
+    <Button
+      aria-label={label}
+      title={label}
+      className={`icon ${className}`}
+      {...rest}
+    />
+  );
 }
 
-/** Browsers may refuse access to the clipboard, so the button says how it went. */
-export function CopyButton({ text, children }: { text: string; children: ReactNode }) {
+// the browser can refuse clipboard access
+export function CopyButton({
+  text,
+  children,
+}: {
+  text: string;
+  children: ReactNode;
+}) {
   const [state, setState] = useState<'idle' | 'copied' | 'refused'>('idle');
   const copy = async () => {
     try {
@@ -51,7 +73,13 @@ export function CopyButton({ text, children }: { text: string; children: ReactNo
   );
 }
 
-export function Field({ label, children }: { label: ReactNode; children: ReactNode }) {
+export function Field({
+  label,
+  children,
+}: {
+  label: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <label className="field">
       <span>{label}</span>
@@ -100,12 +128,19 @@ interface NumberProps {
   disabled?: boolean;
 }
 
-/** Whole numbers only. Reports a value when it is valid and marks the field when it is not. */
-export function NumberInput({ label, value, min, max, onChange, disabled }: NumberProps) {
+export function NumberInput({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+  disabled,
+}: NumberProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const text = draft ?? String(value);
   const n = Number(text);
-  const valid = text.trim() !== '' && Number.isInteger(n) && n >= min && n <= max;
+  const valid =
+    text.trim() !== '' && Number.isInteger(n) && n >= min && n <= max;
   return (
     <input
       className="input num"
@@ -121,7 +156,13 @@ export function NumberInput({ label, value, min, max, onChange, disabled }: Numb
       onChange={(e) => {
         setDraft(e.target.value);
         const v = Number(e.target.value);
-        if (e.target.value.trim() !== '' && Number.isInteger(v) && v >= min && v <= max) onChange(v);
+        if (
+          e.target.value.trim() !== '' &&
+          Number.isInteger(v) &&
+          v >= min &&
+          v <= max
+        )
+          onChange(v);
       }}
       onBlur={() => setDraft(null)}
     />
@@ -174,17 +215,33 @@ export function Check({
 }) {
   return (
     <label className="check">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+      />
       {label}
     </label>
   );
 }
 
-function arrowKeys(e: KeyboardEvent, count: number, index: number, go: (i: number) => void) {
-  // Alt+Left is the browser's own "back".
+function arrowKeys(
+  e: KeyboardEvent,
+  count: number,
+  index: number,
+  go: (i: number) => void,
+) {
+  // Alt+Left is "back" in the browser
   if (e.altKey || e.ctrlKey || e.metaKey) return;
   const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-  const next = e.key === 'Home' ? 0 : e.key === 'End' ? count - 1 : d ? (index + d + count) % count : null;
+  const next =
+    e.key === 'Home'
+      ? 0
+      : e.key === 'End'
+        ? count - 1
+        : d
+          ? (index + d + count) % count
+          : null;
   if (next === null) return;
   e.preventDefault();
   go(next);
@@ -303,11 +360,21 @@ export function Panel({
   );
 }
 
-export function Note({ tone, children }: { tone?: 'good' | 'warn' | 'bad' | 'info'; children: ReactNode }) {
+export function Note({
+  tone,
+  children,
+}: {
+  tone?: 'good' | 'warn' | 'bad' | 'info';
+  children: ReactNode;
+}) {
   return <div className={`note ${tone ?? ''}`}>{children}</div>;
 }
 
-export function Stats({ items }: { items: [label: string, value: ReactNode][] }) {
+export function Stats({
+  items,
+}: {
+  items: [label: string, value: ReactNode][];
+}) {
   return (
     <dl className="stats">
       {items.map(([k, v]) => (
@@ -345,7 +412,12 @@ export function DataTable<T>({
   empty?: string;
 }) {
   return (
-    <div className="table-wrap" tabIndex={0} role="group" aria-label={caption ?? 'Table'}>
+    <div
+      className="table-wrap"
+      tabIndex={0}
+      role="group"
+      aria-label={caption ?? 'Table'}
+    >
       <table>
         {caption && <caption className="sr-only">{caption}</caption>}
         <thead>
@@ -368,7 +440,11 @@ export function DataTable<T>({
                 aria-selected={onSelect ? selected === k : undefined}
                 onClick={onSelect && (() => onSelect(r))}
                 onKeyDown={
-                  onSelect && ((e) => e.key === 'Enter' && e.target === e.currentTarget && onSelect(r))
+                  onSelect &&
+                  ((e) =>
+                    e.key === 'Enter' &&
+                    e.target === e.currentTarget &&
+                    onSelect(r))
                 }
               >
                 {columns.map((c) => (
@@ -392,7 +468,11 @@ export function DataTable<T>({
   );
 }
 
-export function Legend({ items }: { items: { color: string; label: string }[] }) {
+export function Legend({
+  items,
+}: {
+  items: { color: string; label: string }[];
+}) {
   return (
     <div className="legend">
       {items.map((i) => (

@@ -10,7 +10,7 @@ import {
 } from '../metrics/MetricsCollector';
 import { Recorder, type GanttSegment } from '../metrics/Timeline';
 
-/** One row of a textbook scheduling problem. `bursts` alternates CPU, I/O, CPU, ... */
+// bursts alternate: cpu, io, cpu, ...
 export interface JobSpec {
   name: string;
   arrival: number;
@@ -24,13 +24,16 @@ export interface CpuRunResult {
   processes: ProcessMetrics[];
   system: SystemMetrics;
   log: LogEvent[];
-  /** Order of first dispatches and re-dispatches, e.g. ['P1', 'P2', 'P1']. */
+  // e.g. ['P1', 'P2', 'P1']
   order: string[];
   config: SystemConfig;
 }
 
 export function jobProgram(bursts: number[]): Instr[] {
-  return bursts.map((ms, i) => (i % 2 === 0 ? { op: 'COMPUTE', ms } : { op: 'IO', ms }) as Instr);
+  return bursts.map(
+    (ms, i) =>
+      (i % 2 === 0 ? { op: 'COMPUTE', ms } : { op: 'IO', ms }) as Instr,
+  );
 }
 
 export function validateJobs(jobs: JobSpec[]): void {
@@ -40,23 +43,24 @@ export function validateJobs(jobs: JobSpec[]): void {
     if (!Number.isInteger(j.arrival) || j.arrival < 0)
       throw new Error(`${j.name}: arrival must be a non-negative integer`);
     if (!j.bursts.length || j.bursts.length % 2 === 0)
-      throw new Error(`${j.name}: bursts must alternate CPU, I/O, …, CPU (an odd count)`);
+      throw new Error(
+        `${j.name}: bursts must alternate CPU, I/O, …, CPU (an odd count)`,
+      );
     if (j.bursts.some((b) => !Number.isInteger(b) || b < 1 || b > 10000))
-      throw new Error(`${j.name}: every burst must be an integer from 1 to 10000`);
+      throw new Error(
+        `${j.name}: every burst must be an integer from 1 to 10000`,
+      );
   }
 }
 
-/** Enough for thousands of context switches, and still computed and drawn without a pause. */
+// still instant to compute and draw
 export const INTERACTIVE_EVENTS = 20_000;
 
-/**
- * Solve a scheduling problem by running it on the real kernel, headless. Overheads default to zero so
- * results match hand calculations.
- */
+// runs on the real kernel. No overheads by default, so results match hand
+// calculations.
 export function runCpuLab(
   jobs: JobSpec[],
   config: Partial<SystemConfig> = {},
-  /** The interface runs this while someone types, so it asks for far less than an experiment may need. */
   maxEvents = 1_000_000,
 ): CpuRunResult {
   validateJobs(jobs);
@@ -85,18 +89,22 @@ export function runCpuLab(
     );
   }
   const processes = processMetrics(k.s);
-  const gantt = k.rec.gantt.items.filter((g) => g.kind !== 'idle' || g.start < k.s.now);
+  const gantt = k.rec.gantt.items.filter(
+    (g) => g.kind !== 'idle' || g.start < k.s.now,
+  );
   return {
     gantt,
     processes,
     system: systemMetrics(k.s, processes),
     log: k.rec.log.items,
-    order: k.rec.log.items.filter((e) => e.type === 'PROCESS_DISPATCHED').map((e) => k.proc(e.pid!).name),
+    order: k.rec.log.items
+      .filter((e) => e.type === 'PROCESS_DISPATCHED')
+      .map((e) => k.proc(e.pid!).name),
     config: k.s.config,
   };
 }
 
-/** Parse "5" or "3 io4 2" or "3,4,2" into alternating CPU and I/O bursts. */
+// "5", "3 io4 2" or "3,4,2"
 export function parseBursts(text: string): number[] {
   const parts = text
     .trim()

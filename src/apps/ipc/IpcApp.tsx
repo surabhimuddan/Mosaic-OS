@@ -9,7 +9,9 @@ type Tab = 'scenarios' | 'compare';
 export default function IpcApp({ params, act }: AppProps) {
   const [tab, setTab] = useState<Tab>('scenarios');
   const [id, setId] = useState(
-    SCENARIOS.some((s) => s.id === params.scenario) ? params.scenario! : 'message-passing',
+    SCENARIOS.some((s) => s.id === params.scenario)
+      ? params.scenario!
+      : 'message-passing',
   );
   return (
     <div className="app">
@@ -34,7 +36,11 @@ export default function IpcApp({ params, act }: AppProps) {
               }}
               options={SCENARIOS.map((s) => ({ value: s.id, label: s.title }))}
             />
-            <ScenarioPlayer key={id} id={id} showMemory={id === 'demand-paging' || id === 'thrashing'} />
+            <ScenarioPlayer
+              key={id}
+              id={id}
+              showMemory={id === 'demand-paging' || id === 'thrashing'}
+            />
           </>
         ) : (
           <Compare />
@@ -100,29 +106,39 @@ function Compare() {
       <div className="cols">
         <Panel title="Message passing">
           <p>
-            Every message is a system call, so the kernel copies data and wakes the receiver. That costs time
-            per message and needs no extra synchronisation.
+            Every message is a system call, so the kernel copies data and wakes
+            the receiver. That costs time per message and needs no extra
+            synchronisation.
           </p>
-          <p className="muted">Scenario: Message passing. Count the system calls.</p>
+          <p className="muted">
+            Scenario: Message passing. Count the system calls.
+          </p>
         </Panel>
         <Panel title="Shared memory">
           <p>
-            After setup, reads and writes are ordinary memory accesses. The kernel no longer sees them, so it
-            cannot order them either: that becomes your job.
+            After setup, reads and writes are ordinary memory accesses. The
+            kernel no longer sees them, so it cannot order them either: that
+            becomes your job.
           </p>
-          <p className="muted">Scenario: Shared memory with a semaphore pair.</p>
+          <p className="muted">
+            Scenario: Shared memory with a semaphore pair.
+          </p>
         </Panel>
         <Panel title="Threads or processes?">
           <p>
-            Threads of one process share its address space, open files and page table. Switching between them
-            keeps the TLB valid. A crash in one ends all of them.
+            Threads of one process share its address space, open files and page
+            table. Switching between them keeps the TLB valid. A crash in one
+            ends all of them.
           </p>
-          <p className="muted">Scenario: Threads versus processes. Compare the memory.</p>
+          <p className="muted">
+            Scenario: Threads versus processes. Compare the memory.
+          </p>
         </Panel>
       </div>
       <p className="small muted">
-        In MOSAIC, one bounded channel models both pipes and message queues, and suspend, resume and kill
-        stand in for signals. Sockets are listed for comparison only.
+        In MOSAIC, one bounded channel models both pipes and message queues, and
+        suspend, resume and kill stand in for signals. Sockets are listed for
+        comparison only.
       </p>
     </>
   );

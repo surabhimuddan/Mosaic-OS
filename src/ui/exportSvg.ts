@@ -12,8 +12,12 @@ const PROPS = [
   'text-anchor',
 ];
 
-/** The charts are styled with CSS variables, so resolve them before the SVG leaves the page. */
-function standalone(svg: SVGSVGElement): { text: string; w: number; h: number } {
+// css variables don't exist outside the page, so resolve them first
+function standalone(svg: SVGSVGElement): {
+  text: string;
+  w: number;
+  h: number;
+} {
   const copy = svg.cloneNode(true) as SVGSVGElement;
   const from = [svg, ...svg.querySelectorAll('*')];
   const to = [copy, ...copy.querySelectorAll('*')];
@@ -29,12 +33,21 @@ function standalone(svg: SVGSVGElement): { text: string; w: number; h: number } 
   const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
   bg.setAttribute('width', String(w));
   bg.setAttribute('height', String(h));
-  bg.setAttribute('fill', getComputedStyle(document.documentElement).getPropertyValue('--window').trim());
+  bg.setAttribute(
+    'fill',
+    getComputedStyle(document.documentElement)
+      .getPropertyValue('--window')
+      .trim(),
+  );
   copy.insertBefore(bg, copy.firstChild);
   return { text: new XMLSerializer().serializeToString(copy), w, h };
 }
 
-export async function exportChart(svg: SVGSVGElement, name: string, format: 'svg' | 'png'): Promise<void> {
+export async function exportChart(
+  svg: SVGSVGElement,
+  name: string,
+  format: 'svg' | 'png',
+): Promise<void> {
   const { text, w, h } = standalone(svg);
   if (format === 'svg') return download(`${name}.svg`, text, 'image/svg+xml');
   const img = new Image();
@@ -47,6 +60,8 @@ export async function exportChart(svg: SVGSVGElement, name: string, format: 'svg
   const ctx = canvas.getContext('2d')!;
   ctx.scale(scale, scale);
   ctx.drawImage(img, 0, 0, w, h);
-  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'));
+  const blob = await new Promise<Blob | null>((r) =>
+    canvas.toBlob(r, 'image/png'),
+  );
   if (blob) download(`${name}.png`, blob, 'image/png');
 }

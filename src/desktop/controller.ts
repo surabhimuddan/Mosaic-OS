@@ -2,7 +2,13 @@ import type { Instr } from '../kernel/core/types';
 import { plural } from '../kernel/core/text';
 import type { SavedRun } from '../kernel/debugging/Session';
 import { loadFiles, putRun, saveFiles, setAside } from '../storage/db';
-import { call, command, returnToLive, sendInput, useKernel } from '../stores/kernel';
+import {
+  call,
+  command,
+  returnToLive,
+  sendInput,
+  useKernel,
+} from '../stores/kernel';
 import { bootConfig, setPrefs, usePrefs } from '../stores/prefs';
 import { confirm, notify } from '../stores/ui';
 import {
@@ -17,15 +23,13 @@ import {
 import { DEFAULT_FILES } from './defaultFiles';
 import { appById, startupProgram } from './registry';
 
-/**
- * Glue between windows and the simulated kernel. A window owns one process: opening spawns it,
- * closing terminates it, and killing the process closes the window.
- */
+// Every window owns a process: opening spawns it, closing kills it, and killing
+// the process closes the window.
 
-/** Files are written back to browser storage only for the user's own machine, never for a replayed run. */
+// only save files from the real machine, not from a replayed run
 let ownsDisk = false;
 let savedVersion = -1;
-/** Least time between two writes. The first change after a quiet moment is written at once. */
+// min ms between two saves
 const SAVE_GAP = 600;
 let lastSave = -Infinity;
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -45,7 +49,8 @@ async function spawnFor(win: Win): Promise<void> {
     },
   });
   if (!r.ok) return notify(`${app.title} has no process`, r.error, 'warn');
-  if (useWindows.getState().windows.some((w) => w.id === win.id)) setPid(win.id, r.pid!);
+  if (useWindows.getState().windows.some((w) => w.id === win.id))
+    setPid(win.id, r.pid!);
   else void command({ type: 'kill', pid: r.pid!, reason: 'window closed' });
 }
 
@@ -56,16 +61,19 @@ export function openApp(id: string, params: Record<string, string> = {}): void {
     ? existing.find((w) => params.path && w.params.path === params.path)
     : existing[0];
   if (same) {
-    // Also when there are none, so that a report opened again does not keep the error of the last one.
+    // even when empty, so an old error is cleared
     if (!app.multiple) setParams(same.id, params);
     return focusWindow(same.id);
   }
   void spawnFor(addWindow(id, params));
 }
 
-/** Windows with unsaved work register a question to ask before they close. */
+// asked before closing a window with unsaved work
 const guards = new Map<string, () => string | null>();
-export function guardWindow(id: string, question: () => string | null): () => void {
+export function guardWindow(
+  id: string,
+  question: () => string | null,
+): () => void {
   guards.set(id, question);
   return () => void guards.delete(id);
 }
@@ -86,10 +94,12 @@ export function closeWindow(id: string): void {
 }
 
 function forceClose(id: string): void {
-  // Looked up again: while the question was open, a reboot may have given the window another process.
-  const pid = useWindows.getState().windows.find((x) => x.id === id)?.pid ?? null;
+  // a reboot while the dialog was open may have changed the pid
+  const pid =
+    useWindows.getState().windows.find((x) => x.id === id)?.pid ?? null;
   dropWindow(id);
-  if (pid !== null) void command({ type: 'kill', pid, reason: 'window closed' });
+  if (pid !== null)
+    void command({ type: 'kill', pid, reason: 'window closed' });
 }
 
 export function act(windowId: string, label: string, work: Instr[]): void {
@@ -100,10 +110,11 @@ export function act(windowId: string, label: string, work: Instr[]): void {
     });
 }
 
-/** After a reboot, restore or branch, windows reconnect to matching processes or get new ones. */
 function reattach(): void {
   const live = useKernel.getState().live!;
-  const free = live.processes.filter((p) => p.kind === 'app' && p.state !== 'TERMINATED');
+  const free = live.processes.filter(
+    (p) => p.kind === 'app' && p.state !== 'TERMINATED',
+  );
   for (const w of useWindows.getState().windows) {
     const i = free.findIndex((p) => p.name === appById(w.app).process);
     if (i >= 0) setPid(w.id, free.splice(i, 1)[0].pid);
@@ -124,7 +135,7 @@ function watchKernel(): () => void {
       reattach();
       return;
     }
-    // A process that ended without its window (kill, segmentation fault) takes the window with it.
+    // process ended on its own (kill, segfault), so close the window too
     for (const w of useWindows.getState().windows) {
       if (w.pid === null) continue;
       const p = s.live.processes.find((x) => x.pid === w.pid);
@@ -139,7 +150,10 @@ function watchKernel(): () => void {
     if (ownsDisk && s.live.fs.version !== savedVersion) {
       savedVersion = s.live.fs.version;
       clearTimeout(saveTimer);
-      saveTimer = setTimeout(persistFiles, Math.max(0, lastSave + SAVE_GAP - Date.now()));
+      saveTimer = setTimeout(
+        persistFiles,
+        Math.max(0, lastSave + SAVE_GAP - Date.now()),
+      );
     }
   });
 }
@@ -173,7 +187,7 @@ export async function bootMachine(): Promise<void> {
   try {
     result = await call('boot', { config: bootConfig(), image });
   } catch (e) {
-    // A configuration that cannot boot would otherwise lock the user out on every visit.
+    // otherwise a bad config would lock you out on every visit
     if (!usePrefs.getState().config) throw e;
     notify(
       'The machine started with its default settings',
@@ -196,9 +210,10 @@ export async function bootMachine(): Promise<void> {
   await call('play', { playing: true });
 }
 
-/** For buttons: a failed boot is reported, not thrown. */
 export const reboot = () =>
-  void bootMachine().catch((e: Error) => notify('The machine could not reboot', e.message, 'bad'));
+  void bootMachine().catch((e: Error) =>
+    notify('The machine could not reboot', e.message, 'bad'),
+  );
 
 export async function restoreRun(run: SavedRun): Promise<void> {
   await persistFiles();
@@ -214,10 +229,14 @@ export async function restoreRun(run: SavedRun): Promise<void> {
 }
 
 export const branchFrom = (step: number) =>
-  void branch(step).catch((e: Error) => notify('Cannot branch from here', e.message, 'bad'));
+  void branch(step).catch((e: Error) =>
+    notify('Cannot branch from here', e.message, 'bad'),
+  );
 
 async function branch(step: number): Promise<void> {
-  const saved = await putRun(await call('save', { name: `before branching at step ${step}` }));
+  const saved = await putRun(
+    await call('save', { name: `before branching at step ${step}` }),
+  );
   await persistFiles();
   ownsDisk = false;
   returnToLive();
@@ -231,7 +250,7 @@ async function branch(step: number): Promise<void> {
 
 export const isScratchDisk = (): boolean => !ownsDisk;
 
-/** Two tabs share one set of files, and the last change wins, which looks like lost work. Say so. */
+// tabs share the same files and the last save wins
 function watchOtherTabs(): void {
   const forever = () => new Promise<never>(() => {});
   const name = 'mosaic-os-tab';
@@ -250,7 +269,7 @@ function watchOtherTabs(): void {
 
 export function startDesktop(): () => void {
   const stop = watchKernel();
-  // A tab that is hidden may never come back, so do not leave a write waiting for its timer.
+  // a hidden tab may never come back, so save now
   const flush = () => {
     if (document.hidden && saveTimer !== undefined) void persistFiles();
   };
