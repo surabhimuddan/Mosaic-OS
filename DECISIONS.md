@@ -46,7 +46,7 @@ Each entry: what was chosen, what was rejected, and what it costs.
 | --- | --- | --- |
 | 24 | IndexedDB through Dexie, checked with Zod when reading | Damaged or old data leads to defaults and a notice, not to a crash |
 | 25 | Files are saved only from your own machine, never from a replayed or branched one | The past must not overwrite the present |
-| 26 | The stored image has paths and contents only | Small and stable format. Price: the read-only flag is lost at reboot |
+| 26 | The stored image has paths, contents and read-only marks, but no blocks | Small and stable format. Price: a file may lie on other blocks after a reboot |
 | 27 | TypeScript 6.0 | The lint tools did not support a newer major version when the project was set up |
 | 28 | A naive second scheduler in the tests | It shares no code with the kernel, so agreement on random workloads means something |
 | 29 | axe-core and Playwright as development tools only | Free, and not part of the shipped app |
