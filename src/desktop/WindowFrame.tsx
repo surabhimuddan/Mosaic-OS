@@ -24,22 +24,44 @@ import { procColor } from '../ui/format';
 import { PixelIcon } from './PixelIcon';
 import { REPORT_FORM } from '../apps/report/form';
 import { act, closeWindow, openApp } from './controller';
+import { LoadError } from './deferred';
 import { appById } from './registry';
 
 class AppBoundary extends Component<
   { children: ReactNode; title: string },
-  { error: string | null }
+  { error: Error | null }
 > {
-  override state = { error: null as string | null };
+  override state = { error: null as Error | null };
   static getDerivedStateFromError(e: Error) {
-    return { error: e.message };
+    return { error: e };
   }
   override render() {
-    if (this.state.error === null) return this.props.children;
+    const { error } = this.state;
+    if (!error) return this.props.children;
+    if (error instanceof LoadError)
+      return (
+        <div className="page" role="alert">
+          <h2>{this.props.title} could not be loaded</h2>
+          <p className="muted">
+            MOSAIC was probably updated while this tab was open, or you are
+            offline. Reload the page to get the new version. Your saved files
+            stay.
+          </p>
+          <div className="row">
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => location.reload()}
+            >
+              Reload
+            </button>
+          </div>
+        </div>
+      );
     return (
       <div className="page" role="alert">
         <h2>{this.props.title} stopped working</h2>
-        <p className="muted">{this.state.error}</p>
+        <p className="muted">{error.message}</p>
         <div className="row">
           <button
             type="button"
@@ -55,7 +77,7 @@ class AppBoundary extends Component<
               onClick={() =>
                 openApp('report', {
                   app: this.props.title,
-                  error: this.state.error!,
+                  error: error.message,
                 })
               }
             >

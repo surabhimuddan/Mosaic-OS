@@ -96,4 +96,4 @@ jobs:
 - Files and progress belong to the address. What you saved on `localhost` isn't on the deployed site. Use Settings → *Your data* to export and import.
 - Two tabs each run their own machine but share the saved files. The last one to save wins.
 - Only tested in Chromium. Current Firefox and Safari have everything it needs (module workers, `structuredClone`, IndexedDB), but nobody has checked.
-- After a new release, a tab that's been open for a long time may fail to load an app it hasn't opened yet. Reloading fixes it.
+- After a new release, a tab that was already open can't load apps it hasn't opened yet, because the old files are gone. The app says so and shows a *Reload* button.
