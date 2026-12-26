@@ -9,6 +9,10 @@ import {
 export const test = base.extend<{ quiet: void }>({
   quiet: [
     async ({ page }, use) => {
+      // the analytics script only exists on Vercel
+      await page.route('**/_vercel/insights/script.js', (r) =>
+        r.fulfill({ contentType: 'text/javascript', body: '' }),
+      );
       const problems: string[] = [];
       page.on('pageerror', (e) => problems.push(e.message));
       page.on(
