@@ -1,8 +1,8 @@
 # Interview preparation
 
-Seventy questions an interviewer could ask about this project, with answers based on the code. Say them in your own words. An answer you can *show* in the app is worth more than one you recite, so each section names a demo.
+70 questions an interviewer could ask about this project, with answers based on the code. Use your own words, and if you can, *show* the answer in the app. Every section has a demo for that.
 
-> Be honest about authorship. This repository was built with an AI assistant. Before you present it, change things in it (see [CHALLENGES.md](CHALLENGES.md)) until you can defend every decision and point to work of your own.
+Reading the answers isn't enough. Build a few things from [CHALLENGES.md](CHALLENGES.md) first. It's a lot easier to defend code you've changed yourself.
 
 **Two-minute pitch.** "MOSAIC OS is an operating system simulator that runs in the browser. A discrete-event kernel in a Web Worker simulates processes, scheduling, paging, synchronization, files and a disk. The desktop on top is a real interface whose windows are bound to simulated processes, so you can lift it and see what the kernel did. Everything is deterministic: a run is a seed plus a journal of commands, which gives time travel, branching and replay. The algorithms are checked against textbook answers, against a second independent implementation, and by fuzzing with invariants."
 
@@ -38,7 +38,7 @@ Threads share the address space, open files and page table, and each has its own
 Concurrency is overlapping progress, possible on one core by interleaving. Parallelism is running at the same instant and needs several cores. Set `cores` to 1 or 2 in the Scheduler Lab, and the Gantt chart shows the difference.
 
 **10. What does fork return?**
-The child's PID in the parent, 0 in the child, "ˆ’1 on failure. Three forks in a row make 8 processes.
+The child's PID in the parent, 0 in the child, âˆ’1 on failure. Three forks in a row make 8 processes.
 
 **11. What is a zombie? An orphan?**
 A zombie has exited but its parent has not collected the status; only a table entry remains. An orphan's parent has exited; `init` adopts it.
@@ -85,7 +85,7 @@ Pick the largest (waiting + burst) / burst, so short jobs are preferred but wait
 Whether a running process can lose the CPU without giving it up. Preemption improves response and costs switches, and it creates race conditions in shared data.
 
 **25. Turnaround, waiting, response?**
-Completion "ˆ’ arrival; time in READY; first dispatch "ˆ’ arrival. I measure waiting directly by accumulating READY time, and an invariant checks that the parts add up to turnaround.
+Completion âˆ’ arrival; time in READY; first dispatch âˆ’ arrival. I measure waiting directly by accumulating READY time, and an invariant checks that the parts add up to turnaround.
 
 **26. What does multicore change?**
 One queue is simple and balances itself, but it is a contention point and threads migrate. Per-core queues scale but need balancing. I use one shared queue, and per-core queues are on the roadmap.
@@ -110,7 +110,7 @@ Mutual exclusion, progress, bounded waiting.
 **32. Semaphore versus mutex?**
 A mutex has an owner and protects data. A semaphore is a counter that any thread may signal, so it can also express order or count resources.
 
-**33. Why does the order of waits matter in producer""“consumer?**
+**33. Why does the order of waits matter in producerâ€“consumer?**
 If the consumer holds the mutex and then waits for an item, the producer cannot get in to add one. My explorer finds that deadlock in four steps.
 
 **34. Mesa versus Hoare monitors?**
@@ -157,7 +157,7 @@ Pages have a fixed size, are invisible to the programmer and leave no external f
 Internal is waste inside an allocated block. External is free memory split into pieces that are too small. Paging has the first, contiguous allocation the second.
 
 **47. What is a TLB, and what is the effective access time?**
-A small cache of translations. EAT = h(t + m) + (1 "ˆ’ h)(t + 2m). With 10 ns, 100 ns and 80%: 130 ns.
+A small cache of translations. EAT = h(t + m) + (1 âˆ’ h)(t + 2m). With 10 ns, 100 ns and 80%: 130 ns.
 
 **48. TLB miss versus page fault?**
 A miss means the translation is not cached; the table in memory usually has it. A fault means that the page itself is not in memory.

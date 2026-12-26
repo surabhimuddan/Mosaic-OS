@@ -1,10 +1,10 @@
 # Coding challenges
 
-35 exercises that extend the simulator. None of them has a solution here on purpose: hints point at the difficulty, and the tests you write tell you when you are done.
+35 exercises that add something to the simulator. There are no solutions here on purpose. The hints point at the hard part, and your own tests tell you when you're done.
 
-**How to work:** write the test first and see it fail. Keep `npm test`, `npm run lint` and `npm run typecheck` green. Commit in small steps on your own branch. Afterwards write down one decision you made and what you rejected; that is interview material.
+Write the test first and watch it fail. Keep `npm test`, `npm run lint` and `npm run typecheck` green, and commit in small steps on your own branch. Afterwards, write down one decision you made and what you decided against. That's good interview material.
 
-These are independent coding tasks. The in-game puzzles in the Challenges app are something else.
+(These have nothing to do with the puzzles in the Challenges app.)
 
 ## Beginner
 
@@ -32,7 +32,7 @@ An hour or an evening each. They teach you where things are.
 
 **Problem.** Build a small app that measures virtual time between two clicks.
 
-**Concepts.** Window""“process binding, virtual versus real time.
+**Concepts.** Windowâ€“process binding, virtual versus real time.
 
 **Source files.** `src/desktop/registry.tsx`, `src/apps/calculator/CalculatorApp.tsx`, `src/desktop/PixelIcon.tsx`, `src/desktop/controller.ts`
 
@@ -90,7 +90,7 @@ An hour or an evening each. They teach you where things are.
 
 **Source files.** `src/kernel/core/types.ts`, `src/kernel/process/ProcessManager.ts`, `src/kernel/scheduling/CpuManager.ts`, `src/kernel/debugging/View.ts`, `src/apps/tasks/TaskManagerApp.tsx`
 
-**Expected behaviour.** The column shows 0""“3, or a dash before the first dispatch.
+**Expected behaviour.** The column shows 0â€“3, or a dash before the first dispatch.
 
 **Edge cases.** Never dispatched; restoring a run that was saved before the field existed.
 
@@ -216,7 +216,7 @@ A few evenings. You change behaviour, not only appearance.
 
 **Problem.** Replace the exact burst by an exponential average of past bursts.
 
-**Concepts.** Prediction, Ï„ = Î±t + (1 "ˆ’ Î±)Ï„.
+**Concepts.** Prediction, Ï„ = Î±t + (1 âˆ’ Î±)Ï„.
 
 **Source files.** `src/kernel/scheduling/SJF.ts`, `src/kernel/scheduling/CpuManager.ts`, `src/kernel/core/types.ts`, `src/kernel/scheduling/CpuLab.ts`
 
@@ -350,7 +350,7 @@ A few evenings. You change behaviour, not only appearance.
 
 **Edge cases.** A semaphore signalled by a different thread than the one that waited.
 
-**Acceptance criteria.** No report in the producer""“consumer scenario, ever.
+**Acceptance criteria.** No report in the producerâ€“consumer scenario, ever.
 
 **Suggested tests.** Both positive and negative scenarios.
 
@@ -408,7 +408,7 @@ A few evenings. You change behaviour, not only appearance.
 
 **Suggested tests.** Table-driven test over offsets and lengths.
 
-**Hints.** First block = "ŒŠoffset / size"Œ‹, last = "ŒŠ(offset + length "ˆ’ 1) / size"Œ‹.
+**Hints.** First block = âŒŠoffset / sizeâŒ‹, last = âŒŠ(offset + length âˆ’ 1) / sizeâŒ‹.
 
 ### 23. Signals with handlers
 
@@ -548,7 +548,7 @@ A weekend or more. Each touches an invariant of the kernel; read [SIMULATION_ENG
 
 **Source files.** `src/kernel/scheduling/Scheduler.ts`, `src/kernel/scheduling/index.ts`, `src/kernel/core/SystemConfig.ts`
 
-**Expected behaviour.** No misses while Î£ Cáµ¢/Táµ¢ "‰¤ 1.
+**Expected behaviour.** No misses while Î£ Cáµ¢/Táµ¢ â‰¤ 1.
 
 **Edge cases.** Equal deadlines; utilisation exactly 1; overload.
 
@@ -562,7 +562,7 @@ A weekend or more. Each touches an invariant of the kernel; read [SIMULATION_ENG
 
 **Problem.** Implement RMS and compare it with EDF.
 
-**Concepts.** Static priorities, the bound n(2^(1/n) "ˆ’ 1).
+**Concepts.** Static priorities, the bound n(2^(1/n) âˆ’ 1).
 
 **Source files.** `src/kernel/scheduling/Priority.ts`, `src/kernel/scheduling/index.ts`
 
@@ -642,7 +642,7 @@ A weekend or more. Each touches an invariant of the kernel; read [SIMULATION_ENG
 
 **Edge cases.** Signal with no waiter; waiter killed; broadcast to many.
 
-**Acceptance criteria.** A producer""“consumer scenario with monitors runs without a lost wake-up.
+**Acceptance criteria.** A producerâ€“consumer scenario with monitors runs without a lost wake-up.
 
 **Suggested tests.** Same scenario as in the VM, compared by outcome.
 

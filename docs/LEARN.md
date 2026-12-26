@@ -1,10 +1,10 @@
 # Thirty days with MOSAIC OS
 
-One topic a day, about 60 to 90 minutes. You need basic C and Python; JavaScript and TypeScript come with practice.
+One topic a day, 60 to 90 minutes. You need basic C and Python. JavaScript and TypeScript you'll pick up on the way.
 
-**A good rhythm:** read the theory (10 minutes), answer the prediction *before* you run the experiment (5), run it (20), open the source files (15), do the exercise (30), then close everything and answer the self-assessment from memory (5).
+What works well: read the theory (10 min), guess the result *before* running the experiment (5), run it (20), look at the source files (15), do the exercise (30), then close everything and answer the self-assessment from memory (5).
 
-The questions are original and written in the style of university and GATE papers. They are not official past questions. Exam Mode generates more of them, with solutions.
+The questions are in the style of university and GATE papers, but they're not official past questions. Exam Mode generates more, with solutions.
 
 | Week | Days | Theme |
 | --- | --- | --- |
