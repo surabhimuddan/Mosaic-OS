@@ -30,7 +30,7 @@ const close = (title: string) => user.click(screen.getByRole('button', { name: `
 beforeAll(async () => {
   render(<Os />);
   await user.click(await screen.findByRole('button', { name: 'Skip' }));
-  await user.click(await screen.findByRole('button', { name: 'Explore on my own' }));
+  await user.click(await screen.findByRole('button', { name: 'Close the welcome card' }));
 });
 afterAll(() => {
   cleanup();
@@ -38,13 +38,15 @@ afterAll(() => {
 });
 
 describe('the desktop', { timeout: 20_000 }, () => {
-  it('the welcome card can be opened again, links to the video and its creator, and steps aside', async () => {
-    const card = () => screen.queryByRole('complementary', { name: 'Welcome' });
+  it('the welcome card can be opened again, has the right links and closes only by its cross', async () => {
+    const card = () => screen.queryByRole('region', { name: 'Welcome' });
     expect(card()).toBeNull();
     const s = await open('Settings');
     await user.click(s.getByRole('tab', { name: 'Shortcuts and about' }));
     const again = s.getByRole('button', { name: 'Show the welcome card' });
     await user.click(again);
+    // It lies under the windows, so they make room for it.
+    expect(useWindows.getState().windows.every((w) => w.minimized)).toBe(true);
     expect(card()).toHaveTextContent('Namaste, and welcome to this OS simulator.');
     expect(card()).toHaveTextContent('Surabhi Muddan');
     expect(within(card()!).getByRole('img', { name: 'Ren' })).toBeInTheDocument();
@@ -57,17 +59,17 @@ describe('the desktop', { timeout: 20_000 }, () => {
       expect(a).toHaveAttribute('target', '_blank');
       expect(a).toHaveAttribute('rel', 'noopener noreferrer');
     }
-    // One press closes one thing: first the launcher, then the card.
-    await user.click(screen.getByRole('button', { name: 'Open the launcher' }));
-    await user.keyboard('{Escape}');
-    expect(card()).not.toBeNull();
-    await user.keyboard('{Escape}');
-    expect(card()).toBeNull();
-    await user.click(again);
-    await close('Settings');
+    await user.click(within(card()!).getByRole('button', { name: 'Explore on my own' }));
+    expect(screen.getByRole('dialog', { name: 'Launcher' })).toBeInTheDocument();
+    await user.keyboard('{Escape}{Escape}');
+    await user.click(screen.getByRole('main', { name: 'Desktop' }));
     await open('Calculator');
-    expect(card()).toBeNull();
     await close('Calculator');
+    expect(card()).not.toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Close the welcome card' }));
+    expect(card()).toBeNull();
+    await open('Settings');
+    await close('Settings');
   });
 
   it('opening an app creates a process and closing it ends the process', async () => {
