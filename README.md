@@ -1,17 +1,15 @@
 # MOSAIC OS
 
-**See what happens beneath the desktop.**
+An operating system simulator that runs in your browser. It looks like a small desktop, but every window is a simulated process, and pressing **Alt + X** lifts the desktop so you can watch the CPU, the queues, the memory and the disk working underneath.
 
-A small desktop in your browser with a simulated operating system underneath. Open a window and a simulated process starts. Save a file and you can follow the system call, the disk queue and the interrupt. Press **Alt + X** and the desktop lifts to show the CPU, the queues, the memory and the disk that carry it.
+I made it for visual, hands-on learners who need to see something and play with it before it clicks (myself included).
 
-Everything runs on the client. No account, server, database or API key.
-
-![The desktop, lifted by X-Ray, with the machine underneath](docs/images/xray.png)
+![X-Ray mode](docs/images/xray.png)
 
 
-## Start
+## Running it
 
-You need [Node.js](https://nodejs.org) 20.19 or newer. The commands are the same in PowerShell and bash.
+You need [Node.js](https://nodejs.org) 20.19 or newer.
 
 ```bash
 npm install
@@ -21,50 +19,48 @@ npm install
 npm run dev
 ```
 
-Open the address that is printed, normally `http://localhost:5173`.
+Then open the URL it prints (usually `http://localhost:5173`).
 
-## First five minutes
+## Things to try first
 
-1. Open **Terminal** and type `spawn job --burst 400 --memory 6 --count 3`, then `ps`.
-2. Press **Alt + X**. Click the terminal window and read what the kernel just did for it.
-3. Open **Sync Lab → Dining philosophers** and press *Run round robin*. Everybody picks up one fork, and nobody ever eats.
-4. Open **Scheduler Lab** and change the quantum from 3 to 1 and to 20.
-5. Open **Kernel Inspector → Time travel**, pull the slider back and choose *Branch from here*.
+1. Open **Terminal**, run `spawn job --burst 400 --memory 6 --count 3` and then `ps`.
+2. Press **Alt + X** and click the terminal window to see what the kernel just did for it.
+3. Open **Sync Lab → Dining philosophers** and press *Run round robin*. Everyone grabs one fork and nobody ever eats.
+4. In **Scheduler Lab**, change the quantum from 3 to 1, then to 20.
+5. In **Kernel Inspector → Time travel**, drag the slider back and press *Branch from here*.
 
 | | |
 | --- | --- |
-| ![Scheduler Lab](docs/images/scheduler.png) Every bar is an interval that the engine executed | ![Dining philosophers in deadlock](docs/images/sync.png) Deadlock found by running, not by drawing |
-| ![Time travel](docs/images/time.png) Go back to any event and see what it changed | ![Desktop with terminal](docs/images/desktop.png) The terminal talks to the simulated kernel |
+| ![Scheduler Lab](docs/images/scheduler.png) Scheduler Lab | ![Dining philosophers in deadlock](docs/images/sync.png) Dining philosophers, deadlocked |
+| ![Time travel](docs/images/time.png) Time travel | ![Desktop with terminal](docs/images/desktop.png) Terminal |
 
-## What is inside
+## What's in it
 
-| Area | Implemented |
+- **CPU scheduling:** FCFS, SJF, SRTF, Round Robin, priority (preemptive, non-preemptive, aging), HRRN, multilevel queue and MLFQ, on 1 to 4 cores
+- **Processes:** threads, fork/exec/wait, zombies, orphans, suspend and resume
+- **Memory:** demand paging, TLB, swapping, 7 replacement policies, contiguous allocation, buddy system, segmentation
+- **Sync:** race conditions, Peterson, mutexes, semaphores, monitors and the classic problems. It can also search *every* interleaving of the small ones
+- **Deadlock:** resource graphs, Banker's algorithm, detection, recovery, prevention
+- **Storage:** a virtual file system on a simulated disk, 3 allocation methods, 6 disk scheduling algorithms
+- **IPC:** message channels and shared memory
+
+The charts and explanations come from the events the engine recorded, nothing is pre-drawn. Same seed + same commands = exactly the same run.
+
+## Scripts
+
+| | |
 | --- | --- |
-| CPU | FCFS, SJF, SRTF, Round Robin, priority (with and without preemption, aging), HRRN, multilevel queue, MLFQ; 1 to 4 cores; switch costs |
-| Processes | PCBs, threads, fork, exec, wait, exit, zombies, orphans, suspend and resume |
-| Memory | Demand paging, TLB, swapping, FIFO, LRU, LFU, Clock, Second Chance, Random, and Optimal in the lab; contiguous fits, buddy system, segmentation; working sets |
-| Synchronization | Race conditions, Peterson, mutexes, semaphores, monitors, producer–consumer, readers–writers, dining philosophers, with a search through *all* interleavings |
-| Deadlock | Resource graph, Banker's algorithm, detection, recovery, prevention |
-| Storage | Virtual file system on a simulated disk; contiguous, linked and indexed allocation; FCFS, SSTF, SCAN, C-SCAN, LOOK, C-LOOK; polling versus interrupts |
-| IPC | Bounded channels and shared memory |
-| Tools | X-Ray, reasons for every decision, replay, time travel and branches, invariant checks, Algorithm Battle |
+| `npm run dev` | dev server |
+| `npm run build` | type check + production build into `dist/` |
+| `npm run preview` | serve the production build |
+| `npm test` | unit, integration and component tests |
+| `npm run test:e2e` | browser tests (run `npx playwright install chromium` once before) |
+| `npm run lint`, `npm run typecheck` | static checks |
+| `npm run format` | prettier |
+| `npm run experiments` | rerun all experiments and rewrite the results |
+| `npm run benchmark`, `npm run benchmark:browser` | speed on your machine |
 
-How it stays honest: gantt charts, counters and explanations are all computed from recorded engine events. The same seed and the same commands give the same run, down to the last byte.
-
-## Commands
-
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Development server |
-| `npm run build` | Type check and production build into `dist/` |
-| `npm run preview` | Serve the production build |
-| `npm test` | Unit, algorithm, integration, scenario and component tests |
-| `npm run test:e2e` | Browser tests (once before: `npx playwright install chromium`) |
-| `npm run typecheck`, `npm run lint` | Static checks |
-| `npm run experiments` | Run all seeded experiments and rewrite the report |
-| `npm run benchmark`, `npm run benchmark:browser` | Measure speed on your computer |
-
-## How it is built
+## How it works
 
 ```text
 React windows ── commands ──▶ Web Worker: Session ▶ Kernel ▶ event queue
@@ -72,19 +68,26 @@ React windows ── commands ──▶ Web Worker: Session ▶ Kernel ▶ event
       └────────── views, 11 per second ──┘
 ```
 
-- `src/kernel` is plain TypeScript without React or browser APIs, so the same engine runs the desktop, the labs, the tests and the experiments.
-- All state is one plain object. It changes only through recorded commands, which is what makes replay possible.
-- TypeScript, React, Vite, Zustand and Dexie. The charts are hand-written SVG and the wallpapers are generated by code in this repository.
+The kernel in `src/kernel` is plain TypeScript with no React or browser code, so the desktop, the labs, the tests and the experiments all use the same engine. Its whole state is one object that only changes through recorded commands and events, and that's what makes replay and time travel work.
 
-## Documentation
+Built with TypeScript, React, Vite, Zustand and Dexie. Charts are plain SVG, and the wallpapers are drawn by code.
 
-| Read | For |
+## Docs
+
+
+## Shortcuts
+
+| | |
 | --- | --- |
-
-## Keyboard
-
-`Ctrl + Space` launcher · `Alt + X` X-Ray · `Alt + P` run or pause the machine · `Alt + S` next event · `Alt + I` next instruction · `Alt + T` terminal · ``Alt + ` `` next window · `Alt + M` minimise · `Alt + W` close · `Alt + arrows` move, with `Shift` resize
+| `Ctrl + Space` | launcher |
+| `Alt + X` | X-Ray |
+| `Alt + P` | run / pause the machine |
+| `Alt + S`, `Alt + I` | next event, next instruction |
+| `Alt + T` | terminal |
+| ``Alt + ` `` | next window |
+| `Alt + M`, `Alt + W` | minimise, close |
+| `Alt + arrows` | move the window (add `Shift` to resize) |
 
 ## Licence
 
-All rights reserved, see [LICENSE](LICENSE). Bundled libraries and fonts keep their own open licences, which every build lists in `third-party-licenses.md`.
+All rights reserved, see [LICENSE](LICENSE). The libraries and fonts keep their own licences, every build lists them in `third-party-licenses.md`.
