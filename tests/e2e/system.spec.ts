@@ -138,9 +138,13 @@ test('the welcome card greets at every visit, fits every screen and is accessibl
   await skipBoot(page);
   const card = page.getByRole('region', { name: 'Welcome' });
   const x = card.getByRole('button', { name: 'Close the welcome card' });
+  // It slides into place, and only its final position has to fit.
+  await card.evaluate((c) => Promise.all(c.getAnimations().map((a) => a.finished)));
   for (const [width, height] of [[320, 568], [844, 390], ...VIEWPORTS]) {
     await page.setViewportSize({ width, height });
-    const outside = await card.evaluate((c) => {
+    const outside = await card.evaluate(async (c) => {
+      // The layout for phones is chosen while the next frame is made. Before that, nobody has seen the new size.
+      await new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn)));
       const r = c.getBoundingClientRect();
       const bar = document.querySelector('.taskbar')!.getBoundingClientRect().top;
       const sides = c.querySelector('.card-sides')!;
