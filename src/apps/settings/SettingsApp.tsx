@@ -442,7 +442,7 @@ function About() {
           ))}
         </dl>
       </Panel>
-      <Panel title="Tutorial and maker">
+      <Panel title="Tutorial and creator">
         <Button onClick={() => useUi.setState({ welcome: true })}>Show the welcome card</Button>
       </Panel>
       {REPORT_FORM && (

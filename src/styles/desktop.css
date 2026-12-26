@@ -267,11 +267,8 @@
   box-shadow: 4px 4px 0 rgb(5 9 18 / 0.6);
   transition: transform 0.15s;
 }
-a.card-poster:hover span {
+.card-poster:hover span {
   transform: scale(1.07);
-}
-.card-soon {
-  font-weight: 700;
 }
 .card-ways {
   display: flex;

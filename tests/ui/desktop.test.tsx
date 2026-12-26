@@ -3,7 +3,6 @@ import { cleanup, configure, render, screen, waitFor, within } from '@testing-li
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Os } from '../../src/desktop/Os';
-import { TUTORIAL } from '../../src/desktop/WelcomeCard';
 import { openApp, reboot } from '../../src/desktop/controller';
 import { listExperiments, loadPrefs } from '../../src/storage/db';
 import { call, stopKernelClient, useKernel } from '../../src/stores/kernel';
@@ -39,7 +38,7 @@ afterAll(() => {
 });
 
 describe('the desktop', { timeout: 20_000 }, () => {
-  it('the welcome card can be opened again, links to its maker and steps aside', async () => {
+  it('the welcome card can be opened again, links to the video and its creator, and steps aside', async () => {
     const card = () => screen.queryByRole('complementary', { name: 'Welcome' });
     expect(card()).toBeNull();
     const s = await open('Settings');
@@ -51,7 +50,13 @@ describe('the desktop', { timeout: 20_000 }, () => {
     expect(within(card()!).getByRole('img', { name: 'Ren' })).toBeInTheDocument();
     const link = within(card()!).getByRole('link', { name: /LinkedIn/ });
     expect(link).toHaveAttribute('href', 'https://www.linkedin.com/in/surabhi-muddan-m210107/');
-    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(card()).toHaveTextContent('Creator, MOSAIC OS');
+    const video = within(card()!).getByRole('link', { name: 'Watch the tutorial on YouTube' });
+    expect(video).toHaveAttribute('href', 'https://youtu.be/moZnEx3_chA');
+    for (const a of [link, video]) {
+      expect(a).toHaveAttribute('target', '_blank');
+      expect(a).toHaveAttribute('rel', 'noopener noreferrer');
+    }
     // One press closes one thing: first the launcher, then the card.
     await user.click(screen.getByRole('button', { name: 'Open the launcher' }));
     await user.keyboard('{Escape}');
@@ -63,12 +68,6 @@ describe('the desktop', { timeout: 20_000 }, () => {
     await open('Calculator');
     expect(card()).toBeNull();
     await close('Calculator');
-  });
-
-  it('the tutorial link is empty or leads to one video on YouTube', () => {
-    expect(TUTORIAL).toMatch(
-      /^$|^https:\/\/(youtu\.be\/|(www\.)?youtube\.com\/watch\?v=)[\w-]{11}([?&][\w=&-]*)?$/,
-    );
   });
 
   it('opening an app creates a process and closing it ends the process', async () => {
