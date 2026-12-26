@@ -9,7 +9,9 @@ import {
   type FreeSpace,
 } from './BlockAllocator';
 
-export type FileOp = { type: 'create'; name: string; blocks: number } | { type: 'delete'; name: string };
+export type FileOp =
+  | { type: 'create'; name: string; blocks: number }
+  | { type: 'delete'; name: string };
 
 export interface FileLabState {
   strategy: FileAllocationId;
@@ -18,8 +20,11 @@ export interface FileLabState {
   log: { text: string; ok: boolean }[];
 }
 
-/** Apply create and delete operations to an isolated disk under one allocation strategy. */
-export function runFileOps(ops: FileOp[], strategy: FileAllocationId, totalBlocks: number): FileLabState {
+export function runFileOps(
+  ops: FileOp[],
+  strategy: FileAllocationId,
+  totalBlocks: number,
+): FileLabState {
   const st: FileLabState = {
     strategy,
     bitmap: Array.from({ length: totalBlocks }, () => false),
@@ -35,7 +40,10 @@ export function runFileOps(ops: FileOp[], strategy: FileAllocationId, totalBlock
       }
       const plan = planAllocation(st.bitmap, op.blocks, strategy);
       if (!plan.ok) {
-        st.log.push({ ok: false, text: `create ${op.name} (${op.blocks}): ${plan.reason}` });
+        st.log.push({
+          ok: false,
+          text: `create ${op.name} (${op.blocks}): ${plan.reason}`,
+        });
         continue;
       }
       markExtent(st.bitmap, plan.extent, true);
@@ -46,12 +54,18 @@ export function runFileOps(ops: FileOp[], strategy: FileAllocationId, totalBlock
         text: `create ${op.name} (${op.blocks}): blocks ${blocks.join(', ')}${indexBlock === null ? '' : `, index block ${indexBlock}`}`,
       });
     } else if (at < 0)
-      // Refused by this strategy earlier. That failure is already counted.
-      st.log.push({ ok: true, text: `${op.name} was never stored, so there is nothing to delete` });
+      // already counted as a failure when it was created
+      st.log.push({
+        ok: true,
+        text: `${op.name} was never stored, so there is nothing to delete`,
+      });
     else {
       markExtent(st.bitmap, st.files[at].extent, false);
       st.files.splice(at, 1);
-      st.log.push({ ok: true, text: `delete ${op.name}: its blocks return to the free list` });
+      st.log.push({
+        ok: true,
+        text: `delete ${op.name}: its blocks return to the free list`,
+      });
     }
   }
   return st;
@@ -59,17 +73,23 @@ export function runFileOps(ops: FileOp[], strategy: FileAllocationId, totalBlock
 
 export interface AccessCost {
   sequentialReads: number;
-  /** Total head travel in blocks for the sequential read. */
+  // in blocks
   sequentialSeek: number;
   directReads: number;
   overheadBlocks: number;
 }
 
-export function accessCost(e: Extent, strategy: FileAllocationId, logicalBlock: number): AccessCost {
+export function accessCost(
+  e: Extent,
+  strategy: FileAllocationId,
+  logicalBlock: number,
+): AccessCost {
   const seq = sequentialAccessBlocks(e);
   return {
     sequentialReads: seq.length,
-    sequentialSeek: seq.slice(1).reduce((a, b, i) => a + Math.abs(b - seq[i]), 0),
+    sequentialSeek: seq
+      .slice(1)
+      .reduce((a, b, i) => a + Math.abs(b - seq[i]), 0),
     directReads: directAccessBlocks(e, logicalBlock, strategy).length,
     overheadBlocks: e.indexBlock === null ? 0 : 1,
   };

@@ -12,25 +12,51 @@ import { notify } from '../../stores/ui';
 import { Hint } from '../../ui/Hint';
 import { Matrix } from '../../ui/Matrix';
 import { SavedExperiments } from '../../ui/SavedExperiments';
-import { Button, NumberField, Panel, Segmented, Select } from '../../ui/controls';
+import {
+  Button,
+  NumberField,
+  Panel,
+  Segmented,
+  Select,
+} from '../../ui/controls';
 import { hue } from '../../ui/format';
 import { StepControls, useStepper } from '../../ui/stepper';
 
-const a = (process: number, resource: number): RagEdge => ({ kind: 'assignment', process, resource });
-const r = (process: number, resource: number): RagEdge => ({ kind: 'request', process, resource });
+const a = (process: number, resource: number): RagEdge => ({
+  kind: 'assignment',
+  process,
+  resource,
+});
+const r = (process: number, resource: number): RagEdge => ({
+  kind: 'request',
+  process,
+  resource,
+});
 
 const EXAMPLES: Record<string, { label: string; g: ResourceGraph }> = {
   deadlock: {
     label: 'Cycle with deadlock',
-    g: { processes: 3, instances: [1, 1, 1], edges: [a(0, 0), r(0, 1), a(1, 1), r(1, 2), a(2, 2), r(2, 0)] },
+    g: {
+      processes: 3,
+      instances: [1, 1, 1],
+      edges: [a(0, 0), r(0, 1), a(1, 1), r(1, 2), a(2, 2), r(2, 0)],
+    },
   },
   cycle: {
     label: 'Cycle without deadlock',
-    g: { processes: 4, instances: [2, 2], edges: [a(0, 1), r(0, 0), a(1, 0), a(2, 0), r(2, 1), a(3, 1)] },
+    g: {
+      processes: 4,
+      instances: [2, 2],
+      edges: [a(0, 1), r(0, 0), a(1, 0), a(2, 0), r(2, 1), a(3, 1)],
+    },
   },
   safe: {
     label: 'No cycle',
-    g: { processes: 3, instances: [1, 2, 1], edges: [a(0, 0), r(1, 0), a(1, 1), a(2, 1), r(2, 2)] },
+    g: {
+      processes: 3,
+      instances: [1, 2, 1],
+      edges: [a(0, 0), r(1, 0), a(1, 1), a(2, 1), r(2, 2)],
+    },
   },
 };
 const graphSchema = z
@@ -47,7 +73,11 @@ const graphSchema = z
       )
       .max(80),
   })
-  .refine((g) => g.edges.every((e) => e.process < g.processes && e.resource < g.instances.length));
+  .refine((g) =>
+    g.edges.every(
+      (e) => e.process < g.processes && e.resource < g.instances.length,
+    ),
+  );
 
 export function GraphLab() {
   const [g, setG] = useState<ResourceGraph>(EXAMPLES.deadlock.g);
@@ -56,7 +86,12 @@ export function GraphLab() {
   const [res, setRes] = useState('0');
   const result = useMemo(() => {
     const d = graphToMatrices(g);
-    return { d, a: analyzeGraph(g), run: detectDeadlock(d), rec: recoverByTermination(d) };
+    return {
+      d,
+      a: analyzeGraph(g),
+      run: detectDeadlock(d),
+      rec: recoverByTermination(d),
+    };
   }, [g]);
   const s = useStepper(result.run.steps.length + 1, result);
   const shown = result.run.steps.slice(0, s.index);
@@ -72,7 +107,11 @@ export function GraphLab() {
   const R = g.instances.map((_, i) => `R${i}`);
   const cyc = result.a.cycle ?? [];
   const conditions: [string, boolean, string][] = [
-    ['Mutual exclusion', true, 'Every instance here is used by one process at a time.'],
+    [
+      'Mutual exclusion',
+      true,
+      'Every instance here is used by one process at a time.',
+    ],
     [
       'Hold and wait',
       P.some(
@@ -82,7 +121,11 @@ export function GraphLab() {
       ),
       'Some process holds one resource and requests another.',
     ],
-    ['No preemption', true, 'A resource returns only when its holder releases it.'],
+    [
+      'No preemption',
+      true,
+      'A resource returns only when its holder releases it.',
+    ],
     ['Circular wait', cyc.length > 0, 'The graph contains a cycle.'],
   ];
   return (
@@ -100,11 +143,17 @@ export function GraphLab() {
             g={g}
             cycle={cyc}
             dead={result.a.deadlocked}
-            onRemove={(i) => change({ ...g, edges: g.edges.filter((_, k) => k !== i) })}
+            onRemove={(i) =>
+              change({ ...g, edges: g.edges.filter((_, k) => k !== i) })
+            }
           />
-          <p className={`note ${result.a.deadlocked.length ? 'bad' : cyc.length ? 'warn' : 'good'}`}>
+          <p
+            className={`note ${result.a.deadlocked.length ? 'bad' : cyc.length ? 'warn' : 'good'}`}
+          >
             {result.a.verdict}
-            {cyc.length > 0 && <span className="mono"> {[...cyc, cyc[0]].join(' → ')}</span>}
+            {cyc.length > 0 && (
+              <span className="mono"> {[...cyc, cyc[0]].join(' → ')}</span>
+            )}
           </p>
         </Panel>
         <Panel title="Edit">
@@ -114,7 +163,13 @@ export function GraphLab() {
               value={g.processes}
               min={1}
               max={6}
-              onChange={(n) => change({ ...g, processes: n, edges: g.edges.filter((e) => e.process < n) })}
+              onChange={(n) =>
+                change({
+                  ...g,
+                  processes: n,
+                  edges: g.edges.filter((e) => e.process < n),
+                })
+              }
             />
             <NumberField
               label="Resource types"
@@ -124,7 +179,10 @@ export function GraphLab() {
               onChange={(n) =>
                 change({
                   ...g,
-                  instances: Array.from({ length: n }, (_, i) => g.instances[i] ?? 1),
+                  instances: Array.from(
+                    { length: n },
+                    (_, i) => g.instances[i] ?? 1,
+                  ),
                   edges: g.edges.filter((e) => e.resource < n),
                 })
               }
@@ -138,7 +196,12 @@ export function GraphLab() {
                 value={n}
                 min={1}
                 max={4}
-                onChange={(v) => change({ ...g, instances: g.instances.map((x, k) => (k === i ? v : x)) })}
+                onChange={(v) =>
+                  change({
+                    ...g,
+                    instances: g.instances.map((x, k) => (k === i ? v : x)),
+                  })
+                }
               />
             ))}
           </div>
@@ -182,18 +245,27 @@ export function GraphLab() {
             >
               Add edge
             </Button>
-            <Button onClick={() => setG({ ...g, edges: [] })}>Remove all edges</Button>
+            <Button onClick={() => setG({ ...g, edges: [] })}>
+              Remove all edges
+            </Button>
           </div>
-          <p className="small muted">Select an edge in the drawing or in this list to remove it.</p>
+          <p className="small muted">
+            Select an edge in the drawing or in this list to remove it.
+          </p>
           <div className="row">
             {g.edges.map((e, i) => (
               <Button
                 key={i}
                 small
-                onClick={() => change({ ...g, edges: g.edges.filter((_, k) => k !== i) })}
+                onClick={() =>
+                  change({ ...g, edges: g.edges.filter((_, k) => k !== i) })
+                }
                 title="Remove this edge"
               >
-                {e.kind === 'request' ? `P${e.process} → R${e.resource}` : `R${e.resource} → P${e.process}`} ×
+                {e.kind === 'request'
+                  ? `P${e.process} → R${e.resource}`
+                  : `R${e.resource} → P${e.process}`}{' '}
+                ×
               </Button>
             ))}
           </div>
@@ -218,13 +290,19 @@ export function GraphLab() {
             highlight={(i) =>
               shown.some((x) => x.process === i)
                 ? 'good'
-                : s.index === result.run.steps.length && result.a.deadlocked.includes(i)
+                : s.index === result.run.steps.length &&
+                    result.a.deadlocked.includes(i)
                   ? 'bad'
                   : undefined
             }
           />
           <Matrix title="Request" rows={P} cols={R} value={result.d.request} />
-          <Matrix title="Work" rows={['']} cols={R} value={[shown.at(-1)?.workAfter ?? result.d.available]} />
+          <Matrix
+            title="Work"
+            rows={['']}
+            cols={R}
+            value={[shown.at(-1)?.workAfter ?? result.d.available]}
+          />
         </div>
         <StepControls s={s} noun="Step" />
         <p>
@@ -245,7 +323,9 @@ export function GraphLab() {
           <ul className="plain">
             {conditions.map(([name, holds, why]) => (
               <li key={name} className="row">
-                <span className={`tag ${holds ? 'warn' : 'good'}`}>{holds ? 'holds' : 'absent'}</span>
+                <span className={`tag ${holds ? 'warn' : 'good'}`}>
+                  {holds ? 'holds' : 'absent'}
+                </span>
                 <span>
                   <strong>{name}.</strong> {holds ? why : 'Not the case here.'}
                 </span>
@@ -253,16 +333,19 @@ export function GraphLab() {
             ))}
           </ul>
           <Hint>
-            All four are necessary. With several instances per resource type even all four together are not
-            sufficient, as the second example shows.
+            All four are necessary. With several instances per resource type
+            even all four together are not sufficient, as the second example
+            shows.
           </Hint>
         </Panel>
         <Panel title="Recovery">
           {result.rec.victims.length ? (
             <>
               <p>
-                Terminate {result.rec.victims.map((v) => `P${v}`).join(', then ')}. The victim is always the
-                deadlocked process that holds the fewest instances; after each one, detection runs again.
+                Terminate{' '}
+                {result.rec.victims.map((v) => `P${v}`).join(', then ')}. The
+                victim is always the deadlocked process that holds the fewest
+                instances; after each one, detection runs again.
               </p>
               <Button
                 onClick={() => {
@@ -300,12 +383,21 @@ function Graph({
   const RY = 208;
   const hot = (e: RagEdge) => {
     const [from, to] =
-      e.kind === 'request' ? [`P${e.process}`, `R${e.resource}`] : [`R${e.resource}`, `P${e.process}`];
-    return cycle.some((n, i) => n === from && cycle[(i + 1) % cycle.length] === to);
+      e.kind === 'request'
+        ? [`P${e.process}`, `R${e.resource}`]
+        : [`R${e.resource}`, `P${e.process}`];
+    return cycle.some(
+      (n, i) => n === from && cycle[(i + 1) % cycle.length] === to,
+    );
   };
   const slots = new Map<number, number>();
   return (
-    <svg viewBox={`0 0 ${W} 258`} className="rag" role="group" aria-label="Resource allocation graph">
+    <svg
+      viewBox={`0 0 ${W} 258`}
+      className="rag"
+      role="group"
+      aria-label="Resource allocation graph"
+    >
       <defs>
         {['n', 'h'].map((id) => (
           <marker
@@ -318,7 +410,10 @@ function Graph({
             markerHeight={7}
             orient="auto"
           >
-            <path d="M0 0L8 4L0 8z" fill={id === 'h' ? 'var(--coral)' : 'var(--text-2)'} />
+            <path
+              d="M0 0L8 4L0 8z"
+              fill={id === 'h' ? 'var(--coral)' : 'var(--text-2)'}
+            />
           </marker>
         ))}
       </defs>
@@ -334,7 +429,13 @@ function Graph({
             strokeWidth={2}
           />
           {Array.from({ length: n }, (_, k) => (
-            <circle key={k} cx={(k - (n - 1) / 2) * 14} cy={-6} r={4} fill="var(--text-2)" />
+            <circle
+              key={k}
+              cx={(k - (n - 1) / 2) * 14}
+              cy={-6}
+              r={4}
+              fill="var(--text-2)"
+            />
           ))}
           <text textAnchor="middle" y={15} className="label">
             R{i}
@@ -344,7 +445,9 @@ function Graph({
       {g.edges.map((e, i) => {
         const same = g.edges
           .slice(0, i)
-          .filter((x) => x.process === e.process && x.resource === e.resource).length;
+          .filter(
+            (x) => x.process === e.process && x.resource === e.resource,
+          ).length;
         const x1 = px(e.process);
         let x2 = rx(e.resource);
         if (e.kind === 'assignment') {
@@ -357,7 +460,10 @@ function Graph({
           x1 + Math.max(-18, Math.min(18, (x2 - x1) * 0.13)),
           PY + (Math.abs(x2 - x1) > 100 ? 20 : 24),
         ];
-        const bottom: [number, number] = [x2, e.kind === 'request' ? RY - 24 : RY - 11];
+        const bottom: [number, number] = [
+          x2,
+          e.kind === 'request' ? RY - 24 : RY - 11,
+        ];
         const [from, to] = e.kind === 'request' ? [top, bottom] : [bottom, top];
         const label =
           e.kind === 'request'
@@ -371,9 +477,18 @@ function Graph({
             tabIndex={0}
             aria-label={`${label}. Activate to remove.`}
             onClick={() => onRemove(i)}
-            onKeyDown={(ev) => (ev.key === 'Enter' || ev.key === 'Delete') && onRemove(i)}
+            onKeyDown={(ev) =>
+              (ev.key === 'Enter' || ev.key === 'Delete') && onRemove(i)
+            }
           >
-            <line x1={from[0]} y1={from[1]} x2={to[0]} y2={to[1]} stroke="transparent" strokeWidth={14} />
+            <line
+              x1={from[0]}
+              y1={from[1]}
+              x2={to[0]}
+              y2={to[1]}
+              stroke="transparent"
+              strokeWidth={14}
+            />
             <line
               x1={from[0]}
               y1={from[1]}

@@ -1,6 +1,6 @@
 import type { SchedulerPolicy } from './Scheduler';
 
-/** SJF with preemption. A tie with the running thread does not preempt it. */
+// a tie doesn't preempt
 export const SRTF: SchedulerPolicy = {
   id: 'srtf',
   name: 'Shortest Remaining Time First',

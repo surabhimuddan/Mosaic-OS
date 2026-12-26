@@ -24,10 +24,23 @@ import {
 const repeat = (n: number, f: (i: number) => VmInstr[]): VmInstr[] =>
   Array.from({ length: n }, (_, i) => f(i)).flat();
 
-/** Two threads run `counter++` as read, add, write. */
-export function raceProblem(protection: 'none' | 'mutex' | 'semaphore', increments = 1): VmProblem {
-  const enter = protection === 'mutex' ? [lock('m')] : protection === 'semaphore' ? [wait('s')] : [];
-  const leave = protection === 'mutex' ? [unlock('m')] : protection === 'semaphore' ? [signal('s')] : [];
+// counter++ as read, add, write
+export function raceProblem(
+  protection: 'none' | 'mutex' | 'semaphore',
+  increments = 1,
+): VmProblem {
+  const enter =
+    protection === 'mutex'
+      ? [lock('m')]
+      : protection === 'semaphore'
+        ? [wait('s')]
+        : [];
+  const leave =
+    protection === 'mutex'
+      ? [unlock('m')]
+      : protection === 'semaphore'
+        ? [signal('s')]
+        : [];
   const program = repeat(increments, () => [
     ...region('entry', enter),
     ...region('critical', [
@@ -52,15 +65,24 @@ export function raceProblem(protection: 'none' | 'mutex' | 'semaphore', incremen
   };
 }
 
-/** Entry, critical, exit and remainder sections, with a selectable (possibly wrong) entry protocol. */
-export function criticalSectionProblem(protocol: 'none' | 'broken-flag' | 'mutex'): VmProblem {
+export function criticalSectionProblem(
+  protocol: 'none' | 'broken-flag' | 'mutex',
+): VmProblem {
   const make = (): VmInstr[] => {
-    const cs = region('critical', [work('use the shared resource', 'cs'), work('still using it', 'cs')]);
+    const cs = region('critical', [
+      work('use the shared resource', 'cs'),
+      work('still using it', 'cs'),
+    ]);
     const rest = region('remainder', [work('remainder section')]);
     if (protocol === 'mutex')
-      return [...region('entry', [lock('m')]), ...cs, ...region('exit', [unlock('m')]), ...rest];
+      return [
+        ...region('entry', [lock('m')]),
+        ...cs,
+        ...region('exit', [unlock('m')]),
+        ...rest,
+      ];
     if (protocol === 'broken-flag')
-      // Test and set are separate steps, so both threads can pass the test.
+      // test and set are separate steps, so both threads can pass the test
       return [
         ...region('entry', [
           at('spin', read('busy', 'b', 'b = busy')),
@@ -87,14 +109,20 @@ export function criticalSectionProblem(protocol: 'none' | 'broken-flag' | 'mutex
   };
 }
 
-/** Peterson's algorithm, plus two instructive mistakes. */
-export function petersonProblem(variant: 'correct' | 'swapped' | 'no-turn'): VmProblem {
+// correct version plus two broken ones
+export function petersonProblem(
+  variant: 'correct' | 'swapped' | 'no-turn',
+): VmProblem {
   const make = (i: 0 | 1): VmInstr[] => {
     const j = 1 - i;
     const setFlag = write(`flag${i}`, () => 1, `flag[${i}] = true`);
     const setTurn = write('turn', () => j, `turn = ${j}`);
     const intent =
-      variant === 'correct' ? [setFlag, setTurn] : variant === 'swapped' ? [setTurn, setFlag] : [setFlag];
+      variant === 'correct'
+        ? [setFlag, setTurn]
+        : variant === 'swapped'
+          ? [setTurn, setFlag]
+          : [setFlag];
     const spin =
       variant === 'no-turn'
         ? [
@@ -119,16 +147,21 @@ export function petersonProblem(variant: 'correct' | 'swapped' | 'no-turn'): VmP
       { name: 'P0', program: make(0) },
       { name: 'P1', program: make(1) },
     ],
-    shared: { flag0: 0, flag1: 0, ...(variant === 'no-turn' ? {} : { turn: 0 }) },
+    shared: {
+      flag0: 0,
+      flag1: 0,
+      ...(variant === 'no-turn' ? {} : { turn: 0 }),
+    },
     invariants: [mutualExclusion],
     outcome: () => 'both finished',
     expected: 'both finished',
   };
 }
 
-export type BufferVariant = 'semaphores' | 'monitor' | 'wrong-order' | 'unprotected';
+export type BufferVariant =
+  'semaphores' | 'monitor' | 'wrong-order' | 'unprotected';
 
-/** Bounded buffer. 'wrong-order' takes the mutex before the counting semaphore, which can deadlock. */
+// 'wrong-order' takes the mutex before the semaphore, which can deadlock
 export function producerConsumerProblem(o: {
   producers: number;
   consumers: number;
@@ -149,7 +182,11 @@ export function producerConsumerProblem(o: {
           ...region('entry', [
             lock('monitor'),
             at(`full${n}`, read('count', 'c', 'c = count')),
-            branch((r) => r.c < capacity, `ok${n}`, `if c < ${capacity}: proceed`),
+            branch(
+              (r) => r.c < capacity,
+              `ok${n}`,
+              `if c < ${capacity}: proceed`,
+            ),
             cwait('notFull', 'monitor'),
             jump(`full${n}`, 're-check'),
           ]),
@@ -167,7 +204,8 @@ export function producerConsumerProblem(o: {
           : variant === 'unprotected'
             ? []
             : [wait('empty'), lock('mutex')];
-      const leave = variant === 'unprotected' ? [] : [unlock('mutex'), signal('full')];
+      const leave =
+        variant === 'unprotected' ? [] : [unlock('mutex'), signal('full')];
       return [
         ...region('remainder', [work(`produce item ${v}`)]),
         ...region('entry', guard),
@@ -201,7 +239,8 @@ export function producerConsumerProblem(o: {
           : variant === 'unprotected'
             ? []
             : [wait('full'), lock('mutex')];
-      const leave = variant === 'unprotected' ? [] : [unlock('mutex'), signal('empty')];
+      const leave =
+        variant === 'unprotected' ? [] : [unlock('mutex'), signal('empty')];
       return [
         ...region('entry', guard),
         ...region('critical', [grab]),
@@ -213,8 +252,14 @@ export function producerConsumerProblem(o: {
   return {
     id: `pc-${variant}`,
     threads: [
-      ...Array.from({ length: producers }, (_, p) => ({ name: `Producer ${p + 1}`, program: producer(p) })),
-      ...Array.from({ length: consumers }, (_, c) => ({ name: `Consumer ${c + 1}`, program: consumer() })),
+      ...Array.from({ length: producers }, (_, p) => ({
+        name: `Producer ${p + 1}`,
+        program: producer(p),
+      })),
+      ...Array.from({ length: consumers }, (_, c) => ({
+        name: `Consumer ${c + 1}`,
+        program: consumer(),
+      })),
     ],
     shared: variant === 'monitor' ? { count: 0 } : {},
     mutexes: sem ? ['mutex'] : variant === 'monitor' ? ['monitor'] : [],
@@ -222,7 +267,8 @@ export function producerConsumerProblem(o: {
     conditions: variant === 'monitor' ? ['notFull', 'notEmpty'] : [],
     buffers: { buffer: capacity },
     invariants: variant === 'unprotected' ? [] : [mutualExclusion],
-    outcome: (s) => `all ${producers * items} items consumed, ${s.buffers.buffer.items.length} left`,
+    outcome: (s) =>
+      `all ${producers * items} items consumed, ${s.buffers.buffer.items.length} left`,
     expected: `all ${producers * items} items consumed, 0 left`,
   };
 }
@@ -236,7 +282,7 @@ export function readersWritersProblem(o: {
   policy: RwPolicy;
   accessSteps?: number;
 }): VmProblem {
-  // Long accesses let readers overlap, which is what starves writers under reader preference.
+  // long reads overlap, which is what starves the writers
   const { readers, writers, rounds, policy, accessSteps = 2 } = o;
   const access = (first: string, rest: string, tag: string) =>
     Array.from({ length: accessSteps }, (_, i) => work(i ? rest : first, tag));
@@ -245,13 +291,22 @@ export function readersWritersProblem(o: {
     calc('c', (r) => r.c + d, `c = c ${d > 0 ? '+' : '-'} 1`),
     write(v, (r) => r.c, `${v} = c`),
   ];
-  const reading = region('critical', access('READ the data', 'still reading', 'read'));
-  const writing = region('critical', access('WRITE the data', 'still writing', 'write'));
+  const reading = region(
+    'critical',
+    access('READ the data', 'still reading', 'read'),
+  );
+  const writing = region(
+    'critical',
+    access('WRITE the data', 'still writing', 'write'),
+  );
   const firstIn = (n: string, count: number, s: string) => [
     branch((r) => r.c !== count, n, `if c != ${count}: skip`),
     wait(s),
   ];
-  const lastOut = (n: string, s: string) => [branch((r) => r.c !== 0, n, 'if c != 0: skip'), signal(s)];
+  const lastOut = (n: string, s: string) => [
+    branch((r) => r.c !== 0, n, 'if c != 0: skip'),
+    signal(s),
+  ];
 
   const reader = () =>
     repeat(rounds, (i) => {
@@ -281,7 +336,10 @@ export function readersWritersProblem(o: {
     });
   const writer = () =>
     repeat(rounds, (i) => {
-      const prepare = region('remainder', access('prepare an update', 'still preparing', 'prepare'));
+      const prepare = region(
+        'remainder',
+        access('prepare an update', 'still preparing', 'prepare'),
+      );
       if (policy === 'fair')
         return [
           ...prepare,
@@ -318,8 +376,14 @@ export function readersWritersProblem(o: {
   return {
     id: `rw-${policy}`,
     threads: [
-      ...Array.from({ length: readers }, (_, i) => ({ name: `Reader ${i + 1}`, program: reader() })),
-      ...Array.from({ length: writers }, (_, i) => ({ name: `Writer ${i + 1}`, program: writer() })),
+      ...Array.from({ length: readers }, (_, i) => ({
+        name: `Reader ${i + 1}`,
+        program: reader(),
+      })),
+      ...Array.from({ length: writers }, (_, i) => ({
+        name: `Writer ${i + 1}`,
+        program: writer(),
+      })),
     ],
     shared: policy === 'writers' ? { readers: 0, writers: 0 } : { readers: 0 },
     semaphores: {
@@ -332,7 +396,9 @@ export function readersWritersProblem(o: {
       {
         name: 'A writer is alone',
         check: (s, p) => {
-          const inside = p.threads.flatMap((t, i) => (regionOf(p, s, i) === 'critical' ? [t.name] : []));
+          const inside = p.threads.flatMap((t, i) =>
+            regionOf(p, s, i) === 'critical' ? [t.name] : [],
+          );
           return inside.length > 1 && inside.some((n) => n.startsWith('Writer'))
             ? `${inside.join(' and ')} access the data together`
             : null;
@@ -346,13 +412,20 @@ export function readersWritersProblem(o: {
 
 export type DiningStrategy = 'naive' | 'ordered' | 'waiter' | 'limited';
 
-export function diningProblem(n: number, rounds: number, strategy: DiningStrategy): VmProblem {
+export function diningProblem(
+  n: number,
+  rounds: number,
+  strategy: DiningStrategy,
+): VmProblem {
   if (n < 2 || n > 7) throw new Error('Between 2 and 7 philosophers');
   const program = (i: number): VmInstr[] =>
     repeat(rounds, () => {
       const left = `fork${i}`;
       const right = `fork${(i + 1) % n}`;
-      const [a, b] = strategy === 'ordered' && i > (i + 1) % n ? [right, left] : [left, right];
+      const [a, b] =
+        strategy === 'ordered' && i > (i + 1) % n
+          ? [right, left]
+          : [left, right];
       const pick = [lock(a), lock(b)];
       const entry =
         strategy === 'waiter'
@@ -364,12 +437,19 @@ export function diningProblem(n: number, rounds: number, strategy: DiningStrateg
         ...region('remainder', [work('think', 'think')]),
         ...region('entry', entry),
         ...region('critical', [work('eat', 'eat')]),
-        ...region('exit', [unlock(a), unlock(b), ...(strategy === 'limited' ? [signal('room')] : [])]),
+        ...region('exit', [
+          unlock(a),
+          unlock(b),
+          ...(strategy === 'limited' ? [signal('room')] : []),
+        ]),
       ];
     });
   return {
     id: `dining-${strategy}`,
-    threads: Array.from({ length: n }, (_, i) => ({ name: `Philosopher ${i}`, program: program(i) })),
+    threads: Array.from({ length: n }, (_, i) => ({
+      name: `Philosopher ${i}`,
+      program: program(i),
+    })),
     shared: {},
     mutexes: [
       ...Array.from({ length: n }, (_, i) => `fork${i}`),

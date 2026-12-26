@@ -1,12 +1,21 @@
 import { plural } from '../core/text';
 import type { Command, SpawnSpec } from '../core/Commands';
 import { createRng } from '../core/RandomGenerator';
-import { DISK_ALGORITHMS, ONLINE_REPLACEMENT, SCHEDULERS, type SystemConfig } from '../core/SystemConfig';
+import {
+  DISK_ALGORITHMS,
+  ONLINE_REPLACEMENT,
+  SCHEDULERS,
+  type SystemConfig,
+} from '../core/SystemConfig';
 import type { Instr } from '../core/types';
 import { makeProgram } from '../core/Workloads';
 import type { Session } from '../debugging/Session';
 import { buildView } from '../debugging/View';
-import { VirtualFileSystem, baseName, normalizePath } from '../filesystem/VirtualFileSystem';
+import {
+  VirtualFileSystem,
+  baseName,
+  normalizePath,
+} from '../filesystem/VirtualFileSystem';
 import { DISK_NAMES } from '../io/DiskScheduler';
 import { runCpuLab } from '../scheduling/CpuLab';
 import { POLICIES } from '../scheduling';
@@ -15,7 +24,7 @@ import { parseArgs, tokenize, type ParsedArgs } from './Tokenizer';
 export interface ShellResult {
   output: string[];
   cwd: string;
-  /** Effects the terminal window must apply itself. */
+  // the terminal window does these itself
   action?: 'clear' | 'exit';
   error?: boolean;
 }
@@ -23,16 +32,19 @@ export interface ShellResult {
 interface CommandDef {
   usage: string;
   help: string;
-  group: 'Processes' | 'Scheduling' | 'Memory' | 'Files' | 'Concurrency' | 'System';
+  group:
+    'Processes' | 'Scheduling' | 'Memory' | 'Files' | 'Concurrency' | 'System';
   booleans?: string[];
-  run: (a: ParsedArgs, words: string[]) => string[] | string | { action: 'clear' | 'exit' };
+  run: (
+    a: ParsedArgs,
+    words: string[],
+  ) => string[] | string | { action: 'clear' | 'exit' };
 }
 
 const cell = (v: string | number, w: number, right = false) =>
   right ? String(v).padStart(w) : String(v).padEnd(w).slice(0, w);
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
-/** Names accepted by `scheduler`, including the abbreviations people type. */
 const SCHEDULER_ALIASES: Record<string, string> = {
   'round-robin': 'rr',
   prio: 'priority',
@@ -40,17 +52,13 @@ const SCHEDULER_ALIASES: Record<string, string> = {
   aging: 'priority-aging',
 };
 
-/**
- * The terminal's command interpreter. It is a fixed table of commands over the simulated machine:
- * an unknown word is an error, and there is no path to the host shell or to JavaScript evaluation.
- */
+// Just a table of commands. Nothing here reaches the real shell or eval.
 export class Shell {
   cwd = '/home';
   readonly history: string[] = [];
 
   constructor(
     private readonly session: Session,
-    /** The terminal app's own process, which its system calls are charged to. */
     private readonly pid: () => number,
     private readonly hostDate: () => string = () => 'unavailable',
   ) {}
@@ -69,11 +77,15 @@ export class Shell {
         words: [name = '', ...words],
         redirect,
       } = tokenize(text);
-      if (redirect && (redirect.length !== 1 || !name)) throw new Error('usage: <command> > <path>');
+      if (redirect && (redirect.length !== 1 || !name))
+        throw new Error('usage: <command> > <path>');
       if (!name) throw new Error('type a command; "help" lists them');
       if (!Object.hasOwn(this.commands, name)) {
         const near = this.commandNames.find(
-          (c) => c.startsWith(name) || (name.length > 2 && name.startsWith(c)) || distance(c, name) === 1,
+          (c) =>
+            c.startsWith(name) ||
+            (name.length > 2 && name.startsWith(c)) ||
+            distance(c, name) === 1,
         );
         return {
           output: [
@@ -85,11 +97,21 @@ export class Shell {
       }
       const def = this.commands[name];
       const r = def.run(parseArgs(words, def.booleans), words);
-      if (typeof r === 'object' && 'action' in r) return { output: [], cwd: this.cwd, action: r.action };
+      if (typeof r === 'object' && 'action' in r)
+        return { output: [], cwd: this.cwd, action: r.action };
       const output = Array.isArray(r) ? r : [r];
-      return { output: redirect ? [this.writeFile(redirect[0], output.join('\n'))] : output, cwd: this.cwd };
+      return {
+        output: redirect
+          ? [this.writeFile(redirect[0], output.join('\n'))]
+          : output,
+        cwd: this.cwd,
+      };
     } catch (e) {
-      return { output: [`error: ${(e as Error).message}`], cwd: this.cwd, error: true };
+      return {
+        output: [`error: ${(e as Error).message}`],
+        cwd: this.cwd,
+        error: true,
+      };
     }
   }
 
@@ -107,9 +129,20 @@ export class Shell {
     this.do({ type: 'configure', patch });
   }
 
-  private int(v: string | true | undefined, name: string, min: number, max: number): number {
+  private int(
+    v: string | true | undefined,
+    name: string,
+    min: number,
+    max: number,
+  ): number {
     const n = Number(v);
-    if (v === undefined || v === true || !Number.isInteger(n) || n < min || n > max)
+    if (
+      v === undefined ||
+      v === true ||
+      !Number.isInteger(n) ||
+      n < min ||
+      n > max
+    )
       throw new Error(`${name} must be a whole number from ${min} to ${max}`);
     return n;
   }
@@ -127,22 +160,43 @@ export class Shell {
 
   private writeFile(to: string, content: string): string {
     const path = normalizePath(to, this.cwd);
-    this.do({ type: 'fs', pid: this.pid(), op: { kind: 'write', path, content } });
+    this.do({
+      type: 'fs',
+      pid: this.pid(),
+      op: { kind: 'write', path, content },
+    });
     const n = new VirtualFileSystem(this.k.s.fs).get(path);
     return `${plural(n.size, 'byte')} in ${n.extent.blocks.length === 1 ? 'block' : 'blocks'} ${n.extent.blocks.join(', ') || '(none)'}`;
   }
 
   private spawnSpec(name: string, a: ParsedArgs): SpawnSpec {
     const { config, nextPid } = this.k.s;
-    const burst = a.flags.burst === undefined ? 20 : this.int(a.flags.burst, '--burst', 1, 5000);
-    const pages = a.flags.memory === undefined ? 4 : this.int(a.flags.memory, '--memory', 0, 128);
-    const io = a.flags.io === undefined ? 0 : a.flags.io === true ? 6 : this.int(a.flags.io, '--io', 1, 1000);
-    // Seeded from the machine seed and the PID, so replaying a session recreates the same program.
+    const burst =
+      a.flags.burst === undefined
+        ? 20
+        : this.int(a.flags.burst, '--burst', 1, 5000);
+    const pages =
+      a.flags.memory === undefined
+        ? 4
+        : this.int(a.flags.memory, '--memory', 0, 128);
+    const io =
+      a.flags.io === undefined
+        ? 0
+        : a.flags.io === true
+          ? 6
+          : this.int(a.flags.io, '--io', 1, 1000);
+    // seeded, so a replay creates the same program
     const rng = createRng(config.seed * 31 + nextPid);
     return {
       name,
-      priority: a.flags.priority === undefined ? 5 : this.int(a.flags.priority, '--priority', 0, 99),
-      queueClass: a.flags.queue === undefined ? 0 : this.int(a.flags.queue, '--queue', 0, 4),
+      priority:
+        a.flags.priority === undefined
+          ? 5
+          : this.int(a.flags.priority, '--priority', 0, 99),
+      queueClass:
+        a.flags.queue === undefined
+          ? 0
+          : this.int(a.flags.queue, '--queue', 0, 4),
       pages,
       program: makeProgram(rng, {
         burst,
@@ -155,7 +209,11 @@ export class Shell {
     };
   }
 
-  private table(rows: (string | number)[][], widths: number[], rightCols: number[] = []): string[] {
+  private table(
+    rows: (string | number)[][],
+    widths: number[],
+    rightCols: number[] = [],
+  ): string[] {
     return rows.map((r) =>
       r
         .map((v, i) => cell(v, widths[i], rightCols.includes(i)))
@@ -172,11 +230,22 @@ export class Shell {
       run: (a) => {
         const name = a.positional[0];
         if (name) {
-          if (!Object.hasOwn(this.commands, name)) throw new Error(`no command "${name}"`);
-          return [`usage: ${this.commands[name].usage}`, this.commands[name].help];
+          if (!Object.hasOwn(this.commands, name))
+            throw new Error(`no command "${name}"`);
+          return [
+            `usage: ${this.commands[name].usage}`,
+            this.commands[name].help,
+          ];
         }
         const out: string[] = [];
-        for (const g of ['Processes', 'Scheduling', 'Memory', 'Files', 'Concurrency', 'System'] as const) {
+        for (const g of [
+          'Processes',
+          'Scheduling',
+          'Memory',
+          'Files',
+          'Concurrency',
+          'System',
+        ] as const) {
           out.push(g);
           for (const [n, c] of Object.entries(this.commands))
             if (c.group === g) out.push(`  ${n.padEnd(12)} ${c.help}`);
@@ -189,8 +258,18 @@ export class Shell {
         ];
       },
     },
-    clear: { usage: 'clear', help: 'Clear the screen', group: 'System', run: () => ({ action: 'clear' }) },
-    exit: { usage: 'exit', help: 'Close this terminal', group: 'System', run: () => ({ action: 'exit' }) },
+    clear: {
+      usage: 'clear',
+      help: 'Clear the screen',
+      group: 'System',
+      run: () => ({ action: 'clear' }),
+    },
+    exit: {
+      usage: 'exit',
+      help: 'Close this terminal',
+      group: 'System',
+      run: () => ({ action: 'exit' }),
+    },
     echo: {
       usage: 'echo <text> [> path]',
       help: 'Print text, or put it in a file with >',
@@ -201,14 +280,23 @@ export class Shell {
       usage: 'date',
       help: 'Virtual clock and host date',
       group: 'System',
-      run: () => [`virtual time: ${this.k.s.now} ms`, `host date:    ${this.hostDate()}`],
+      run: () => [
+        `virtual time: ${this.k.s.now} ms`,
+        `host date:    ${this.hostDate()}`,
+      ],
     },
-    whoami: { usage: 'whoami', help: 'Current user', group: 'System', run: () => 'student' },
+    whoami: {
+      usage: 'whoami',
+      help: 'Current user',
+      group: 'System',
+      run: () => 'student',
+    },
     history: {
       usage: 'history',
       help: 'Commands typed so far',
       group: 'System',
-      run: () => this.history.map((h, i) => `${String(i + 1).padStart(4)}  ${h}`),
+      run: () =>
+        this.history.map((h, i) => `${String(i + 1).padStart(4)}  ${h}`),
     },
     systeminfo: {
       usage: 'systeminfo',
@@ -234,10 +322,15 @@ export class Shell {
       group: 'System',
       run: (a) => {
         const pid = this.pidArg(a);
-        const n = a.positional[1] ? this.int(a.positional[1], 'count', 1, 200) : 15;
+        const n = a.positional[1]
+          ? this.int(a.positional[1], 'count', 1, 200)
+          : 15;
         const ev = this.k.rec.log.items.filter((e) => e.pid === pid).slice(-n);
         return ev.length
-          ? ev.map((e) => `${String(e.time).padStart(6)}  ${e.type.padEnd(24)} ${e.message}`)
+          ? ev.map(
+              (e) =>
+                `${String(e.time).padStart(6)}  ${e.type.padEnd(24)} ${e.message}`,
+            )
           : `no recorded events for P${pid}`;
       },
     },
@@ -249,7 +342,9 @@ export class Shell {
       booleans: ['a'],
       run: (a) => {
         const v = buildView(this.k);
-        const rows = v.processes.filter((p) => a.flags.a || p.state !== 'TERMINATED');
+        const rows = v.processes.filter(
+          (p) => a.flags.a || p.state !== 'TERMINATED',
+        );
         return this.table(
           [
             ['PID', 'PPID', 'NAME', 'STATE', 'PRI', 'CPU', 'WAIT', 'PAGES'],
@@ -286,7 +381,13 @@ export class Shell {
                 .filter((p) => p.state !== 'TERMINATED')
                 .sort((x, y) => y.cpu - x.cpu)
                 .slice(0, 12)
-                .map((p) => [p.pid, p.name, p.state, p.cpu, pct(v.now ? p.cpu / v.now : 0)]),
+                .map((p) => [
+                  p.pid,
+                  p.name,
+                  p.state,
+                  p.cpu,
+                  pct(v.now ? p.cpu / v.now : 0),
+                ]),
             ],
             [4, 16, 17, 7, 7],
             [0, 3, 4],
@@ -303,8 +404,13 @@ export class Shell {
       run: (a) => {
         const name = a.positional[0];
         if (!name || !/^[\w.-]{1,20}$/.test(name))
-          throw new Error('give a name of up to 20 letters, digits, dots or dashes');
-        const n = a.flags.count === undefined ? 1 : this.int(a.flags.count, '--count', 1, 20);
+          throw new Error(
+            'give a name of up to 20 letters, digits, dots or dashes',
+          );
+        const n =
+          a.flags.count === undefined
+            ? 1
+            : this.int(a.flags.count, '--count', 1, 20);
         return Array.from({ length: n }, (_, i) => {
           const spec = this.spawnSpec(n > 1 ? `${name}${i + 1}` : name, a);
           return `P${this.do({ type: 'spawn', spec }).pid} ${spec.name} created`;
@@ -316,7 +422,9 @@ export class Shell {
       help: 'Start a process that calls fork() depth times (makes 2^depth processes)',
       group: 'Processes',
       run: (a) => {
-        const depth = a.positional[0] ? this.int(a.positional[0], 'depth', 1, 5) : 1;
+        const depth = a.positional[0]
+          ? this.int(a.positional[0], 'depth', 1, 5)
+          : 1;
         const program: Instr[] = [
           ...Array.from(
             { length: depth },
@@ -325,7 +433,10 @@ export class Shell {
           { op: 'COMPUTE', ms: 4 },
           { op: 'WAIT_CHILD' },
         ];
-        const r = this.do({ type: 'spawn', spec: { name: 'forker', program, pages: 1 } });
+        const r = this.do({
+          type: 'spawn',
+          spec: { name: 'forker', program, pages: 1 },
+        });
         return `P${r.pid} will fork ${plural(depth, 'time')}: ${2 ** depth} processes in total. Watch with "ps" or the Task Manager tree.`;
       },
     },
@@ -334,7 +445,11 @@ export class Shell {
       help: 'Terminate a process',
       group: 'Processes',
       run: (a) => (
-        this.do({ type: 'kill', pid: this.pidArg(a), reason: 'killed from the terminal' }),
+        this.do({
+          type: 'kill',
+          pid: this.pidArg(a),
+          reason: 'killed from the terminal',
+        }),
         `P${this.pidArg(a)} terminated`
       ),
     },
@@ -342,13 +457,19 @@ export class Shell {
       usage: 'suspend <pid>',
       help: 'Suspend a process and swap it out',
       group: 'Processes',
-      run: (a) => (this.do({ type: 'suspend', pid: this.pidArg(a) }), `P${this.pidArg(a)} suspended`),
+      run: (a) => (
+        this.do({ type: 'suspend', pid: this.pidArg(a) }),
+        `P${this.pidArg(a)} suspended`
+      ),
     },
     resume: {
       usage: 'resume <pid>',
       help: 'Resume a suspended process',
       group: 'Processes',
-      run: (a) => (this.do({ type: 'resume', pid: this.pidArg(a) }), `P${this.pidArg(a)} resumed`),
+      run: (a) => (
+        this.do({ type: 'resume', pid: this.pidArg(a) }),
+        `P${this.pidArg(a)} resumed`
+      ),
     },
     nice: {
       usage: 'nice <pid> <priority>',
@@ -364,7 +485,8 @@ export class Shell {
       usage: 'reap',
       help: 'Remove finished processes from the table',
       group: 'Processes',
-      run: () => `${plural(Number(this.do({ type: 'reap' }).value), 'process', 'processes')} removed`,
+      run: () =>
+        `${plural(Number(this.do({ type: 'reap' }).value), 'process', 'processes')} removed`,
     },
 
     scheduler: {
@@ -379,8 +501,13 @@ export class Shell {
             `current: ${POLICIES[scheduler].name}`,
             ...SCHEDULERS.map((s) => `  ${s.padEnd(20)} ${POLICIES[s].name}`),
           ];
-        const id = SCHEDULERS.find((s) => s === (SCHEDULER_ALIASES[raw] ?? raw));
-        if (!id) throw new Error(`unknown policy "${raw}". Choose one of ${SCHEDULERS.join(', ')}`);
+        const id = SCHEDULERS.find(
+          (s) => s === (SCHEDULER_ALIASES[raw] ?? raw),
+        );
+        if (!id)
+          throw new Error(
+            `unknown policy "${raw}". Choose one of ${SCHEDULERS.join(', ')}`,
+          );
         this.configure({ scheduler: id });
         return `scheduler: ${POLICIES[id].name}`;
       },
@@ -425,7 +552,10 @@ export class Shell {
         return [
           'Isolated run: editor, compiler, player and backup, 1 ms per switch',
           ...this.table(
-            [['POLICY', 'WAIT', 'TURNAROUND', 'RESPONSE', 'SWITCHES', 'CPU'], ...rows],
+            [
+              ['POLICY', 'WAIT', 'TURNAROUND', 'RESPONSE', 'SWITCHES', 'CPU'],
+              ...rows,
+            ],
             [8, 7, 10, 8, 8, 7],
             [1, 2, 3, 4, 5],
           ),
@@ -448,7 +578,11 @@ export class Shell {
             ['total', frames.length, kb(frames.length)],
             ['kernel', kernel, kb(kernel)],
             ['used', used, kb(used)],
-            ['free', frames.length - kernel - used, kb(frames.length - kernel - used)],
+            [
+              'free',
+              frames.length - kernel - used,
+              kb(frames.length - kernel - used),
+            ],
           ],
           [8, 8, 10],
           [1, 2],
@@ -461,11 +595,17 @@ export class Shell {
       group: 'Memory',
       run: () => {
         const cells = this.k.s.memory.frames.map((f) =>
-          f.kernel ? 'kern ' : f.pid === null ? '  .  ' : `${f.pid}:${f.page}${f.dirty ? '*' : ''}`.padEnd(5),
+          f.kernel
+            ? 'kern '
+            : f.pid === null
+              ? '  .  '
+              : `${f.pid}:${f.page}${f.dirty ? '*' : ''}`.padEnd(5),
         );
         const out: string[] = [];
         for (let i = 0; i < cells.length; i += 8)
-          out.push(`${String(i).padStart(3)}  ${cells.slice(i, i + 8).join(' ')}`);
+          out.push(
+            `${String(i).padStart(3)}  ${cells.slice(i, i + 8).join(' ')}`,
+          );
         return [...out, 'pid:page, * = dirty'];
       },
     },
@@ -516,7 +656,12 @@ export class Shell {
       },
     },
 
-    pwd: { usage: 'pwd', help: 'Print the working directory', group: 'Files', run: () => this.cwd },
+    pwd: {
+      usage: 'pwd',
+      help: 'Print the working directory',
+      group: 'Files',
+      run: () => this.cwd,
+    },
     cd: {
       usage: 'cd [path]',
       help: 'Change directory',
@@ -537,7 +682,10 @@ export class Shell {
         const p = a.positional[0] ? this.path(a) : this.cwd;
         const items = new VirtualFileSystem(this.k.s.fs).list(p);
         if (!items.length) return '(empty)';
-        if (!a.flags.l) return items.map((n) => (n.type === 'dir' ? `${n.name}/` : n.name)).join('  ');
+        if (!a.flags.l)
+          return items
+            .map((n) => (n.type === 'dir' ? `${n.name}/` : n.name))
+            .join('  ');
         return this.table(
           items.map((n) => [
             n.type === 'dir' ? 'd' : '-',
@@ -556,13 +704,27 @@ export class Shell {
       usage: 'mkdir <path>',
       help: 'Create a directory',
       group: 'Files',
-      run: (a) => (this.do({ type: 'fs', pid: this.pid(), op: { kind: 'mkdir', path: this.path(a) } }), []),
+      run: (a) => (
+        this.do({
+          type: 'fs',
+          pid: this.pid(),
+          op: { kind: 'mkdir', path: this.path(a) },
+        }),
+        []
+      ),
     },
     touch: {
       usage: 'touch <path>',
       help: 'Create an empty file',
       group: 'Files',
-      run: (a) => (this.do({ type: 'fs', pid: this.pid(), op: { kind: 'touch', path: this.path(a) } }), []),
+      run: (a) => (
+        this.do({
+          type: 'fs',
+          pid: this.pid(),
+          op: { kind: 'touch', path: this.path(a) },
+        }),
+        []
+      ),
     },
     cat: {
       usage: 'cat <path>',
@@ -570,7 +732,11 @@ export class Shell {
       group: 'Files',
       run: (a) =>
         (
-          this.do({ type: 'fs', pid: this.pid(), op: { kind: 'read', path: this.path(a) } }).value ?? ''
+          this.do({
+            type: 'fs',
+            pid: this.pid(),
+            op: { kind: 'read', path: this.path(a) },
+          }).value ?? ''
         ).split('\n'),
     },
     write: {
@@ -591,7 +757,11 @@ export class Shell {
         this.do({
           type: 'fs',
           pid: this.pid(),
-          op: { kind: 'remove', path: this.path(a), recursive: Boolean(a.flags.r) },
+          op: {
+            kind: 'remove',
+            path: this.path(a),
+            recursive: Boolean(a.flags.r),
+          },
         }),
         []
       ),
@@ -603,12 +773,18 @@ export class Shell {
       run: (a) => {
         const from = this.path(a);
         const to = this.path(a, 1);
-        // Onto a directory means into it.
-        const into = from !== to && new VirtualFileSystem(this.k.s.fs).lookup(to)?.type === 'dir';
+        // moving onto a folder means into it
+        const into =
+          from !== to &&
+          new VirtualFileSystem(this.k.s.fs).lookup(to)?.type === 'dir';
         this.do({
           type: 'fs',
           pid: this.pid(),
-          op: { kind: 'rename', from, to: into ? normalizePath(baseName(from), to) : to },
+          op: {
+            kind: 'rename',
+            from,
+            to: into ? normalizePath(baseName(from), to) : to,
+          },
         });
         return [];
       },
@@ -618,11 +794,16 @@ export class Shell {
       help: 'Allow or forbid writing',
       group: 'Files',
       run: (_a, words) => {
-        if (!/^[+-]w$/.test(words[0] ?? '') || !words[1]) throw new Error('usage: chmod <+w|-w> <path>');
+        if (!/^[+-]w$/.test(words[0] ?? '') || !words[1])
+          throw new Error('usage: chmod <+w|-w> <path>');
         this.do({
           type: 'fs',
           pid: this.pid(),
-          op: { kind: 'chmod', path: normalizePath(words[1], this.cwd), writable: words[0] === '+w' },
+          op: {
+            kind: 'chmod',
+            path: normalizePath(words[1], this.cwd),
+            writable: words[0] === '+w',
+          },
         });
         return [];
       },
@@ -635,7 +816,8 @@ export class Shell {
         const id = a.positional[0];
         if (id) {
           const algo = DISK_ALGORITHMS.find((d) => d === id.replace('-', ''));
-          if (!algo) throw new Error(`choose one of ${DISK_ALGORITHMS.join(', ')}`);
+          if (!algo)
+            throw new Error(`choose one of ${DISK_ALGORITHMS.join(', ')}`);
           this.configure({ diskAlgorithm: algo });
           return `disk scheduler: ${DISK_NAMES[algo]}`;
         }
@@ -664,9 +846,14 @@ export class Shell {
             (x) =>
               `semaphore ${x.name} = ${x.value}${x.waiters.length ? `, waiting: ${x.waiters.map(who).join(', ')}` : ''}`,
           ),
-          ...v.channels.map((c) => `channel ${c.name}: ${c.buffer.length}/${c.capacity} buffered`),
+          ...v.channels.map(
+            (c) =>
+              `channel ${c.name}: ${c.buffer.length}/${c.capacity} buffered`,
+          ),
         ];
-        return out.length ? out : 'no locks, semaphores or channels exist yet; try "deadlock create"';
+        return out.length
+          ? out
+          : 'no locks, semaphores or channels exist yet; try "deadlock create"';
       },
     },
     deadlock: {
@@ -689,7 +876,7 @@ export class Shell {
   };
 }
 
-/** Two processes that take the same two locks in opposite order, with a pause that makes them overlap. */
+// two locks taken in opposite order
 export function deadlockPair(): SpawnSpec[] {
   const side = (name: string, first: string, second: string): SpawnSpec => ({
     name,
@@ -704,16 +891,23 @@ export function deadlockPair(): SpawnSpec[] {
       { op: 'RELEASE', name: first },
     ],
   });
-  return [side('alice', 'printer-lock', 'scanner-lock'), side('bob', 'scanner-lock', 'printer-lock')];
+  return [
+    side('alice', 'printer-lock', 'scanner-lock'),
+    side('bob', 'scanner-lock', 'printer-lock'),
+  ];
 }
 
-/** Levenshtein distance, for "did you mean". */
+// Levenshtein, for "did you mean"
 function distance(a: string, b: string): number {
   let row = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
     const next = [i];
     for (let j = 1; j <= b.length; j++)
-      next[j] = Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      next[j] = Math.min(
+        next[j - 1] + 1,
+        row[j] + 1,
+        row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
     row = next;
   }
   return row[b.length];

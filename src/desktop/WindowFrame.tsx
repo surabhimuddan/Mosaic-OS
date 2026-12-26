@@ -26,7 +26,10 @@ import { REPORT_FORM } from '../apps/report/form';
 import { act, closeWindow, openApp } from './controller';
 import { appById } from './registry';
 
-class AppBoundary extends Component<{ children: ReactNode; title: string }, { error: string | null }> {
+class AppBoundary extends Component<
+  { children: ReactNode; title: string },
+  { error: string | null }
+> {
   override state = { error: null as string | null };
   static getDerivedStateFromError(e: Error) {
     return { error: e.message };
@@ -38,14 +41,23 @@ class AppBoundary extends Component<{ children: ReactNode; title: string }, { er
         <h2>{this.props.title} stopped working</h2>
         <p className="muted">{this.state.error}</p>
         <div className="row">
-          <button type="button" className="btn" onClick={() => this.setState({ error: null })}>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => this.setState({ error: null })}
+          >
             Try again
           </button>
           {REPORT_FORM && (
             <button
               type="button"
               className="btn"
-              onClick={() => openApp('report', { app: this.props.title, error: this.state.error! })}
+              onClick={() =>
+                openApp('report', {
+                  app: this.props.title,
+                  error: this.state.error!,
+                })
+              }
             >
               Report this
             </button>
@@ -56,7 +68,7 @@ class AppBoundary extends Component<{ children: ReactNode; title: string }, { er
   }
 }
 
-/** Separate from the frame so that dragging a window never re-renders the app inside. */
+// memo so dragging a window doesn't re-render the app inside
 const AppHost = memo(function AppHost({
   id,
   app,
@@ -70,7 +82,10 @@ const AppHost = memo(function AppHost({
 }) {
   const def = appById(app);
   const App = def.component;
-  const onAct = useCallback((label: string, work: Instr[]) => act(id, label, work), [id]);
+  const onAct = useCallback(
+    (label: string, work: Instr[]) => act(id, label, work),
+    [id],
+  );
   return (
     <AppBoundary title={def.title}>
       <App windowId={id} pid={pid} params={params} act={onAct} />
@@ -105,7 +120,9 @@ export const WindowFrame = memo(function WindowFrame({
   } | null>(null);
   const root = useRef<HTMLElement>(null);
   const state = useKernel((s) =>
-    xray ? (s.past?.view ?? s.live)?.processes.find((p) => p.pid === win.pid) : undefined,
+    xray
+      ? (s.past?.view ?? s.live)?.processes.find((p) => p.pid === win.pid)
+      : undefined,
   );
   const app = appById(win.app);
   const full = compact || win.maximized;
@@ -116,8 +133,17 @@ export const WindowFrame = memo(function WindowFrame({
   }, [active]);
 
   const start = (edge: Edge) => (e: PointerEvent) => {
-    if (e.button !== 0 || full || (e.target as HTMLElement).closest('button')) return;
-    drag.current = { edge, px: e.clientX, py: e.clientY, x: win.x, y: win.y, w: win.w, h: win.h };
+    if (e.button !== 0 || full || (e.target as HTMLElement).closest('button'))
+      return;
+    drag.current = {
+      edge,
+      px: e.clientX,
+      py: e.clientY,
+      x: win.x,
+      y: win.y,
+      w: win.w,
+      h: win.h,
+    };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
   const move = (e: PointerEvent) => {
@@ -125,7 +151,8 @@ export const WindowFrame = memo(function WindowFrame({
     if (!d) return;
     const dx = (e.clientX - d.px) / scale;
     const dy = (e.clientY - d.py) / scale;
-    if (d.edge === 'move') return setGeometry(win.id, { x: d.x + dx, y: d.y + dy });
+    if (d.edge === 'move')
+      return setGeometry(win.id, { x: d.x + dx, y: d.y + dy });
     const g = { x: d.x, y: d.y, w: d.w, h: d.h };
     if (d.edge.includes('e')) g.w = Math.max(MIN_W, d.w + dx);
     if (d.edge.includes('s')) g.h = Math.max(MIN_H, d.h + dy);
@@ -134,7 +161,7 @@ export const WindowFrame = memo(function WindowFrame({
       g.x = d.x + d.w - g.w;
     }
     if (d.edge.includes('n')) {
-      // The top edge stops at the top of the desktop; the bottom edge never moves.
+      // keep the bottom edge where it is
       g.h = Math.max(MIN_H, Math.min(d.h - dy, d.y + d.h));
       g.y = d.y + d.h - g.h;
     }
@@ -142,10 +169,15 @@ export const WindowFrame = memo(function WindowFrame({
   };
   const end = () => (drag.current = null);
 
-  /** The same operations without a mouse. */
+  // move and resize with the keyboard
   const onKey = (e: KeyboardEvent) => {
     if (!e.altKey || full || e.target !== e.currentTarget) return;
-    const v = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    const v = {
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+    }[e.key];
     if (!v) return;
     e.preventDefault();
     const [dx, dy] = v.map((k) => k * 24);
@@ -162,7 +194,9 @@ export const WindowFrame = memo(function WindowFrame({
       ref={root}
       className={`window ${active ? 'active' : ''} ${full ? 'full' : ''}`}
       style={{
-        ...(full ? {} : { left: win.x, top: win.y, width: win.w, height: win.h }),
+        ...(full
+          ? {}
+          : { left: win.x, top: win.y, width: win.w, height: win.h }),
         zIndex: win.z,
         display: win.minimized ? 'none' : undefined,
         ['--proc' as string]: procColor(win.pid),
@@ -183,14 +217,20 @@ export const WindowFrame = memo(function WindowFrame({
         onPointerUp={end}
         onPointerCancel={end}
         onDoubleClick={(e) =>
-          !compact && !(e.target as HTMLElement).closest('button') && toggleMaximize(win.id)
+          !compact &&
+          !(e.target as HTMLElement).closest('button') &&
+          toggleMaximize(win.id)
         }
       >
         <PixelIcon name={app.id} size={18} />
         <h2>{win.title}</h2>
         {win.pid !== null && (
-          <span className="pid mono" title={`Simulated process ${app.process}, PID ${win.pid}`}>
-            <i className="swatch" style={{ background: 'var(--proc)' }} />P{win.pid}
+          <span
+            className="pid mono"
+            title={`Simulated process ${app.process}, PID ${win.pid}`}
+          >
+            <i className="swatch" style={{ background: 'var(--proc)' }} />P
+            {win.pid}
           </span>
         )}
         <span className="grow" />
@@ -205,7 +245,9 @@ export const WindowFrame = memo(function WindowFrame({
         {!compact && (
           <button
             type="button"
-            aria-label={win.maximized ? `Restore ${win.title}` : `Maximise ${win.title}`}
+            aria-label={
+              win.maximized ? `Restore ${win.title}` : `Maximise ${win.title}`
+            }
             title={win.maximized ? 'Restore' : 'Maximise'}
             onClick={() => toggleMaximize(win.id)}
           >

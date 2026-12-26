@@ -1,5 +1,10 @@
 import { Kernel } from '../../kernel/core/Kernel';
-import { createRng, nextFloat, nextInt, type RngState } from '../../kernel/core/RandomGenerator';
+import {
+  createRng,
+  nextFloat,
+  nextInt,
+  type RngState,
+} from '../../kernel/core/RandomGenerator';
 import {
   DISK_ALGORITHMS,
   SCHEDULERS,
@@ -8,11 +13,28 @@ import {
 } from '../../kernel/core/SystemConfig';
 import { plural } from '../../kernel/core/text';
 import { makeProgram, type ProgramOptions } from '../../kernel/core/Workloads';
-import { checkSafety, requestResources, type BankerState } from '../../kernel/deadlock/BankersAlgorithm';
-import { detectDeadlock, recoverByTermination, type DetectionInput } from '../../kernel/deadlock/Detection';
+import {
+  checkSafety,
+  requestResources,
+  type BankerState,
+} from '../../kernel/deadlock/BankersAlgorithm';
+import {
+  detectDeadlock,
+  recoverByTermination,
+  type DetectionInput,
+} from '../../kernel/deadlock/Detection';
 import { DISK_NAMES, simulateDisk } from '../../kernel/io/DiskScheduler';
-import { FIT_NAMES, FIT_STRATEGIES, runFit, type MemoryOp } from '../../kernel/memory/ContiguousAllocation';
-import { findBelady, simulateReplacement, type Reference } from '../../kernel/memory/PageReplacement';
+import {
+  FIT_NAMES,
+  FIT_STRATEGIES,
+  runFit,
+  type MemoryOp,
+} from '../../kernel/memory/ContiguousAllocation';
+import {
+  findBelady,
+  simulateReplacement,
+  type Reference,
+} from '../../kernel/memory/PageReplacement';
 import { systemMetrics } from '../../kernel/metrics/MetricsCollector';
 import { Recorder } from '../../kernel/metrics/Timeline';
 import { POLICIES } from '../../kernel/scheduling';
@@ -23,29 +45,46 @@ import type { Experiment, Row } from './types';
 const f1 = (x: number) => x.toFixed(1);
 const percent = (x: number) => `${(100 * x).toFixed(1)}%`;
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
-/** The entry with the smallest score. */
 const least = <T>(xs: readonly T[], score: (x: T) => number): T =>
   xs.reduce((a, b) => (score(b) < score(a) ? b : a));
 
-// ---------------------------------------------------------------- A. CPU scheduling
+// cpu scheduling
 
 const CPU_WORKLOADS = {
-  'CPU-bound': (r: RngState, i: number) => ({ arrival: i * 3, bursts: [nextInt(r, 15, 40)] }),
+  'CPU-bound': (r: RngState, i: number) => ({
+    arrival: i * 3,
+    bursts: [nextInt(r, 15, 40)],
+  }),
   'I/O-bound': (r: RngState, i: number) => ({
     arrival: i * 3,
-    bursts: [nextInt(r, 1, 3), nextInt(r, 6, 14), nextInt(r, 1, 3), nextInt(r, 6, 14), nextInt(r, 1, 3)],
+    bursts: [
+      nextInt(r, 1, 3),
+      nextInt(r, 6, 14),
+      nextInt(r, 1, 3),
+      nextInt(r, 6, 14),
+      nextInt(r, 1, 3),
+    ],
   }),
   Mixed: (r: RngState, i: number) => ({
     arrival: i * 3,
-    bursts: i % 2 ? [nextInt(r, 15, 40)] : [nextInt(r, 1, 3), nextInt(r, 6, 14), nextInt(r, 1, 3)],
+    bursts:
+      i % 2
+        ? [nextInt(r, 15, 40)]
+        : [nextInt(r, 1, 3), nextInt(r, 6, 14), nextInt(r, 1, 3)],
   }),
   Simultaneous: (r: RngState) => ({ arrival: 0, bursts: [nextInt(r, 1, 24)] }),
-  Staggered: (r: RngState, i: number) => ({ arrival: i * nextInt(r, 8, 14), bursts: [nextInt(r, 1, 24)] }),
+  Staggered: (r: RngState, i: number) => ({
+    arrival: i * nextInt(r, 8, 14),
+    bursts: [nextInt(r, 1, 24)],
+  }),
   'One long, many short': (r: RngState, i: number) => ({
     arrival: i ? 1 : 0,
     bursts: [i ? nextInt(r, 1, 4) : 60],
   }),
-} satisfies Record<string, (r: RngState, i: number) => { arrival: number; bursts: number[] }>;
+} satisfies Record<
+  string,
+  (r: RngState, i: number) => { arrival: number; bursts: number[] }
+>;
 type CpuWorkload = keyof typeof CPU_WORKLOADS;
 
 function jobs(workload: CpuWorkload, seed: number, n = 10): JobSpec[] {
@@ -58,7 +97,10 @@ function jobs(workload: CpuWorkload, seed: number, n = 10): JobSpec[] {
   }));
 }
 
-function cpuMetrics(js: JobSpec[], config: Partial<SystemConfig>): Record<string, number> {
+function cpuMetrics(
+  js: JobSpec[],
+  config: Partial<SystemConfig>,
+): Record<string, number> {
   const { system: m, processes } = runCpuLab(js, config);
   const urgent = processes.filter((p) => p.priority <= 3);
   return {
@@ -69,7 +111,9 @@ function cpuMetrics(js: JobSpec[], config: Partial<SystemConfig>): Record<string
     contextSwitches: m.contextSwitches,
     utilization: m.utilization,
     overhead: m.overhead,
-    urgentWaiting: urgent.length ? urgent.reduce((a, p) => a + p.waiting, 0) / urgent.length : m.avgWaiting!,
+    urgentWaiting: urgent.length
+      ? urgent.reduce((a, p) => a + p.waiting, 0) / urgent.length
+      : m.avgWaiting!,
   };
 }
 
@@ -78,8 +122,15 @@ const cpuPolicies: Experiment = {
   group: 'A',
   title: 'Ten scheduling policies on six workloads',
   question: 'Which policy suits which kind of work?',
-  config: { quantum: 4, contextSwitchCost: 1, cores: 1, processes: 10, priorities: 'random 1–9, 1 first' },
-  workload: 'Ten generated processes per run. The shapes differ in burst length, I/O and arrival pattern.',
+  config: {
+    quantum: 4,
+    contextSwitchCost: 1,
+    cores: 1,
+    processes: 10,
+    priorities: 'random 1–9, 1 first',
+  },
+  workload:
+    'Ten generated processes per run. The shapes differ in burst length, I/O and arrival pattern.',
   seeds: 30,
   run: (seed) =>
     (Object.keys(CPU_WORKLOADS) as CpuWorkload[]).flatMap((workload) => {
@@ -89,19 +140,26 @@ const cpuPolicies: Experiment = {
         setting: '',
         algorithm: POLICIES[s].name,
         seed,
-        metrics: cpuMetrics(js, { scheduler: s, quantum: 4, contextSwitchCost: 1 }),
+        metrics: cpuMetrics(js, {
+          scheduler: s,
+          quantum: 4,
+          contextSwitchCost: 1,
+        }),
       }));
     }),
   observe: (find) => {
     const names = SCHEDULERS.map((s) => POLICIES[s].name);
-    const best = (metric: string, w: string) => least(names, (n) => find(metric, n, w));
+    const best = (metric: string, w: string) =>
+      least(names, (n) => find(metric, n, w));
     const convoy = 'One long, many short';
     const io = 'I/O-bound';
-    const at = (m: string, s: SchedulerId, w: string) => find(m, POLICIES[s].name, w);
+    const at = (m: string, s: SchedulerId, w: string) =>
+      find(m, POLICIES[s].name, w);
     return [
       `Lowest average waiting time: ${Object.keys(CPU_WORKLOADS)
         .map(
-          (w) => `${best('avgWaiting', w)} on ${w} (${f1(find('avgWaiting', best('avgWaiting', w), w))} ms)`,
+          (w) =>
+            `${best('avgWaiting', w)} on ${w} (${f1(find('avgWaiting', best('avgWaiting', w), w))} ms)`,
         )
         .join('; ')}.`,
       `The convoy effect is visible: with one long job ahead of nine short ones, FCFS waits ${f1(at('avgWaiting', 'fcfs', convoy))} ms on average, Round Robin ${f1(at('avgWaiting', 'rr', convoy))} ms and SRTF ${f1(at('avgWaiting', 'srtf', convoy))} ms.`,
@@ -121,7 +179,8 @@ const quantumSweep: Experiment = {
   title: 'Round Robin quantum',
   question: 'What do small and large quanta cost?',
   config: { scheduler: 'rr', contextSwitchCost: 1, cores: 1, processes: 10 },
-  workload: 'The Mixed workload: half long CPU bursts, half short bursts around I/O.',
+  workload:
+    'The Mixed workload: half long CPU bursts, half short bursts around I/O.',
   seeds: 30,
   run: (seed) => {
     const js = jobs('Mixed', seed);
@@ -130,11 +189,16 @@ const quantumSweep: Experiment = {
       setting: `quantum ${quantum}`,
       algorithm: 'Round Robin',
       seed,
-      metrics: cpuMetrics(js, { scheduler: 'rr', quantum, contextSwitchCost: 1 }),
+      metrics: cpuMetrics(js, {
+        scheduler: 'rr',
+        quantum,
+        contextSwitchCost: 1,
+      }),
     }));
   },
   observe: (find) => {
-    const at = (m: string, q: number) => find(m, 'Round Robin', 'Mixed', `quantum ${q}`);
+    const at = (m: string, q: number) =>
+      find(m, 'Round Robin', 'Mixed', `quantum ${q}`);
     const bestWait = least(QUANTA, (q) => at('avgWaiting', q));
     const bestResponse = least(QUANTA, (q) => at('avgResponse', q));
     return [
@@ -143,7 +207,8 @@ const quantumSweep: Experiment = {
       `Average response is ${f1(at('avgResponse', 64))} ms at quantum 64, where Round Robin behaves like FCFS because no burst is that long.`,
     ];
   },
-  limitations: 'The best quantum depends on this burst distribution and on a 1 ms switch.',
+  limitations:
+    'The best quantum depends on this burst distribution and on a 1 ms switch.',
 };
 
 const COSTS = [0, 1, 2, 4, 8];
@@ -163,7 +228,11 @@ const switchCost: Experiment = {
         setting: `switch ${contextSwitchCost} ms`,
         algorithm: POLICIES[s].name,
         seed,
-        metrics: cpuMetrics(js, { scheduler: s, quantum: 4, contextSwitchCost }),
+        metrics: cpuMetrics(js, {
+          scheduler: s,
+          quantum: 4,
+          contextSwitchCost,
+        }),
       })),
     );
   },
@@ -176,31 +245,46 @@ const switchCost: Experiment = {
       `At 8 ms per switch, Round Robin with a 4 ms quantum spends ${percent(find('overhead', POLICIES.rr.name, 'Mixed', 'switch 8 ms'))} of the CPU on switching.`,
     ];
   },
-  limitations: 'Real switches also cool the caches, which this model leaves out.',
+  limitations:
+    'Real switches also cool the caches, which this model leaves out.',
 };
 
-// ---------------------------------------------------------------- B. Page replacement
+// page replacement
 
-const PAGE_POLICIES = { FIFO: 'fifo', LRU: 'lru', Clock: 'clock', Optimal: 'optimal' } as const;
+const PAGE_POLICIES = {
+  FIFO: 'fifo',
+  LRU: 'lru',
+  Clock: 'clock',
+  Optimal: 'optimal',
+} as const;
 type PagePolicy = keyof typeof PAGE_POLICIES;
 const PAGE_NAMES = Object.keys(PAGE_POLICIES) as PagePolicy[];
 
 const PATTERNS = {
   Sequential: (_r: RngState, i: number) => i % 40,
   Loop: (_r: RngState, i: number) => i % 7,
-  Locality: (r: RngState) => (nextFloat(r) < 0.85 ? nextInt(r, 0, 4) : nextInt(r, 5, 19)),
+  Locality: (r: RngState) =>
+    nextFloat(r) < 0.85 ? nextInt(r, 0, 4) : nextInt(r, 5, 19),
   Uniform: (r: RngState) => nextInt(r, 0, 19),
-  'Moving working set': (r: RngState, i: number) => 5 * Math.floor(i / 50) + nextInt(r, 0, 4),
+  'Moving working set': (r: RngState, i: number) =>
+    5 * Math.floor(i / 50) + nextInt(r, 0, 4),
 } satisfies Record<string, (r: RngState, i: number) => number>;
 type Pattern = keyof typeof PATTERNS;
 
 function references(pattern: Pattern, seed: number, n = 200): Reference[] {
   const r = createRng(seed);
-  return range(n).map((i) => ({ page: PATTERNS[pattern](r, i), write: nextFloat(r) < 0.3 }));
+  return range(n).map((i) => ({
+    page: PATTERNS[pattern](r, i),
+    write: nextFloat(r) < 0.3,
+  }));
 }
 const pageMetrics = (refs: Reference[], frames: number, policy: PagePolicy) => {
   const x = simulateReplacement(refs, frames, PAGE_POLICIES[policy]);
-  return { faults: x.faults, hitRatio: x.hitRatio, dirtyEvictions: x.dirtyEvictions };
+  return {
+    faults: x.faults,
+    hitRatio: x.hitRatio,
+    dirtyEvictions: x.dirtyEvictions,
+  };
 };
 
 const pagePatterns: Experiment = {
@@ -242,7 +326,8 @@ const frameSweep: Experiment = {
   title: 'Faults against number of frames',
   question: 'When does more memory stop helping?',
   config: { references: 200, pattern: 'Locality' },
-  workload: '85% of references go to five hot pages, the rest to fifteen cold ones.',
+  workload:
+    '85% of references go to five hot pages, the rest to fifteen cold ones.',
   seeds: 30,
   run: (seed) => {
     const refs = references('Locality', seed);
@@ -257,13 +342,15 @@ const frameSweep: Experiment = {
     );
   },
   observe: (find) => {
-    const at = (n: number, p: PagePolicy = 'LRU') => find('faults', p, 'Locality', `${n} frames`);
+    const at = (n: number, p: PagePolicy = 'LRU') =>
+      find('faults', p, 'Locality', `${n} frames`);
     return [
       `LRU makes ${f1(at(2))} faults with 2 frames, ${f1(at(6))} with 6 and ${f1(at(10))} with 10. The largest gains come before the five hot pages fit.`,
       `With 20 frames every page fits and all policies make the same ${f1(at(20))} faults, one for the first use of each page.`,
     ];
   },
-  limitations: 'The knee sits where it does because this pattern has exactly five hot pages.',
+  limitations:
+    'The knee sits where it does because this pattern has exactly five hot pages.',
 };
 
 const belady: Experiment = {
@@ -276,7 +363,9 @@ const belady: Experiment = {
   seeds: 10,
   run: (seed) => {
     const r = createRng(seed);
-    const strings = range(1000).map(() => range(30).map(() => ({ page: nextInt(r, 0, 4) })));
+    const strings = range(1000).map(() =>
+      range(30).map(() => ({ page: nextInt(r, 0, 4) })),
+    );
     return PAGE_NAMES.map((algorithm) => ({
       workload: 'Random strings',
       setting: '',
@@ -284,13 +373,17 @@ const belady: Experiment = {
       seed,
       metrics: {
         anomalyShare:
-          strings.filter((s) => findBelady(s, 6, PAGE_POLICIES[algorithm]).anomalies.length > 0).length /
-          1000,
+          strings.filter(
+            (s) =>
+              findBelady(s, 6, PAGE_POLICIES[algorithm]).anomalies.length > 0,
+          ).length / 1000,
       },
     }));
   },
   observe: (find) => {
-    const classic = [1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5].map((page) => ({ page }));
+    const classic = [1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5].map((page) => ({
+      page,
+    }));
     const { curve } = findBelady(classic, 4);
     return [
       `The textbook string 1 2 3 4 1 2 5 1 2 3 4 5 gives FIFO ${curve[2].faults} faults with 3 frames and ${curve[3].faults} with 4.`,
@@ -301,9 +394,13 @@ const belady: Experiment = {
   limitations: 'The share depends on string length and number of pages.',
 };
 
-// ---------------------------------------------------------------- C. Contiguous allocation
+// contiguous allocation
 
-const SIZES = { 'Mixed sizes': [10, 180], 'Mostly small': [8, 60], 'Mostly large': [80, 220] } as const;
+const SIZES = {
+  'Mixed sizes': [10, 180],
+  'Mostly small': [8, 60],
+  'Mostly large': [80, 220],
+} as const;
 type SizeMix = keyof typeof SIZES;
 
 function memoryOps(mix: SizeMix, seed: number, n = 200): MemoryOp[] {
@@ -311,9 +408,16 @@ function memoryOps(mix: SizeMix, seed: number, n = 200): MemoryOp[] {
   const live: string[] = [];
   return range(n).map((i): MemoryOp => {
     if (live.length > 3 && nextFloat(r) < 0.45)
-      return { type: 'free', id: live.splice(nextInt(r, 0, live.length - 1), 1)[0] };
+      return {
+        type: 'free',
+        id: live.splice(nextInt(r, 0, live.length - 1), 1)[0],
+      };
     live.push(`p${i}`);
-    return { type: 'alloc', id: `p${i}`, size: nextInt(r, SIZES[mix][0], SIZES[mix][1]) };
+    return {
+      type: 'alloc',
+      id: `p${i}`,
+      size: nextInt(r, SIZES[mix][0], SIZES[mix][1]),
+    };
   });
 }
 
@@ -321,9 +425,16 @@ const allocation: Experiment = {
   id: 'C1-fits',
   group: 'C',
   title: 'First, best, worst and next fit',
-  question: 'Which strategy refuses the fewest requests, and what does the search cost?',
-  config: { memory: '1024 KB', unit: '1 KB', operations: 200, compaction: false },
-  workload: 'Random allocations and releases (45% releases once four blocks are live).',
+  question:
+    'Which strategy refuses the fewest requests, and what does the search cost?',
+  config: {
+    memory: '1024 KB',
+    unit: '1 KB',
+    operations: 200,
+    compaction: false,
+  },
+  workload:
+    'Random allocations and releases (45% releases once four blocks are live).',
   seeds: 40,
   run: (seed) =>
     (Object.keys(SIZES) as SizeMix[]).flatMap((workload) => {
@@ -338,7 +449,8 @@ const allocation: Experiment = {
           metrics: {
             succeeded: x.succeeded,
             failed: x.failed,
-            meanLargestHole: x.log.reduce((a, l) => a + l.stats.largestHole, 0) / x.log.length,
+            meanLargestHole:
+              x.log.reduce((a, l) => a + l.stats.largestHole, 0) / x.log.length,
             meanExternalFragmentation: x.meanExternalIndex,
             holesExaminedPerRequest: x.probes / (x.succeeded + x.failed),
           },
@@ -359,20 +471,29 @@ const allocation: Experiment = {
     'After a refusal the strategies hold different sets of blocks, so later requests meet different memory. That is part of what is being compared, but it adds noise.',
 };
 
-// ---------------------------------------------------------------- D. Deadlock
+// deadlock
 
-/** Ground truth by exhaustive search: is there any order in which everybody can finish? */
-export function safeByBruteForce(available: number[], allocation: number[][], need: number[][]): boolean {
+// brute force: is there any order in which everyone finishes?
+export function safeByBruteForce(
+  available: number[],
+  allocation: number[][],
+  need: number[][],
+): boolean {
   const seen = new Set<number>();
   const go = (done: number): boolean => {
     if (done === (1 << need.length) - 1) return true;
     if (seen.has(done)) return false;
     seen.add(done);
     const work = available.map(
-      (a, j) => a + allocation.reduce((s, row, i) => s + (done & (1 << i) ? row[j] : 0), 0),
+      (a, j) =>
+        a +
+        allocation.reduce((s, row, i) => s + (done & (1 << i) ? row[j] : 0), 0),
     );
     return need.some(
-      (row, i) => !(done & (1 << i)) && row.every((x, j) => x <= work[j]) && go(done | (1 << i)),
+      (row, i) =>
+        !(done & (1 << i)) &&
+        row.every((x, j) => x <= work[j]) &&
+        go(done | (1 << i)),
     );
   };
   return go(0);
@@ -384,9 +505,13 @@ function bankerState(r: RngState): BankerState {
   const row = (hi: number) => range(m).map(() => nextInt(r, 0, hi));
   const allocation = range(n).map(() => row(2));
   const available = row(3);
-  // A claim may never exceed what the machine has, or the state would not be valid.
-  const total = available.map((a, j) => a + allocation.reduce((sum, x) => sum + x[j], 0));
-  const max = allocation.map((a) => a.map((x, j) => Math.min(total[j], x + nextInt(r, 0, 5))));
+  // a claim can't be higher than what exists
+  const total = available.map(
+    (a, j) => a + allocation.reduce((sum, x) => sum + x[j], 0),
+  );
+  const max = allocation.map((a) =>
+    a.map((x, j) => Math.min(total[j], x + nextInt(r, 0, 5))),
+  );
   return { available, allocation, max };
 }
 
@@ -412,10 +537,12 @@ const banker: Experiment = {
     };
     for (let i = 0; i < 200; i++) {
       const s = bankerState(r);
-      const need = (x: BankerState) => x.max.map((row, p) => row.map((v, j) => v - x.allocation[p][j]));
+      const need = (x: BankerState) =>
+        x.max.map((row, p) => row.map((v, j) => v - x.allocation[p][j]));
       const safe = checkSafety(s).safe;
       m[safe ? 'safe' : 'unsafe']++;
-      if (safe !== safeByBruteForce(s.available, s.allocation, need(s))) m.disagreements++;
+      if (safe !== safeByBruteForce(s.available, s.allocation, need(s)))
+        m.disagreements++;
       const p = nextInt(r, 0, s.allocation.length - 1);
       const v = requestResources(
         s,
@@ -424,13 +551,31 @@ const banker: Experiment = {
       );
       if (v.kind === 'granted') {
         m.granted++;
-        if (!safeByBruteForce(v.state.available, v.state.allocation, need(v.state))) m.disagreements++;
+        if (
+          !safeByBruteForce(
+            v.state.available,
+            v.state.allocation,
+            need(v.state),
+          )
+        )
+          m.disagreements++;
       } else if (v.kind === 'unsafe') {
         m.refusedUnsafe++;
-        if (safeByBruteForce(v.state.available, v.state.allocation, need(v.state))) m.disagreements++;
+        if (
+          safeByBruteForce(v.state.available, v.state.allocation, need(v.state))
+        )
+          m.disagreements++;
       } else m[v.kind === 'must-wait' ? 'mustWait' : 'invalid']++;
     }
-    return [{ workload: 'Random states', setting: '', algorithm: "Banker's algorithm", seed, metrics: m }];
+    return [
+      {
+        workload: 'Random states',
+        setting: '',
+        algorithm: "Banker's algorithm",
+        seed,
+        metrics: m,
+      },
+    ];
   },
   observe: (find) => {
     const at = (m: string) => find(m, "Banker's algorithm");
@@ -439,7 +584,8 @@ const banker: Experiment = {
       `Of 200 requests, ${f1(at('granted'))} were granted, ${f1(at('mustWait'))} had to wait for resources, ${f1(at('refusedUnsafe'))} were postponed as unsafe and ${f1(at('invalid'))} exceeded the declared maximum.`,
     ];
   },
-  limitations: 'Small systems only, because the exhaustive check grows with 2ⁿ.',
+  limitations:
+    'Small systems only, because the exhaustive check grows with 2ⁿ.',
 };
 
 const detection: Experiment = {
@@ -447,8 +593,14 @@ const detection: Experiment = {
   group: 'D',
   title: 'Detection and recovery',
   question: 'How many processes must be ended to break a deadlock?',
-  config: { statesPerSeed: 200, processes: 6, resourceTypes: 3, victimRule: 'fewest held instances first' },
-  workload: 'Random allocation and request matrices, plus the two-lock deadlock on the full kernel.',
+  config: {
+    statesPerSeed: 200,
+    processes: 6,
+    resourceTypes: 3,
+    victimRule: 'fewest held instances first',
+  },
+  workload:
+    'Random allocation and request matrices, plus the two-lock deadlock on the full kernel.',
   seeds: 25,
   run: (seed) => {
     const r = createRng(seed);
@@ -466,7 +618,7 @@ const detection: Experiment = {
       };
       const found = detectDeadlock(d).deadlocked;
       const idle = (p: number) => d.allocation[p].every((x) => x === 0);
-      // A process holding nothing cannot block others, so ignore its request when checking.
+      // a process that holds nothing can't block the others
       const truth = safeByBruteForce(
         d.available,
         d.allocation,
@@ -480,13 +632,18 @@ const detection: Experiment = {
       victims += fix.victims.length;
       if (detectDeadlock(fix.after).deadlocked.length) unresolved++;
     }
-    const k = new Kernel({ seed, scheduler: 'rr', quantum: 4 }, new Recorder({ log: 200, gantt: 10 }));
+    const k = new Kernel(
+      { seed, scheduler: 'rr', quantum: 4 },
+      new Recorder({ log: 200, gantt: 10 }),
+    );
     for (const spec of deadlockPair()) k.dispatch({ type: 'spawn', spec });
     k.run({ maxEvents: 10_000 });
     const found = k.s.counters.deadlocks;
     k.dispatch({ type: 'recoverDeadlock' });
     k.run({ maxEvents: 10_000 });
-    const alive = [...k.s.threads.values()].filter((t) => t.state !== 'TERMINATED').length;
+    const alive = [...k.s.threads.values()].filter(
+      (t) => t.state !== 'TERMINATED',
+    ).length;
     return [
       {
         workload: 'Random matrices',
@@ -517,13 +674,15 @@ const detection: Experiment = {
     'The victim rule is greedy, so the number of victims is not proven minimal. Lost work is not priced.',
 };
 
-// ---------------------------------------------------------------- E. Disk scheduling
+// disk scheduling
 
 const DISK_PATTERNS = {
   Random: (r: RngState) => nextInt(r, 0, 199),
-  Clustered: (r: RngState, i: number) => (i % 10 === 0 ? nextInt(r, 0, 199) : nextInt(r, 90, 120)),
+  Clustered: (r: RngState, i: number) =>
+    i % 10 === 0 ? nextInt(r, 0, 199) : nextInt(r, 90, 120),
   Sequential: (_r: RngState, i: number) => 20 + i * 3,
-  'Near both ends': (r: RngState) => (nextFloat(r) < 0.5 ? nextInt(r, 0, 15) : nextInt(r, 184, 199)),
+  'Near both ends': (r: RngState) =>
+    nextFloat(r) < 0.5 ? nextInt(r, 0, 15) : nextInt(r, 184, 199),
 } satisfies Record<string, (r: RngState, i: number) => number>;
 
 const disk: Experiment = {
@@ -543,22 +702,39 @@ const disk: Experiment = {
   workload: '40 requests that arrive while earlier ones are being served.',
   seeds: 40,
   run: (seed) =>
-    (Object.keys(DISK_PATTERNS) as (keyof typeof DISK_PATTERNS)[]).flatMap((workload) => {
-      const r = createRng(seed);
-      const requests = range(40).map((i) => ({ cylinder: DISK_PATTERNS[workload](r, i), arrival: i * 10 }));
-      return DISK_ALGORITHMS.map((a) => {
-        const x = simulateDisk(a, { requests, head: 80, direction: 1, min: 0, max: 199, serviceMs: 2 });
-        return {
-          workload,
-          setting: '',
-          algorithm: DISK_NAMES[a],
-          seed,
-          metrics: { headMovement: x.totalMovement, averageWait: x.averageWaitMs, longestWait: x.maxWaitMs },
-        };
-      });
-    }),
+    (Object.keys(DISK_PATTERNS) as (keyof typeof DISK_PATTERNS)[]).flatMap(
+      (workload) => {
+        const r = createRng(seed);
+        const requests = range(40).map((i) => ({
+          cylinder: DISK_PATTERNS[workload](r, i),
+          arrival: i * 10,
+        }));
+        return DISK_ALGORITHMS.map((a) => {
+          const x = simulateDisk(a, {
+            requests,
+            head: 80,
+            direction: 1,
+            min: 0,
+            max: 199,
+            serviceMs: 2,
+          });
+          return {
+            workload,
+            setting: '',
+            algorithm: DISK_NAMES[a],
+            seed,
+            metrics: {
+              headMovement: x.totalMovement,
+              averageWait: x.averageWaitMs,
+              longestWait: x.maxWaitMs,
+            },
+          };
+        });
+      },
+    ),
   observe: (find) => {
-    const at = (m: string, a: (typeof DISK_ALGORITHMS)[number], w = 'Random') => find(m, DISK_NAMES[a], w);
+    const at = (m: string, a: (typeof DISK_ALGORITHMS)[number], w = 'Random') =>
+      find(m, DISK_NAMES[a], w);
     return [
       `On random requests the head travels ${f1(at('headMovement', 'fcfs'))} cylinders under FCFS, ${f1(at('headMovement', 'sstf'))} under SSTF and ${f1(at('headMovement', 'look'))} under LOOK.`,
       `Least travel is not the shortest worst case: the longest wait is ${f1(at('longestWait', 'sstf'))} ms under SSTF, ${f1(at('longestWait', 'look'))} ms under LOOK and ${f1(at('longestWait', 'clook'))} ms under C-LOOK.`,
@@ -570,16 +746,22 @@ const disk: Experiment = {
     'Seek time is proportional to distance and rotation is a constant. Solid-state drives have no head, so none of this applies to them.',
 };
 
-// ---------------------------------------------------------------- F. The whole machine
+// whole machine
 
-/** Run a set of programs on the complete kernel: CPU, memory and disk all interact. */
 function machine(
   seed: number,
   config: Partial<SystemConfig>,
   programs: ProgramOptions[],
 ): Record<string, number> {
   const k = new Kernel(
-    { seed, trace: 'off', scheduler: 'rr', quantum: 4, contextSwitchCost: 1, ...config },
+    {
+      seed,
+      trace: 'off',
+      scheduler: 'rr',
+      quantum: 4,
+      contextSwitchCost: 1,
+      ...config,
+    },
     new Recorder({ log: 10, gantt: 10 }),
   );
   k.rec.enabled = false;
@@ -587,7 +769,12 @@ function machine(
   programs.forEach((p, i) =>
     k.dispatch({
       type: 'spawn',
-      spec: { name: `job${i}`, pages: p.pages, program: makeProgram(r, p), priority: nextInt(r, 1, 9) },
+      spec: {
+        name: `job${i}`,
+        pages: p.pages,
+        program: makeProgram(r, p),
+        priority: nextInt(r, 1, 9),
+      },
     }),
   );
   k.run({ maxEvents: 2_000_000 });
@@ -639,7 +826,11 @@ function sweep(o: {
         setting: s.setting,
         algorithm: s.algorithm,
         seed,
-        metrics: machine(seed, s.config, s.programs ?? range(6).map(() => program())),
+        metrics: machine(
+          seed,
+          s.config,
+          s.programs ?? range(6).map(() => program()),
+        ),
       })),
   };
 }
@@ -658,14 +849,16 @@ const ram = sweep({
     })),
   ),
   observe: (find) => {
-    const at = (m: string, n: number, a = 'LRU') => find(m, a, '', `${n} frames`);
+    const at = (m: string, n: number, a = 'LRU') =>
+      find(m, a, '', `${n} frames`);
     return [
       `With 8 frames for 48 virtual pages the machine finishes in ${f1(at('makespan', 8))} ms at ${percent(at('cpuUtilization', 8))} CPU; with 48 frames in ${f1(at('makespan', 48))} ms at ${percent(at('cpuUtilization', 48))}.`,
       `Doubling memory from 8 to 16 frames cuts LRU faults from ${f1(at('pageFaults', 8))} to ${f1(at('pageFaults', 16))}. From 24 to 48 they go from ${f1(at('pageFaults', 24))} to ${f1(at('pageFaults', 48))}.`,
       `At 16 frames, faults are ${f1(at('pageFaults', 16))} for LRU, ${f1(at('pageFaults', 16, 'CLOCK'))} for Clock and ${f1(at('pageFaults', 16, 'FIFO'))} for FIFO.`,
     ];
   },
-  limitations: 'Replacement is global: any process can lose a frame to any other.',
+  limitations:
+    'Replacement is global: any process can lose a frame to any other.',
 });
 
 const DISK_MS = [1, 2, 4, 8, 16, 32];
@@ -680,7 +873,8 @@ const latency = sweep({
     config: { frames: 16, diskServiceMs },
   })),
   observe: (find) => {
-    const at = (m: string, n: number) => find(m, 'LRU', '', `${n} ms per transfer`);
+    const at = (m: string, n: number) =>
+      find(m, 'LRU', '', `${n} ms per transfer`);
     return [
       `Raising the transfer time from 1 to 32 ms stretches the run from ${f1(at('makespan', 1))} to ${f1(at('makespan', 32))} ms and drops CPU utilisation from ${percent(at('cpuUtilization', 1))} to ${percent(at('cpuUtilization', 32))}.`,
       `Faults per reference do not grow with it (${percent(at('faultRate', 1))} at 1 ms, ${percent(at('faultRate', 32))} at 32 ms). The run is longer because each fault costs more, not because there are more of them.`,
@@ -701,7 +895,8 @@ const systemSwitch = sweep({
     config: { frames: 48, contextSwitchCost },
   })),
   observe: (find) => {
-    const at = (m: string, n: number) => find(m, 'Round Robin', '', `switch ${n} ms`);
+    const at = (m: string, n: number) =>
+      find(m, 'Round Robin', '', `switch ${n} ms`);
     return [
       `The run takes ${f1(at('makespan', 0))} ms with free switches and ${f1(at('makespan', 8))} ms at 8 ms each, when ${percent(at('switchOverhead', 8))} of CPU time goes to switching.`,
       `CPU time left for programs falls from ${percent(at('cpuUtilization', 0))} to ${percent(at('cpuUtilization', 8))}.`,
@@ -727,14 +922,17 @@ const multiprogramming = sweep({
   })),
   observe: (find) => {
     const at = (m: string, n: number) => find(m, 'LRU', '', jobsText(n));
-    const peak = LEVELS.reduce((a, b) => (at('cpuUtilization', b) > at('cpuUtilization', a) ? b : a));
+    const peak = LEVELS.reduce((a, b) =>
+      at('cpuUtilization', b) > at('cpuUtilization', a) ? b : a,
+    );
     const last = LEVELS[LEVELS.length - 1];
     return [
       `CPU utilisation rises from ${percent(at('cpuUtilization', 1))} with one process to a peak of ${percent(at('cpuUtilization', peak))} with ${peak}, then falls to ${percent(at('cpuUtilization', last))} with ${last}.`,
       `The fall is thrashing: the fault rate goes from ${percent(at('faultRate', peak))} at the peak to ${percent(at('faultRate', last))}, and the processes queue for the disk instead of computing.`,
     ];
   },
-  limitations: 'All processes start together and no working-set control suspends any of them.',
+  limitations:
+    'All processes start together and no working-set control suspends any of them.',
 });
 
 const ioMix = sweep({
@@ -742,16 +940,21 @@ const ioMix = sweep({
   title: 'I/O and scheduling together',
   question: 'Which policy keeps both the CPU and the disk busy?',
   config: { frames: '48 (all pages fit)', quantum: 4 },
-  workload: 'Three number crunchers and three processes that use the disk every 4 ms',
+  workload:
+    'Three number crunchers and three processes that use the disk every 4 ms',
   work: '120 ms of CPU work per cruncher and 40 ms per disk user',
   settings: (['fcfs', 'rr', 'srtf', 'mlfq'] as const).map((scheduler) => ({
     setting: '',
     algorithm: POLICIES[scheduler].name,
     config: { frames: 48, scheduler },
-    programs: range(6).map((i) => (i % 2 ? program({ burst: 40, ioEvery: 4, disk: true }) : program())),
+    programs: range(6).map((i) =>
+      i % 2 ? program({ burst: 40, ioEvery: 4, disk: true }) : program(),
+    ),
   })),
   observe: (find) => {
-    const names = (['fcfs', 'rr', 'srtf', 'mlfq'] as const).map((s) => POLICIES[s].name);
+    const names = (['fcfs', 'rr', 'srtf', 'mlfq'] as const).map(
+      (s) => POLICIES[s].name,
+    );
     const best = least(names, (n) => find('avgTurnaround', n));
     return [
       `Average turnaround is ${names.map((n) => `${f1(find('avgTurnaround', n))} ms (${n})`).join(', ')}. ${best} is lowest.`,

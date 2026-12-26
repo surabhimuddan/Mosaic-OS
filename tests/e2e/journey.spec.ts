@@ -1,6 +1,5 @@
 import { close, expect, open, skipBoot, start, test } from './desk';
 
-/** The path a new user takes through the whole system, in one browser session. */
 test('from first boot to a restored experiment', async ({ page }) => {
   await test.step('launch the desktop', async () => {
     await start(page);
@@ -9,8 +8,11 @@ test('from first boot to a restored experiment', async ({ page }) => {
 
   await test.step('open Task Manager and create three processes', async () => {
     const t = await open(page, 'Task Manager');
-    for (let i = 0; i < 3; i++) await t.getByRole('button', { name: 'Start a 60 ms worker' }).click();
-    await expect(t.getByRole('row').filter({ hasText: 'worker' })).toHaveCount(3);
+    for (let i = 0; i < 3; i++)
+      await t.getByRole('button', { name: 'Start a 60 ms worker' }).click();
+    await expect(t.getByRole('row').filter({ hasText: 'worker' })).toHaveCount(
+      3,
+    );
     await close(page, 'Task Manager');
   });
 
@@ -50,7 +52,8 @@ test('from first boot to a restored experiment', async ({ page }) => {
   await test.step('run a comparison', async () => {
     const s = page.getByRole('dialog', { name: 'Scheduler Lab' });
     await s.getByRole('tab', { name: 'Compare policies' }).click();
-    const row = (name: string) => s.getByRole('row').filter({ hasText: name }).first();
+    const row = (name: string) =>
+      s.getByRole('row').filter({ hasText: name }).first();
     await expect(row('First Come First Served')).toContainText('8.75');
     await expect(row('Shortest Remaining Time First')).toContainText('6.5');
     await close(page, 'Scheduler Lab');
@@ -64,14 +67,18 @@ test('from first boot to a restored experiment', async ({ page }) => {
     await m.getByLabel(/Reference string/).fill('1 2 3 4 1 2 5 1 2 3 4 5');
     await m.getByLabel('Frames', { exact: true }).fill('4');
     await m.getByRole('combobox', { name: /^Policy/ }).selectOption('fifo');
-    // Belady: ten faults with four frames.
-    await expect(m.locator('.stats').first()).toContainText(/10\s*faults so far|faults so far\s*10/);
+    // Belady's anomaly
+    await expect(m.locator('.stats').first()).toContainText(
+      /10\s*faults so far|faults so far\s*10/,
+    );
     await close(page, 'Memory Lab');
   });
 
   await test.step('create and save a file, and find it after a reload', async () => {
     const e = await open(page, 'Text Editor');
-    await e.getByRole('textbox', { name: 'Document text' }).fill('written by the journey test');
+    await e
+      .getByRole('textbox', { name: 'Document text' })
+      .fill('written by the journey test');
     await e.getByRole('button', { name: 'Save as' }).click();
     const path = e.getByRole('textbox', { name: /path|save/i }).first();
     await path.fill('/home/journey.txt');
@@ -81,9 +88,12 @@ test('from first boot to a restored experiment', async ({ page }) => {
     await expect(async () => {
       await line.fill('cat /home/journey.txt');
       await line.press('Enter');
-      await expect(term.getByRole('log')).toContainText('written by the journey test', { timeout: 1000 });
+      await expect(term.getByRole('log')).toContainText(
+        'written by the journey test',
+        { timeout: 1000 },
+      );
     }).toPass();
-    await page.waitForTimeout(1200); // files are written back to IndexedDB 600 ms after a change
+    await page.waitForTimeout(1200); // files are saved 600 ms after a change
     await page.reload();
     await skipBoot(page);
     const f = await open(page, 'Files');
@@ -94,20 +104,30 @@ test('from first boot to a restored experiment', async ({ page }) => {
   await test.step('activate X-Ray and inspect real kernel events', async () => {
     await open(page, 'Text Editor');
     await page.getByRole('button', { name: 'X-Ray' }).click();
-    await expect(page.getByRole('region', { name: 'X-Ray: machine room' })).toBeVisible();
-    const side = page.getByRole('complementary', { name: 'X-Ray: selected process' });
+    await expect(
+      page.getByRole('region', { name: 'X-Ray: machine room' }),
+    ).toBeVisible();
+    const side = page.getByRole('complementary', {
+      name: 'X-Ray: selected process',
+    });
     await expect(side).toContainText(/P\d+ editor/);
     await side.getByRole('button').first().click();
     await page.getByRole('button', { name: 'X-Ray' }).click();
     await close(page, 'Text Editor');
     const k = await open(page, 'Kernel Inspector');
-    await k.getByLabel('Search').or(k.getByPlaceholder('e.g. page fault')).first().fill('page fault');
+    await k
+      .getByLabel('Search')
+      .or(k.getByPlaceholder('e.g. page fault'))
+      .first()
+      .fill('page fault');
     await k
       .getByRole('row')
       .filter({ hasText: /page fault/i })
       .first()
       .click();
-    await expect(k.getByRole('complementary', { name: 'Explanation' })).toContainText(/page/i);
+    await expect(
+      k.getByRole('complementary', { name: 'Explanation' }),
+    ).toContainText(/page/i);
     await close(page, 'Kernel Inspector');
   });
 

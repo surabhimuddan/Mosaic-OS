@@ -8,17 +8,19 @@ import { call, sendInput, useKernel } from '../../stores/kernel';
 import { confirm } from '../../stores/ui';
 import { setParams, setTitle } from '../../stores/windows';
 import { Button, IconButton, Select } from '../../ui/controls';
-import { baseName, dirName, normalizePath } from '../../kernel/filesystem/VirtualFileSystem';
+import {
+  baseName,
+  dirName,
+  normalizePath,
+} from '../../kernel/filesystem/VirtualFileSystem';
 import { plural } from '../../ui/format';
 
 interface Job {
   path: string;
   text: string;
-  /** Only log entries after this one can belong to the save. */
   after: number;
-  /** The machine it runs on: a reboot ends the save. */
   epoch: number;
-  /** Set once the kernel has accepted the work: the newest log entry at that moment. */
+  // newest log entry when the kernel accepted the work
   sent: number | null;
 }
 
@@ -26,10 +28,16 @@ const MERGE_MS = 500;
 
 export default function EditorApp({ windowId, pid, params, act }: AppProps) {
   const [path, setPath] = useState<string | null>(params.path ?? null);
-  const [history, setHistory] = useState<{ items: string[]; at: number }>({ items: [''], at: 0 });
+  const [history, setHistory] = useState<{ items: string[]; at: number }>({
+    items: [''],
+    at: 0,
+  });
   const [saved, setSaved] = useState('');
   const [job, setJob] = useState<Job | null>(null);
-  const [message, setMessage] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [message, setMessage] = useState<{
+    text: string;
+    bad?: boolean;
+  } | null>(null);
   const [asking, setAsking] = useState<'save' | 'open' | null>(null);
   const [name, setName] = useState('/home/untitled.txt');
   const lastEdit = useRef(0);
@@ -37,9 +45,12 @@ export default function EditorApp({ windowId, pid, params, act }: AppProps) {
   const playing = useKernel((s) => s.playing);
   const log = useKernel((s) => s.log);
   const epoch = useKernel((s) => s.epoch);
-  /** While the process waits for input it has nothing left to do: the newest log entry then, otherwise -1. */
+  // newest log entry once the process is idle again, -1 while busy
   const idleAt = useKernel((s) =>
-    s.live?.processes.find((p) => p.pid === pid)?.threads[0].wait?.reason === 'input' ? s.live.logSeq : -1,
+    s.live?.processes.find((p) => p.pid === pid)?.threads[0].wait?.reason ===
+    'input'
+      ? s.live.logSeq
+      : -1,
   );
   const text = history.items[history.at];
   const dirty = text !== saved;
@@ -48,7 +59,11 @@ export default function EditorApp({ windowId, pid, params, act }: AppProps) {
     async (p: string) => {
       try {
         const content = await call('readFile', { path: p });
-        act(`open ${p}`, [{ op: 'OPEN', path: p }, { op: 'READ' }, { op: 'CLOSE' }]);
+        act(`open ${p}`, [
+          { op: 'OPEN', path: p },
+          { op: 'READ' },
+          { op: 'CLOSE' },
+        ]);
         setPath(p);
         setHistory({ items: [content], at: 0 });
         setSaved(content);
@@ -61,8 +76,8 @@ export default function EditorApp({ windowId, pid, params, act }: AppProps) {
     [act],
   );
 
-  // Wait for the process, so that opening the file is charged to it. Only once: after a reboot the window
-  // gets a new process, and loading the file again would throw away what was typed.
+  // only load once: after a reboot the window gets a new process, and loading
+  // again would lose unsaved text
   const started = pid !== null;
   const loaded = useRef(false);
   useEffect(() => {
@@ -71,13 +86,17 @@ export default function EditorApp({ windowId, pid, params, act }: AppProps) {
     if (params.path) void open(params.path);
   }, [params.path, started, open]);
 
-  // The desktop finds the window of a file by this, so it must name the file shown now.
+  // the desktop finds the window of a file by this param
   useEffect(() => {
     if (path) setParams(windowId, { path });
   }, [windowId, path]);
 
   useEffect(
-    () => setTitle(windowId, `${path ? baseName(path) : 'Untitled'}${dirty ? ' *' : ''} – Text Editor`),
+    () =>
+      setTitle(
+        windowId,
+        `${path ? baseName(path) : 'Untitled'}${dirty ? ' *' : ''} – Text Editor`,
+      ),
     [windowId, path, dirty],
   );
 
@@ -100,11 +119,14 @@ export default function EditorApp({ windowId, pid, params, act }: AppProps) {
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
-  // The save is finished when the kernel says so, not when the button is pressed.
+  // saved when the kernel says so, not when the button is pressed
   let stage: string | null = null;
   let result: { ok: boolean; text: string } | null = null;
   if (job && job.epoch !== epoch)
-    result = { ok: false, text: 'Not saved: the machine restarted before the save finished. Save again.' };
+    result = {
+      ok: false,
+      text: 'Not saved: the machine restarted before the save finished. Save again.',
+    };
   else if (job) {
     const mine = log.filter((e) => e.seq > job.after && e.pid === pid);
     const failed = mine.find(
@@ -113,12 +135,23 @@ export default function EditorApp({ windowId, pid, params, act }: AppProps) {
         (e.resource === 'open' || e.resource === 'write') &&
         String(e.data?.ret).startsWith('-1'),
     );
-    const written = mine.find((e) => e.type === 'FILE_WRITTEN' && e.resource === job.path);
-    // After the write: the close of an earlier read of the same file does not count.
+    const written = mine.find(
+      (e) => e.type === 'FILE_WRITTEN' && e.resource === job.path,
+    );
+    // skip the close of an earlier read of the same file
     const closed =
-      written && mine.find((e) => e.type === 'FILE_CLOSED' && e.resource === job.path && e.seq > written.seq);
+      written &&
+      mine.find(
+        (e) =>
+          e.type === 'FILE_CLOSED' &&
+          e.resource === job.path &&
+          e.seq > written.seq,
+      );
     if (failed)
-      result = { ok: false, text: `Not saved: ${String(failed.data!.ret).replace(/^-1 \(|\)$/g, '')}` };
+      result = {
+        ok: false,
+        text: `Not saved: ${String(failed.data!.ret).replace(/^-1 \(|\)$/g, '')}`,
+      };
     else if (written && closed)
       result = {
         ok: true,
@@ -141,8 +174,8 @@ export default function EditorApp({ windowId, pid, params, act }: AppProps) {
     }
   }
 
-  // On a very busy machine the events of the save can leave the log before anyone reads them. The process
-  // being idle again still proves that the work is over, and the disk itself says how it ended.
+  // on a busy machine the save events can drop out of the log, so going idle
+  // also counts as done
   const unseen = job?.sent != null && !result && idleAt > job.sent ? job : null;
   useEffect(() => {
     if (!unseen) return;
@@ -151,7 +184,11 @@ export default function EditorApp({ windowId, pid, params, act }: AppProps) {
       if (!alive) return;
       const ok = content === unseen.text;
       setJob(null);
-      setMessage(ok ? { text: 'Saved' } : { text: 'Not saved: the disk holds something else.', bad: true });
+      setMessage(
+        ok
+          ? { text: 'Saved' }
+          : { text: 'Not saved: the disk holds something else.', bad: true },
+      );
       if (!ok) return;
       setSaved(unseen.text);
       setPath(unseen.path);
@@ -173,7 +210,10 @@ export default function EditorApp({ windowId, pid, params, act }: AppProps) {
   };
   const move = (d: -1 | 1) => {
     lastEdit.current = 0;
-    setHistory((h) => ({ ...h, at: Math.max(0, Math.min(h.at + d, h.items.length - 1)) }));
+    setHistory((h) => ({
+      ...h,
+      at: Math.max(0, Math.min(h.at + d, h.items.length - 1)),
+    }));
   };
 
   const files = nodes.filter((f) => f.type === 'file');
@@ -194,7 +234,13 @@ export default function EditorApp({ windowId, pid, params, act }: AppProps) {
       });
     setMessage(null);
     const newest = () => useKernel.getState().live?.logSeq ?? 0;
-    const fresh: Job = { path: target, text, after: newest(), epoch, sent: null };
+    const fresh: Job = {
+      path: target,
+      text,
+      after: newest(),
+      epoch,
+      sent: null,
+    };
     setJob(fresh);
     const work: Instr[] = [
       { op: 'COMPUTE', ms: 1 },
@@ -202,18 +248,22 @@ export default function EditorApp({ windowId, pid, params, act }: AppProps) {
       { op: 'WRITE', content: text },
       { op: 'CLOSE' },
     ];
-    const r = await sendInput(pid, `save ${target}`, work).catch((e: Error) => ({
-      ok: false as const,
-      error: e.message,
-    }));
-    if (r.ok) return setJob((j) => (j === fresh ? { ...j, sent: newest() } : j));
+    const r = await sendInput(pid, `save ${target}`, work).catch(
+      (e: Error) => ({
+        ok: false as const,
+        error: e.message,
+      }),
+    );
+    if (r.ok)
+      return setJob((j) => (j === fresh ? { ...j, sent: newest() } : j));
     setJob(null);
     setMessage({ text: `Not saved: ${r.error}`, bad: true });
   };
   const saveAs = () => {
-    // A relative name means the folder of the open file, as in the terminal.
+    // relative to the folder of the open file
     const target = normalizePath(name.trim(), path ? dirName(path) : '/home');
-    if (target === path || !files.some((f) => f.path === target)) return void save(target);
+    if (target === path || !files.some((f) => f.path === target))
+      return void save(target);
     confirm({
       title: `Replace ${baseName(target)}?`,
       body: `${target} already exists. Its contents will be replaced by this text.`,
@@ -270,14 +320,26 @@ export default function EditorApp({ windowId, pid, params, act }: AppProps) {
         <Button disabled={!started || pending} onClick={askName}>
           Save as
         </Button>
-        <Button disabled={pending} onClick={() => setAsking('open')} title="Open (Ctrl+O)">
+        <Button
+          disabled={pending}
+          onClick={() => setAsking('open')}
+          title="Open (Ctrl+O)"
+        >
           <FolderOpen size={15} /> Open
         </Button>
         <span className="grow" />
-        <IconButton label="Undo" disabled={history.at === 0} onClick={() => move(-1)}>
+        <IconButton
+          label="Undo"
+          disabled={history.at === 0}
+          onClick={() => move(-1)}
+        >
           <Undo2 size={15} />
         </IconButton>
-        <IconButton label="Redo" disabled={history.at === history.items.length - 1} onClick={() => move(1)}>
+        <IconButton
+          label="Redo"
+          disabled={history.at === history.items.length - 1}
+          onClick={() => move(1)}
+        >
           <Redo2 size={15} />
         </IconButton>
       </div>
@@ -291,7 +353,12 @@ export default function EditorApp({ windowId, pid, params, act }: AppProps) {
         >
           <label className="field grow">
             <span>Save as (path on the virtual disk)</span>
-            <input className="input mono" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+            <input
+              className="input mono"
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
           </label>
           <Button kind="primary" type="submit" disabled={!name.trim()}>
             Save
@@ -324,16 +391,24 @@ export default function EditorApp({ windowId, pid, params, act }: AppProps) {
       />
       <div className="statusbar small" role="status">
         <span className={message?.bad && !stage ? 'bad-text' : ''}>
-          {stage ?? message?.text ?? (dirty ? 'Unsaved changes' : (path ?? 'New document'))}
+          {stage ??
+            message?.text ??
+            (dirty ? 'Unsaved changes' : (path ?? 'New document'))}
         </span>
         {stage && !playing && (
-          <Button small onClick={() => void call('play', { playing: true }).catch(() => undefined)}>
+          <Button
+            small
+            onClick={() =>
+              void call('play', { playing: true }).catch(() => undefined)
+            }
+          >
             Run the simulation
           </Button>
         )}
         <span className="grow" />
         <span className="mono muted">
-          {plural(text.split(/\s+/).filter(Boolean).length, 'word')}, {plural(text.length, 'character')}
+          {plural(text.split(/\s+/).filter(Boolean).length, 'word')},{' '}
+          {plural(text.length, 'character')}
         </span>
       </div>
     </div>

@@ -1,8 +1,8 @@
-/**
- * Split a command line into words, honouring single and double quotes. No expansion of any kind. An
- * unquoted `>` ends the command: what follows it is the file its output goes to.
- */
-export function tokenize(line: string): { words: string[]; redirect: string[] | null } {
+// Splits a line into words, with quotes. An unquoted > starts the output file.
+export function tokenize(line: string): {
+  words: string[];
+  redirect: string[] | null;
+} {
   const words: string[] = [];
   let redirect: string[] | null = null;
   let out = words;
@@ -38,14 +38,21 @@ export interface ParsedArgs {
   flags: Record<string, string | true>;
 }
 
-/** "a --burst 12 --io -r" → positional [a], flags {burst: "12", io: true, r: true}. */
-export function parseArgs(words: string[], booleans: readonly string[] = []): ParsedArgs {
+// "a --burst 12 --io -r" -> [a], { burst: "12", io: true, r: true }
+export function parseArgs(
+  words: string[],
+  booleans: readonly string[] = [],
+): ParsedArgs {
   const positional: string[] = [];
   const flags: Record<string, string | true> = {};
   for (let i = 0; i < words.length; i++) {
     const m = /^--?([a-zA-Z][\w-]*)$/.exec(words[i]);
     if (!m) positional.push(words[i]);
-    else if (booleans.includes(m[1]) || i + 1 >= words.length || /^--?[a-zA-Z]/.test(words[i + 1]))
+    else if (
+      booleans.includes(m[1]) ||
+      i + 1 >= words.length ||
+      /^--?[a-zA-Z]/.test(words[i + 1])
+    )
       flags[m[1]] = true;
     else flags[m[1]] = words[++i];
   }

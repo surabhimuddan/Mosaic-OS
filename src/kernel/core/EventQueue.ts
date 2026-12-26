@@ -1,12 +1,11 @@
 import { EVENT_PRIORITY, type SimEvent, type SimEventType } from './EventTypes';
 
-/** Plain data so the pending queue is captured by structuredClone along with the rest of the state. */
 export interface EventQueueState {
   heap: SimEvent[];
-  /** Live events by id. An event in the heap but not here was cancelled and is skipped when popped. */
+  // an event in the heap but not in here was cancelled
   pending: Map<number, SimEvent>;
   nextSeq: number;
-  /** Live events that represent real work, i.e. not sampling or aging. */
+  // without sampling and aging
   foreground: number;
 }
 
@@ -20,10 +19,8 @@ function before(a: SimEvent, b: SimEvent): boolean {
   return a.seq < b.seq;
 }
 
-/**
- * Binary min-heap ordered by (time, priority, seq).
- * push and pop are O(log n), peek is O(1) amortised, cancel is O(1) by lazy deletion.
- */
+// min-heap on (time, priority, seq). cancel only drops the id, pop skips it
+// later.
 export class EventQueue {
   constructor(private readonly q: EventQueueState) {}
 
@@ -36,9 +33,17 @@ export class EventQueue {
     time: number,
     extra: Omit<SimEvent, 'id' | 'seq' | 'type' | 'time' | 'priority'> = {},
   ): number {
-    if (!Number.isFinite(time)) throw new Error(`Event ${type} scheduled at a non-finite time`);
+    if (!Number.isFinite(time))
+      throw new Error(`Event ${type} scheduled at a non-finite time`);
     const seq = this.q.nextSeq++;
-    const ev: SimEvent = { ...extra, id: seq, seq, type, time, priority: EVENT_PRIORITY[type] };
+    const ev: SimEvent = {
+      ...extra,
+      id: seq,
+      seq,
+      type,
+      time,
+      priority: EVENT_PRIORITY[type],
+    };
     this.q.pending.set(ev.id, ev);
     if (!ev.background) this.q.foreground++;
     const h = this.q.heap;
@@ -59,8 +64,9 @@ export class EventQueue {
     if (!ev) return false;
     this.q.pending.delete(id);
     if (!ev.background) this.q.foreground--;
-    // Rebuild when dead entries dominate, so heavy cancellation cannot grow the heap without bound.
-    if (this.q.heap.length > 64 && this.q.heap.length > this.q.pending.size * 4) this.compact();
+    // compact when most entries are dead
+    if (this.q.heap.length > 64 && this.q.heap.length > this.q.pending.size * 4)
+      this.compact();
     return true;
   }
 
@@ -83,9 +89,10 @@ export class EventQueue {
     return this.q.foreground > 0;
   }
 
-  /** Live events in firing order (for inspection only). */
   list(limit = 20): SimEvent[] {
-    return [...this.q.pending.values()].sort((a, b) => (before(a, b) ? -1 : 1)).slice(0, limit);
+    return [...this.q.pending.values()]
+      .sort((a, b) => (before(a, b) ? -1 : 1))
+      .slice(0, limit);
   }
 
   private removeTop(): void {

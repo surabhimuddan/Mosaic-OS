@@ -14,7 +14,7 @@ export interface Win {
   z: number;
   minimized: boolean;
   maximized: boolean;
-  /** The size and place the user chose, which a small browser window may not have room for. */
+  // what the user chose, a small browser window may not have room for it
   wanted: Rect;
 }
 
@@ -27,11 +27,13 @@ export interface Area {
 
 interface WindowStore {
   windows: Win[];
-  /** Size of the desktop area windows live in. */
   area: Area;
 }
 
-export const useWindows = create<WindowStore>(() => ({ windows: [], area: { w: 1280, h: 680 } }));
+export const useWindows = create<WindowStore>(() => ({
+  windows: [],
+  area: { w: 1280, h: 680 },
+}));
 
 export const MIN_W = 300;
 export const MIN_H = 220;
@@ -39,12 +41,17 @@ let counter = 0;
 let topZ = 10;
 
 const patch = (id: string, f: (w: Win) => Partial<Win>) =>
-  useWindows.setState((s) => ({ windows: s.windows.map((w) => (w.id === id ? { ...w, ...f(w) } : w)) }));
+  useWindows.setState((s) => ({
+    windows: s.windows.map((w) => (w.id === id ? { ...w, ...f(w) } : w)),
+  }));
 
 export const focused = (windows: Win[]): Win | null =>
-  windows.reduce<Win | null>((a, w) => (!w.minimized && (!a || w.z > a.z) ? w : a), null);
+  windows.reduce<Win | null>(
+    (a, w) => (!w.minimized && (!a || w.z > a.z) ? w : a),
+    null,
+  );
 
-/** Keep the title bar reachable, whatever the browser window does. */
+// keep the title bar reachable
 export function clampWindow(w: Rect, area: Area): Rect {
   const width = Math.min(w.w, area.w);
   const height = Math.min(w.h, area.h);
@@ -65,8 +72,14 @@ export function addWindow(appId: string, params: Record<string, string>): Win {
   const place = {
     w,
     h,
-    x: Math.max(8, Math.min(Math.round((area.w - w) / 2) + (n - 2) * 26, area.w - w - 8)),
-    y: Math.max(8, Math.min(Math.round((area.h - h) / 3) + n * 22, area.h - h - 8)),
+    x: Math.max(
+      8,
+      Math.min(Math.round((area.w - w) / 2) + (n - 2) * 26, area.w - w - 8),
+    ),
+    y: Math.max(
+      8,
+      Math.min(Math.round((area.h - h) / 3) + n * 22, area.h - h - 8),
+    ),
   };
   const win: Win = {
     id: `w${++counter}`,
@@ -86,20 +99,28 @@ export function addWindow(appId: string, params: Record<string, string>): Win {
 
 export const focusWindow = (id: string) => {
   const w = useWindows.getState().windows.find((x) => x.id === id);
-  if (w && (w.minimized || w.z !== topZ)) patch(id, () => ({ z: ++topZ, minimized: false }));
+  if (w && (w.minimized || w.z !== topZ))
+    patch(id, () => ({ z: ++topZ, minimized: false }));
 };
-export const minimizeWindow = (id: string) => patch(id, () => ({ minimized: true }));
-export const toggleMaximize = (id: string) => patch(id, (w) => ({ maximized: !w.maximized }));
+export const minimizeWindow = (id: string) =>
+  patch(id, () => ({ minimized: true }));
+export const toggleMaximize = (id: string) =>
+  patch(id, (w) => ({ maximized: !w.maximized }));
 export const setGeometry = (id: string, g: Partial<Rect>) =>
   patch(id, (w) => {
     const wanted = clampWindow({ ...w, ...g }, useWindows.getState().area);
     return { ...wanted, wanted };
   });
-export const setTitle = (id: string, title: string) => patch(id, () => ({ title }));
-export const setPid = (id: string, pid: number | null) => patch(id, () => ({ pid }));
-export const setParams = (id: string, params: Record<string, string>) => patch(id, () => ({ params }));
+export const setTitle = (id: string, title: string) =>
+  patch(id, () => ({ title }));
+export const setPid = (id: string, pid: number | null) =>
+  patch(id, () => ({ pid }));
+export const setParams = (id: string, params: Record<string, string>) =>
+  patch(id, () => ({ params }));
 export const dropWindow = (id: string) =>
-  useWindows.setState((s) => ({ windows: s.windows.filter((w) => w.id !== id) }));
+  useWindows.setState((s) => ({
+    windows: s.windows.filter((w) => w.id !== id),
+  }));
 export const setArea = (area: Area) =>
   useWindows.setState((s) => ({
     area,

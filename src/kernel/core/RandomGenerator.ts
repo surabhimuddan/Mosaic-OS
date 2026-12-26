@@ -1,7 +1,5 @@
-/**
- * mulberry32 — a tiny seeded generator. The state is a single uint32, so it lives inside
- * KernelState and is captured by snapshots. Nothing in the kernel may call Math.random().
- */
+// mulberry32. The state is part of KernelState so snapshots include it. Don't
+// use Math.random() in the kernel.
 export interface RngState {
   s: number;
 }
@@ -10,7 +8,7 @@ export function createRng(seed: number): RngState {
   return { s: seed >>> 0 };
 }
 
-/** Uniform float in [0, 1). */
+// [0, 1)
 export function nextFloat(r: RngState): number {
   r.s = (r.s + 0x6d2b79f5) >>> 0;
   let t = r.s;
@@ -19,7 +17,7 @@ export function nextFloat(r: RngState): number {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
-/** Uniform integer in [lo, hi], inclusive. */
+// both ends included
 export function nextInt(r: RngState, lo: number, hi: number): number {
   return lo + Math.floor(nextFloat(r) * (hi - lo + 1));
 }

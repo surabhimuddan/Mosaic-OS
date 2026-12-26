@@ -1,10 +1,9 @@
-/**
- * Recursive-descent evaluator for arithmetic. Grammar:
- *   expr   := term (('+' | '-') term)*
- *   term   := unary (('*' | '/' | '%') unary)*
- *   unary  := ('-' | '+') unary | power
- *   power  := atom ('^' unary)?          right associative, binds tighter than unary minus
- *   atom   := number | constant | function '(' expr ')' | '(' expr ')'
+/*
+ * expr   := term (('+' | '-') term)*
+ * term   := unary (('*' | '/' | '%') unary)*
+ * unary  := ('-' | '+') unary | power
+ * power  := atom ('^' unary)?
+ * atom   := number | constant | function '(' expr ')' | '(' expr ')'
  */
 const FUNCTIONS: Record<string, (x: number) => number> = {
   sqrt: Math.sqrt,
@@ -19,8 +18,12 @@ const CONSTANTS: Record<string, number> = { pi: Math.PI, e: Math.E };
 
 export function evaluate(input: string): number {
   if (input.length > 200) throw new Error('Expression too long');
-  const src = input.replaceAll('×', '*').replaceAll('÷', '/').replaceAll('−', '-');
-  const tokens: string[] = src.match(/\d+\.?\d*(?:e[+-]?\d+)?|\.\d+|[a-z]+\d*|[-+*/%^()]|\S/gi) ?? [];
+  const src = input
+    .replaceAll('×', '*')
+    .replaceAll('÷', '/')
+    .replaceAll('−', '-');
+  const tokens: string[] =
+    src.match(/\d+\.?\d*(?:e[+-]?\d+)?|\.\d+|[a-z]+\d*|[-+*/%^()]|\S/gi) ?? [];
   let i = 0;
   const eat = (t: string) => {
     if (tokens[i] !== t) return false;
@@ -50,7 +53,8 @@ export function evaluate(input: string): number {
       } else return v;
     }
   };
-  const unary = (): number => (eat('-') ? -unary() : eat('+') ? unary() : power());
+  const unary = (): number =>
+    eat('-') ? -unary() : eat('+') ? unary() : power();
   const power = (): number => {
     const b = atom();
     return eat('^') ? b ** unary() : b;

@@ -10,32 +10,47 @@ interface Line {
 }
 
 let nextId = 1;
-const line = (kind: Line['kind'], text: string): Line => ({ id: nextId++, kind, text });
+const line = (kind: Line['kind'], text: string): Line => ({
+  id: nextId++,
+  kind,
+  text,
+});
 
 export default function TerminalApp({ windowId, pid, act }: AppProps) {
   const [lines, setLines] = useState<Line[]>(() => [
-    line('out', 'MOSAIC shell. Commands act on the simulated machine only. Type "help".'),
+    line(
+      'out',
+      'MOSAIC shell. Commands act on the simulated machine only. Type "help".',
+    ),
   ]);
   const [cwd, setCwd] = useState('/home');
   const [text, setText] = useState('');
   const [past, setPast] = useState<string[]>([]);
   const [at, setAt] = useState<number | null>(null);
   const [names, setNames] = useState<string[]>([]);
-  // A reboot starts a new shell in its home directory, so the prompt must say so.
+  // a reboot starts a new shell in its home directory
   const epoch = useKernel((s) => s.epoch);
   const [shellOf, setShellOf] = useState(epoch);
   if (shellOf !== epoch) {
     setShellOf(epoch);
     setCwd('/home');
     if (lines.length > 1)
-      setLines((l) => [...l, line('out', 'The machine restarted. This is a new shell.')].slice(-1000));
+      setLines((l) =>
+        [
+          ...l,
+          line('out', 'The machine restarted. This is a new shell.'),
+        ].slice(-1000),
+      );
   }
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
 
-  useEffect(() => void call('commandNames', {}).then(setNames, () => undefined), []);
+  useEffect(
+    () => void call('commandNames', {}).then(setNames, () => undefined),
+    [],
+  );
   useEffect(() => {
-    // Newer browsers return a promise here, which must not become the effect's clean-up.
+    // newer browsers return a promise here, don't return it from the effect
     void end.current?.scrollIntoView({ block: 'end' });
   }, [lines]);
   useLayoutEffect(() => input.current?.focus({ preventScroll: true }), []);
@@ -55,10 +70,16 @@ export default function TerminalApp({ windowId, pid, act }: AppProps) {
         date: new Date().toString(),
       });
       if (r.action === 'exit') return closeWindow(windowId);
-      act(`command "${cmd.trim().split(/\s+/)[0]}"`, [{ op: 'COMPUTE', ms: 1 }]);
+      act(`command "${cmd.trim().split(/\s+/)[0]}"`, [
+        { op: 'COMPUTE', ms: 1 },
+      ]);
       if (r.action === 'clear') return setLines([]);
       setCwd(r.cwd);
-      setLines((l) => [...l, ...r.output.map((t) => line(r.error ? 'err' : 'out', t))].slice(-1000));
+      setLines((l) =>
+        [...l, ...r.output.map((t) => line(r.error ? 'err' : 'out', t))].slice(
+          -1000,
+        ),
+      );
     } catch (e) {
       setLines((l) => [...l, line('err', (e as Error).message)]);
     }
@@ -73,7 +94,10 @@ export default function TerminalApp({ windowId, pid, act }: AppProps) {
   return (
     <div
       className="terminal mono"
-      onClick={() => !getSelection()?.toString() && input.current?.focus({ preventScroll: true })}
+      onClick={() =>
+        !getSelection()?.toString() &&
+        input.current?.focus({ preventScroll: true })
+      }
     >
       <div role="log" aria-label="Terminal output" aria-live="polite">
         {lines.map((l) => (
@@ -102,7 +126,12 @@ export default function TerminalApp({ windowId, pid, act }: AppProps) {
             if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
               e.preventDefault();
               recall(e.key === 'ArrowUp' ? -1 : 1);
-            } else if (e.key === 'Tab' && !e.shiftKey && text && !text.includes(' ')) {
+            } else if (
+              e.key === 'Tab' &&
+              !e.shiftKey &&
+              text &&
+              !text.includes(' ')
+            ) {
               const hits = names.filter((n) => n.startsWith(text));
               if (!hits.length) return;
               e.preventDefault();

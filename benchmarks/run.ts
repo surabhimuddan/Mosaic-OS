@@ -1,7 +1,4 @@
-/**
- * Engine benchmarks: `npm run benchmark`. Unlike the experiments these measure real time on this
- * computer, so the numbers differ between machines and runs. Writes benchmarks/results.json.
- */
+// npm run benchmark, writes benchmarks/results.json
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -19,10 +16,19 @@ import { Recorder } from '../src/kernel/metrics/Timeline';
 import { explore } from '../src/kernel/synchronization/ConcurrencyVM';
 import { diningProblem } from '../src/kernel/synchronization/Problems';
 
-const WORKLOAD: Partial<SystemConfig> = { seed: 7, frames: 48, contextSwitchCost: 1, quantum: 4 };
+const WORKLOAD: Partial<SystemConfig> = {
+  seed: 7,
+  frames: 48,
+  contextSwitchCost: 1,
+  quantum: 4,
+};
 
 function load(
-  dispatch: (spec: { name: string; pages: number; program: ReturnType<typeof makeProgram> }) => void,
+  dispatch: (spec: {
+    name: string;
+    pages: number;
+    program: ReturnType<typeof makeProgram>;
+  }) => void,
   n: number,
   burst: number,
 ): void {
@@ -31,12 +37,22 @@ function load(
     dispatch({
       name: `job${i}`,
       pages: 8,
-      program: makeProgram(r, { burst, pages: 8, pageSize: 1024, ioEvery: 15, disk: i % 2 === 0 }),
+      program: makeProgram(r, {
+        burst,
+        pages: 8,
+        pageSize: 1024,
+        ioEvery: 15,
+        disk: i % 2 === 0,
+      }),
     });
 }
 
-/** Median of several timed runs, after one warm-up. `prepare` is not timed. */
-function time<T>(prepare: () => T, run: (x: T) => number, runs = 5): { ms: number; units: number } {
+// median after one warm-up run
+function time<T>(
+  prepare: () => T,
+  run: (x: T) => number,
+  runs = 5,
+): { ms: number; units: number } {
   run(prepare());
   const ms: number[] = [];
   let units = 0;
@@ -50,7 +66,8 @@ function time<T>(prepare: () => T, run: (x: T) => number, runs = 5): { ms: numbe
 }
 
 const results: Record<string, unknown> = {};
-const say = (name: string, value: string) => console.log(`${name.padEnd(46)} ${value}`);
+const say = (name: string, value: string) =>
+  console.log(`${name.padEnd(46)} ${value}`);
 const int = (x: number) => Math.round(x).toLocaleString('en');
 
 for (const trace of ['off', 'essential', 'full'] as const) {
@@ -62,7 +79,11 @@ for (const trace of ['off', 'essential', 'full'] as const) {
     },
     (k) => k.run(),
   );
-  results[`engine, trace ${trace}`] = { events: units, ms, eventsPerSecond: (1000 * units) / ms };
+  results[`engine, trace ${trace}`] = {
+    events: units,
+    ms,
+    eventsPerSecond: (1000 * units) / ms,
+  };
   say(
     `Engine, trace ${trace}`,
     `${int((1000 * units) / ms)} events/s (${int(units)} events in ${ms.toFixed(1)} ms)`,
@@ -110,13 +131,21 @@ for (const trace of ['off', 'essential', 'full'] as const) {
     'Session (journal + snapshots), full trace',
     `${int((1000 * units) / ms)} events/s, ${s.snapshotCount} snapshots kept`,
   );
-  say('One snapshot', `${snap.ms.toFixed(2)} ms, about ${int(bytes / 1024)} KB as JSON`);
-  say('One interface update (view built and cloned)', `${view.ms.toFixed(2)} ms`);
+  say(
+    'One snapshot',
+    `${snap.ms.toFixed(2)} ms, about ${int(bytes / 1024)} KB as JSON`,
+  );
+  say(
+    'One interface update (view built and cloned)',
+    `${view.ms.toFixed(2)} ms`,
+  );
   say('Time travel to a moment 63% back', `${seek.ms.toFixed(1)} ms`);
 }
 
 {
-  const refs = Array.from({ length: 20_000 }, (_, i) => ({ page: (i * i) % 97 }));
+  const refs = Array.from({ length: 20_000 }, (_, i) => ({
+    page: (i * i) % 97,
+  }));
   const { ms } = time(
     () => refs,
     (r) => simulateReplacement(r, 16, 'lru').faults,
@@ -132,10 +161,13 @@ for (const trace of ['off', 'essential', 'full'] as const) {
     3,
   );
   results['interleaving search'] = { states: units, ms };
-  say('All interleavings of four philosophers', `${int(units)} states in ${ms.toFixed(0)} ms`);
+  say(
+    'All interleavings of four philosophers',
+    `${int(units)} states in ${ms.toFixed(0)} ms`,
+  );
 }
 {
-  // Bounded history: memory must level off however long the machine runs.
+  // memory should level off
   setFlagsFromString('--expose_gc');
   const gc = runInNewContext('gc') as () => void;
   const k = new Kernel({ ...WORKLOAD, trace: 'full' }, new Recorder());

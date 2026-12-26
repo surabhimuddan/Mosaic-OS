@@ -45,9 +45,12 @@ describe('page replacement', () => {
     ['fifo', 10],
     ['lru', 9],
     ['optimal', 7],
-  ] as const)('%s takes %i faults on the classic string with 3 frames', (p, n) => {
-    expect(simulateReplacement(CLASSIC, 3, p).faults).toBe(n);
-  });
+  ] as const)(
+    '%s takes %i faults on the classic string with 3 frames',
+    (p, n) => {
+      expect(simulateReplacement(CLASSIC, 3, p).faults).toBe(n);
+    },
+  );
 
   it("shows Belady's anomaly: FIFO 9 faults with 3 frames, 10 with 4", () => {
     expect(simulateReplacement(BELADY, 3, 'fifo').faults).toBe(9);
@@ -63,9 +66,10 @@ describe('page replacement', () => {
       expect(findBelady(s, 7, 'optimal').anomalies).toEqual([]);
       const best = simulateReplacement(s, 3, 'optimal').faults;
       for (const p of REPLACEMENT_POLICIES)
-        expect(simulateReplacement(s, 3, p, { seed }).faults, `${p} seed ${seed}`).toBeGreaterThanOrEqual(
-          best,
-        );
+        expect(
+          simulateReplacement(s, 3, p, { seed }).faults,
+          `${p} seed ${seed}`,
+        ).toBeGreaterThanOrEqual(best);
     }
   });
 
@@ -86,7 +90,12 @@ describe('page replacement', () => {
 
   it('counts dirty evictions and hits + faults = references', () => {
     const r = simulateReplacement(parseReferenceString('1w 2 3 4'), 3, 'fifo');
-    expect(r).toMatchObject({ dirtyEvictions: 1, hits: 0, faults: 4, references: 4 });
+    expect(r).toMatchObject({
+      dirtyEvictions: 1,
+      hits: 0,
+      faults: 4,
+      references: 4,
+    });
     expect(r.steps[3]).toMatchObject({ victim: 1, writeBack: true });
   });
 
@@ -97,7 +106,9 @@ describe('page replacement', () => {
   });
 
   it('computes working sets over a sliding window', () => {
-    expect(workingSetSizes(refs(1, 2, 1, 3, 3, 3), 3)).toEqual([1, 2, 2, 3, 2, 1]);
+    expect(workingSetSizes(refs(1, 2, 1, 3, 3, 3), 3)).toEqual([
+      1, 2, 2, 3, 2, 1,
+    ]);
   });
 });
 
@@ -119,11 +130,20 @@ describe('address translation', () => {
     expect(effectiveAccessTime(0.8, 20, 100)).toBeCloseTo(140, 9); // 0.8*120 + 0.2*220
     expect(effectiveAccessTime(1, 20, 100)).toBe(120);
     expect(effectiveAccessTime(0, 20, 100, 2)).toBe(320);
-    expect(demandPagingAccessTime(0.001, 200, 8_000_000)).toBeCloseTo(8199.8, 6);
+    expect(demandPagingAccessTime(0.001, 200, 8_000_000)).toBeCloseTo(
+      8199.8,
+      6,
+    );
   });
   it('simulates LRU and FIFO TLBs', () => {
-    expect(simulateTlb([1, 2, 1, 3, 1], 2, 'lru')).toMatchObject({ hits: 2, misses: 3 });
-    expect(simulateTlb([1, 2, 1, 3, 1], 2, 'fifo')).toMatchObject({ hits: 1, misses: 4 });
+    expect(simulateTlb([1, 2, 1, 3, 1], 2, 'lru')).toMatchObject({
+      hits: 2,
+      misses: 3,
+    });
+    expect(simulateTlb([1, 2, 1, 3, 1], 2, 'fifo')).toMatchObject({
+      hits: 1,
+      misses: 4,
+    });
   });
 });
 
@@ -132,7 +152,9 @@ describe('contiguous allocation', () => {
     const parts = [100, 500, 200, 300, 600];
     const procs = [212, 417, 112, 426];
     const where = (s: 'first' | 'best' | 'worst') =>
-      fitIntoPartitions(parts, procs, s).map((x) => (x.partition === null ? null : parts[x.partition]));
+      fitIntoPartitions(parts, procs, s).map((x) =>
+        x.partition === null ? null : parts[x.partition],
+      );
     expect(where('first')).toEqual([500, 600, 500, null]);
     expect(where('best')).toEqual([300, 500, 200, 600]);
     expect(where('worst')).toEqual([600, 500, 600, null]);
@@ -159,8 +181,16 @@ describe('contiguous allocation', () => {
     for (const id of ['a', 'b', 'c', 'd'])
       s = (allocate(s, id, 10, 'first') as { state: ContiguousState }).state;
     s = release(release(s, 'a'), 'c');
-    expect(memoryStats(s)).toMatchObject({ free: 20, largestHole: 10, holes: 2, externalIndex: 0.5 });
-    expect(allocate(s, 'e', 15, 'best')).toMatchObject({ ok: false, compactionWouldHelp: true });
+    expect(memoryStats(s)).toMatchObject({
+      free: 20,
+      largestHole: 10,
+      holes: 2,
+      externalIndex: 0.5,
+    });
+    expect(allocate(s, 'e', 15, 'best')).toMatchObject({
+      ok: false,
+      compactionWouldHelp: true,
+    });
     const c = compact(s);
     expect(c.moved).toBe(20);
     expect(allocate(c.state, 'e', 15, 'best').ok).toBe(true);
@@ -177,7 +207,10 @@ describe('contiguous allocation', () => {
       const live: string[] = [];
       const ops = Array.from({ length: 60 }, (_, i) => {
         if (live.length && nextInt(r, 0, 2) === 0)
-          return { type: 'free' as const, id: live.splice(nextInt(r, 0, live.length - 1), 1)[0] };
+          return {
+            type: 'free' as const,
+            id: live.splice(nextInt(r, 0, live.length - 1), 1)[0],
+          };
         live.push(`b${i}`);
         return { type: 'alloc' as const, id: `b${i}`, size: nextInt(r, 1, 60) };
       });
@@ -186,7 +219,9 @@ describe('contiguous allocation', () => {
           let at = 0;
           blocks.forEach((b, i) => {
             expect(b.start).toBe(at);
-            expect(b.owner === null && blocks[i + 1]?.owner === null).toBe(false);
+            expect(b.owner === null && blocks[i + 1]?.owner === null).toBe(
+              false,
+            );
             at += b.size;
           });
           expect(at).toBe(256);
@@ -207,14 +242,13 @@ describe('buddy allocator', () => {
       if ('error' in r) throw new Error(r.error);
       s = r.state;
     }
-    expect(s.blocks.map((b) => `${b.owner ?? '-'}@${b.start}+${b.size}`)).toEqual([
-      'a@0+32',
-      'c@32+32',
-      '-@64+64',
-      'b@128+128',
-    ]);
+    expect(
+      s.blocks.map((b) => `${b.owner ?? '-'}@${b.start}+${b.size}`),
+    ).toEqual(['a@0+32', 'c@32+32', '-@64+64', 'b@128+128']);
     for (const id of ['a', 'b', 'c']) s = buddyFree(s, id).state;
-    expect(s.blocks).toEqual([{ start: 0, size: 256, owner: null, requested: 0 }]);
+    expect(s.blocks).toEqual([
+      { start: 0, size: 256, owner: null, requested: 0 },
+    ]);
   });
   it('fails cleanly when nothing fits', () => {
     expect(buddyAllocate(createBuddy(64), 'x', 65)).toHaveProperty('error');
@@ -233,7 +267,16 @@ describe('segmentation', () => {
     expect(translateSegment(t, 7, 0).fault).toBe('no-segment');
   });
   it('finds overlaps and compares waste with paging', () => {
-    expect(overlappingSegments([...t, { name: 'x', base: 2300, limit: 200, access: 'r' }])).toEqual([[0, 2]]);
-    expect(compareWithPaging(t, 512)).toMatchObject({ bytes: 1400, pages: 3, pagingInternal: 136 });
+    expect(
+      overlappingSegments([
+        ...t,
+        { name: 'x', base: 2300, limit: 200, access: 'r' },
+      ]),
+    ).toEqual([[0, 2]]);
+    expect(compareWithPaging(t, 512)).toMatchObject({
+      bytes: 1400,
+      pages: 3,
+      pagingInternal: 136,
+    });
   });
 });

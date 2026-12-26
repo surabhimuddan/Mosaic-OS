@@ -2,7 +2,7 @@ export interface Segment {
   name: string;
   base: number;
   limit: number;
-  /** Subset of "rwx". */
+  // subset of "rwx"
   access: string;
 }
 
@@ -13,14 +13,14 @@ export type SegmentResult = {
   fault: null | 'no-segment' | 'limit' | 'protection';
 };
 
-/** Logical address (segment, offset) → base + offset, after bounds and permission checks. */
 export function translateSegment(
   table: readonly Segment[],
   segment: number,
   offset: number,
   want: 'r' | 'w' | 'x' = 'r',
 ): SegmentResult {
-  if (!Number.isInteger(offset) || offset < 0) throw new Error('The offset must be a non-negative integer');
+  if (!Number.isInteger(offset) || offset < 0)
+    throw new Error('The offset must be a non-negative integer');
   const s = table[segment];
   if (!s)
     return {
@@ -51,17 +51,20 @@ export function translateSegment(
   };
 }
 
-/** Pairs of segments that overlap in physical memory. */
-export function overlappingSegments(table: readonly Segment[]): [number, number][] {
+export function overlappingSegments(
+  table: readonly Segment[],
+): [number, number][] {
   const out: [number, number][] = [];
   for (let i = 0; i < table.length; i++)
     for (let j = i + 1; j < table.length; j++)
-      if (table[i].base < table[j].base + table[j].limit && table[j].base < table[i].base + table[i].limit)
+      if (
+        table[i].base < table[j].base + table[j].limit &&
+        table[j].base < table[i].base + table[i].limit
+      )
         out.push([i, j]);
   return out;
 }
 
-/** What paging and segmentation each waste for the same process image. */
 export function compareWithPaging(table: readonly Segment[], pageSize: number) {
   const bytes = table.reduce((a, s) => a + s.limit, 0);
   const pages = table.reduce((a, s) => a + Math.ceil(s.limit / pageSize), 0);

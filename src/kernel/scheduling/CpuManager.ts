@@ -2,9 +2,13 @@ import { plural } from '../core/text';
 import type { Kernel } from '../core/Kernel';
 import type { Cpu, Thread, Tid } from '../core/types';
 import { POLICIES } from './index';
-import { selectNext, type Candidate, type PolicyContext, type SchedulerPolicy } from './Scheduler';
+import {
+  selectNext,
+  type Candidate,
+  type PolicyContext,
+  type SchedulerPolicy,
+} from './Scheduler';
 
-/** The short-term scheduler and dispatcher: owns the ready queue and the CPUs. */
 export class CpuManager {
   constructor(private readonly k: Kernel) {}
 
@@ -41,11 +45,15 @@ export class CpuManager {
     this.k.procs.setState(t, 'READY');
     t.readyOrder = s.nextReadyOrder++;
     s.ready.push(t.tid);
-    this.k.emit('PROCESS_READY', `${this.k.procs.tlabel(t)} joined the ready queue: ${why}`, {
-      pid: t.pid,
-      tid: t.tid,
-      data: { why, queueLength: s.ready.length },
-    });
+    this.k.emit(
+      'PROCESS_READY',
+      `${this.k.procs.tlabel(t)} joined the ready queue: ${why}`,
+      {
+        pid: t.pid,
+        tid: t.tid,
+        data: { why, queueLength: s.ready.length },
+      },
+    );
     this.requestSchedule();
   }
 
@@ -54,7 +62,7 @@ export class CpuManager {
     if (i >= 0) this.k.s.ready.splice(i, 1);
   }
 
-  /** Coalesce any number of requests at one instant into a single decision after all other events. */
+  // many requests at one instant, one decision after everything else
   requestSchedule(): void {
     const { s } = this.k;
     if (s.schedulePending) return;
@@ -76,12 +84,17 @@ export class CpuManager {
       for (let i = 0; i < s.cpus.length && s.ready.length; i++) {
         const cands = s.ready.map((t) => this.candidate(this.k.thread(t)));
         const best = selectNext(policy, cands, this.ctx);
-        // The weakest running thread is the one every other running thread beats or ties.
+        // preempt the weakest running thread
         const running = s.cpus
           .filter((c) => c.phase === 'run')
-          .map((c) => ({ cpu: c, cand: this.candidate(this.k.thread(c.tid!)) }));
+          .map((c) => ({
+            cpu: c,
+            cand: this.candidate(this.k.thread(c.tid!)),
+          }));
         if (!running.length) break;
-        const weakest = running.reduce((w, r) => (policy.beats!(w.cand, r.cand, this.ctx) ? r : w));
+        const weakest = running.reduce((w, r) =>
+          policy.beats!(w.cand, r.cand, this.ctx) ? r : w,
+        );
         if (!policy.beats(best, weakest.cand, this.ctx)) break;
         this.preempt(weakest.cpu, best, weakest.cand);
         this.dispatch(weakest.cpu, best, cands, weakest.cand);
@@ -89,7 +102,11 @@ export class CpuManager {
     }
     this.armHousekeeping();
     for (const cpu of s.cpus)
-      if (cpu.phase === 'idle' && cpu.since === s.now && cpu.segmentStart === s.now)
+      if (
+        cpu.phase === 'idle' &&
+        cpu.since === s.now &&
+        cpu.segmentStart === s.now
+      )
         this.k.emit('CPU_IDLE', `CPU ${cpu.id} is idle: ${this.idleReason()}`, {
           resource: cpu.id,
           data: { reason: this.idleReason() },
@@ -97,29 +114,46 @@ export class CpuManager {
   }
 
   idleReason(): string {
-    const waiting = [...this.k.s.threads.values()].filter((t) => t.state === 'WAITING');
+    const waiting = [...this.k.s.threads.values()].filter(
+      (t) => t.state === 'WAITING',
+    );
     if (!waiting.length) return 'no process is ready and none is blocked';
     const by = new Map<string, number>();
-    for (const t of waiting) by.set(t.wait!.reason, (by.get(t.wait!.reason) ?? 0) + 1);
+    for (const t of waiting)
+      by.set(t.wait!.reason, (by.get(t.wait!.reason) ?? 0) + 1);
     return `the ready queue is empty; blocked threads wait for ${[...by].map(([r, n]) => `${r} (${n})`).join(', ')}`;
   }
 
-  /** Aging and boosting need the clock to tick while threads wait, but must not keep the machine alive. */
+  // aging and boosts need ticks while threads wait, but must not keep the
+  // machine alive
   private armHousekeeping(): void {
     const { s } = this.k;
-    if (s.config.scheduler === 'priority-aging' && s.ready.length && !s.agingPending) {
+    if (
+      s.config.scheduler === 'priority-aging' &&
+      s.ready.length &&
+      !s.agingPending
+    ) {
       s.agingPending = true;
-      this.k.queue.push('AGING_TICK', s.now + s.config.agingInterval, { background: true });
+      this.k.queue.push('AGING_TICK', s.now + s.config.agingInterval, {
+        background: true,
+      });
     }
-    if (s.config.scheduler === 'mlfq' && s.config.boostInterval > 0 && !s.boostPending) {
+    if (
+      s.config.scheduler === 'mlfq' &&
+      s.config.boostInterval > 0 &&
+      !s.boostPending
+    ) {
       s.boostPending = true;
-      this.k.queue.push('PRIORITY_BOOST', s.now + s.config.boostInterval, { background: true });
+      this.k.queue.push('PRIORITY_BOOST', s.now + s.config.boostInterval, {
+        background: true,
+      });
     }
   }
 
   onAgingTick(): void {
     this.k.s.agingPending = false;
-    if (this.k.s.config.scheduler === 'priority-aging' && this.k.s.ready.length) this.requestSchedule();
+    if (this.k.s.config.scheduler === 'priority-aging' && this.k.s.ready.length)
+      this.requestSchedule();
   }
 
   onBoost(): void {
@@ -137,9 +171,13 @@ export class CpuManager {
       moved++;
     }
     if (moved)
-      this.k.emit('QUEUE_LEVEL_CHANGED', `Priority boost: ${plural(moved, 'thread')} returned to level 0`, {
-        data: { moved, boost: true },
-      });
+      this.k.emit(
+        'QUEUE_LEVEL_CHANGED',
+        `Priority boost: ${plural(moved, 'thread')} returned to level 0`,
+        {
+          data: { moved, boost: true },
+        },
+      );
     this.requestSchedule();
   }
 
@@ -148,24 +186,33 @@ export class CpuManager {
     t.preemptions++;
     this.k.s.counters.preemptions++;
     const { policy, ctx } = this;
-    this.k.emit('PROCESS_PREEMPTED', `${running.name} preempted by ${by.name}`, {
-      pid: t.pid,
-      tid: t.tid,
-      resource: cpu.id,
-      data: {
-        by: by.name,
-        cause: 'policy',
-        policy: policy.name,
-        criterion: policy.criterion,
-        running: policy.describe(running, ctx),
-        ready: policy.describe(by, ctx),
+    this.k.emit(
+      'PROCESS_PREEMPTED',
+      `${running.name} preempted by ${by.name}`,
+      {
+        pid: t.pid,
+        tid: t.tid,
+        resource: cpu.id,
+        data: {
+          by: by.name,
+          cause: 'policy',
+          policy: policy.name,
+          criterion: policy.criterion,
+          running: policy.describe(running, ctx),
+          ready: policy.describe(by, ctx),
+        },
       },
-    });
+    );
     this.leaveCpu(cpu, `preempted by ${by.name}`);
     this.makeReady(t, 'preempted');
   }
 
-  private dispatch(cpu: Cpu, chosen: Candidate, eligible: Candidate[], displaced: Candidate | null): void {
+  private dispatch(
+    cpu: Cpu,
+    chosen: Candidate,
+    eligible: Candidate[],
+    displaced: Candidate | null,
+  ): void {
     const { s } = this.k;
     const t = this.k.thread(chosen.tid);
     const { policy, ctx } = this;
@@ -185,8 +232,13 @@ export class CpuManager {
           policyId: policy.id,
           criterion: policy.criterion,
           chosen: { ...chosen, detail: policy.describe(chosen, ctx) },
-          eligible: eligible.map((c) => ({ ...c, detail: policy.describe(c, ctx) })),
-          displaced: displaced ? { ...displaced, detail: policy.describe(displaced, ctx) } : null,
+          eligible: eligible.map((c) => ({
+            ...c,
+            detail: policy.describe(c, ctx),
+          })),
+          displaced: displaced
+            ? { ...displaced, detail: policy.describe(displaced, ctx) }
+            : null,
           contextSwitch: switching,
           quantum: policy.quantum?.(t.level, ctx) ?? null,
         },
@@ -209,13 +261,21 @@ export class CpuManager {
           pid: t.pid,
           tid: t.tid,
           resource: cpu.id,
-          data: { cost: s.config.contextSwitchCost, from: from?.pid ?? null, to: t.pid },
+          data: {
+            cost: s.config.contextSwitchCost,
+            from: from?.pid ?? null,
+            to: t.pid,
+          },
         },
       );
-      cpu.switchEvent = this.k.queue.push('CONTEXT_SWITCH_COMPLETED', s.now + s.config.contextSwitchCost, {
-        tid: t.tid,
-        resource: cpu.id,
-      });
+      cpu.switchEvent = this.k.queue.push(
+        'CONTEXT_SWITCH_COMPLETED',
+        s.now + s.config.contextSwitchCost,
+        {
+          tid: t.tid,
+          resource: cpu.id,
+        },
+      );
     } else this.begin(cpu, t);
   }
 
@@ -225,13 +285,17 @@ export class CpuManager {
     this.settle(cpu);
     const t = this.k.thread(cpu.tid!);
     this.closeSegment(cpu, 'context switch finished');
-    this.k.emit('CONTEXT_SWITCH_COMPLETED', `${this.k.procs.tlabel(t)} restored on CPU ${cpu.id}`, {
-      pid: t.pid,
-      tid: t.tid,
-      resource: cpu.id,
-    });
+    this.k.emit(
+      'CONTEXT_SWITCH_COMPLETED',
+      `${this.k.procs.tlabel(t)} restored on CPU ${cpu.id}`,
+      {
+        pid: t.pid,
+        tid: t.tid,
+        resource: cpu.id,
+      },
+    );
     this.begin(cpu, t);
-    // Something better may have become ready during the switch.
+    // something better may have arrived during the switch
     if (this.policy.preemptive && this.k.s.ready.length) this.requestSchedule();
   }
 
@@ -253,7 +317,7 @@ export class CpuManager {
     cpu.quantumEvent = null;
     const q = this.policy.quantum?.(t.level, this.ctx) ?? null;
     if (q === null) return;
-    // Only MLFQ remembers a partly used slice; elsewhere every dispatch gets a fresh one.
+    // only MLFQ remembers a partly used slice
     if (this.policy.id !== 'mlfq') t.sliceUsed = 0;
     cpu.quantumEvent = this.k.queue.push(
       'TIME_QUANTUM_EXPIRED',
@@ -291,7 +355,12 @@ export class CpuManager {
         pid: t.pid,
         tid: t.tid,
         resource: cpu.id,
-        data: { quantum: q, remaining: me.remaining, preempted: Boolean(rival), queueLength: s.ready.length },
+        data: {
+          quantum: q,
+          remaining: me.remaining,
+          preempted: Boolean(rival),
+          queueLength: s.ready.length,
+        },
       },
     );
     if (!rival) {
@@ -326,7 +395,7 @@ export class CpuManager {
     );
   }
 
-  /** Add the open interval to the CPU's and thread's accumulators. Idempotent at a given instant. */
+  // safe to call twice at the same time
   settle(cpu: Cpu): void {
     const { now } = this.k.s;
     const dt = now - cpu.since;
@@ -344,12 +413,13 @@ export class CpuManager {
     }
   }
 
-  /** Release the CPU and cancel every event that assumed the thread would keep it. */
+  // also cancels the events that expected the thread to keep running
   leaveCpu(cpu: Cpu, why: string, finished = false): void {
     this.settle(cpu);
     const t = this.k.thread(cpu.tid!);
     if (this.policy.id === 'mlfq' && !finished) {
-      // Blocking exactly at the end of the allotment still uses it up. Its timer will never fire.
+      // blocking exactly at the end of the slice still uses it up, and its
+      // timer will never fire
       const q = this.policy.quantum?.(t.level, this.ctx) ?? null;
       if (q !== null && t.sliceUsed >= q) {
         t.sliceUsed = 0;
@@ -368,7 +438,11 @@ export class CpuManager {
     this.requestSchedule();
   }
 
-  private closeSegment(cpu: Cpu, stop: string, remaining: number | null = null): void {
+  private closeSegment(
+    cpu: Cpu,
+    stop: string,
+    remaining: number | null = null,
+  ): void {
     const { s } = this.k;
     if (s.now > cpu.segmentStart) {
       const t = cpu.tid !== null ? s.threads.get(cpu.tid) : undefined;
@@ -390,10 +464,10 @@ export class CpuManager {
     cpu.segmentStart = s.now;
   }
 
-  /** The policy or quantum changed: re-arm timers and reconsider who should run. */
   onConfigChange(): void {
     for (const t of this.k.s.threads.values())
-      if (t.state !== 'TERMINATED') t.level = this.policy.id === 'mlq' ? this.k.proc(t.pid).queueClass : 0;
+      if (t.state !== 'TERMINATED')
+        t.level = this.policy.id === 'mlq' ? this.k.proc(t.pid).queueClass : 0;
     for (const cpu of this.k.s.cpus)
       if (cpu.phase === 'run') {
         this.settle(cpu);

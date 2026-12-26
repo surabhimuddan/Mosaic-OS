@@ -1,4 +1,10 @@
-import { CornerLeftUp, FilePlus, FolderPlus, Pencil, Trash2 } from 'lucide-react';
+import {
+  CornerLeftUp,
+  FilePlus,
+  FolderPlus,
+  Pencil,
+  Trash2,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { PixelIcon } from '../../desktop/PixelIcon';
 import { openApp } from '../../desktop/controller';
@@ -11,25 +17,36 @@ import { Button, DataTable, IconButton, Panel } from '../../ui/controls';
 import { plural } from '../../ui/format';
 import type { FsNode } from '../../workers/protocol';
 
-const join = (dir: string, name: string) => (dir === '/' ? `/${name}` : `${dir}/${name}`);
+const join = (dir: string, name: string) =>
+  dir === '/' ? `/${name}` : `${dir}/${name}`;
 
 export default function FilesApp({ pid, act, params }: AppProps) {
   const nodes = useKernel((s) => s.fs);
   const view = useView();
   const [cwd, setCwd] = useState(params.path ?? '/home');
   const [selected, setSelected] = useState<string | null>(null);
-  /** `from` is fixed when the form opens, whatever is selected or shown by the time it is sent. */
+  // the selection can change while the form is open, so remember the file
   const [naming, setNaming] = useState<{
     op: 'mkdir' | 'touch' | 'rename';
     value: string;
     from: string;
   } | null>(null);
-  const here = nodes.some((n) => n.path === cwd && n.type === 'dir') ? cwd : '/';
+  const here = nodes.some((n) => n.path === cwd && n.type === 'dir')
+    ? cwd
+    : '/';
   const items = useMemo(
     () =>
       nodes
         .filter((n) => n.parent === here && n.path !== '/')
-        .sort((a, b) => (a.type === b.type ? (a.name < b.name ? -1 : 1) : a.type === 'dir' ? -1 : 1)),
+        .sort((a, b) =>
+          a.type === b.type
+            ? a.name < b.name
+              ? -1
+              : 1
+            : a.type === 'dir'
+              ? -1
+              : 1,
+        ),
     [nodes, here],
   );
   const node = nodes.find((n) => n.path === selected && n.parent === here);
@@ -48,20 +65,30 @@ export default function FilesApp({ pid, act, params }: AppProps) {
     setSelected(null);
     setNaming(null);
   };
-  const open = (n: FsNode) => (n.type === 'dir' ? go(n.path) : openApp('editor', { path: n.path }));
+  const open = (n: FsNode) =>
+    n.type === 'dir' ? go(n.path) : openApp('editor', { path: n.path });
   const submitName = async () => {
     if (!naming) return;
     const name = naming.value.trim();
     if (name.includes('/') || name === '.' || name === '..')
-      return notify('This name cannot be used', 'A name may not contain a slash, or be only dots.', 'warn');
+      return notify(
+        'This name cannot be used',
+        'A name may not contain a slash, or be only dots.',
+        'warn',
+      );
     const { op, from } = naming;
-    const target = op === 'rename' ? join(dirName(from), name) : join(from, name);
+    const target =
+      op === 'rename' ? join(dirName(from), name) : join(from, name);
     if (target !== from && nodes.some((n) => n.path === target))
       return notify('This name is taken', `${target} already exists.`, 'warn');
     const ok =
       op === 'rename'
-        ? target === from || (await run({ kind: 'rename', from, to: target }, 'rename'))
-        : await run({ kind: op, path: target }, op === 'mkdir' ? 'create folder' : 'create file');
+        ? target === from ||
+          (await run({ kind: 'rename', from, to: target }, 'rename'))
+        : await run(
+            { kind: op, path: target },
+            op === 'mkdir' ? 'create folder' : 'create file',
+          );
     if (ok) {
       setSelected(target);
       setNaming(null);
@@ -72,20 +99,36 @@ export default function FilesApp({ pid, act, params }: AppProps) {
   return (
     <div className="app">
       <div className="toolbar bar">
-        <IconButton label="Up one folder" disabled={here === '/'} onClick={() => go(parent || '/')}>
+        <IconButton
+          label="Up one folder"
+          disabled={here === '/'}
+          onClick={() => go(parent || '/')}
+        >
           <CornerLeftUp size={16} />
         </IconButton>
         <nav className="crumbs grow" aria-label="Path">
           {crumbs.map((c, i) => (
-            <button key={i} type="button" onClick={() => go(crumbs.slice(0, i + 1).join('/') || '/')}>
+            <button
+              key={i}
+              type="button"
+              onClick={() => go(crumbs.slice(0, i + 1).join('/') || '/')}
+            >
               {c || 'disk'}
             </button>
           ))}
         </nav>
-        <Button onClick={() => setNaming({ op: 'touch', value: 'untitled.txt', from: here })}>
+        <Button
+          onClick={() =>
+            setNaming({ op: 'touch', value: 'untitled.txt', from: here })
+          }
+        >
           <FilePlus size={15} /> New file
         </Button>
-        <Button onClick={() => setNaming({ op: 'mkdir', value: 'folder', from: here })}>
+        <Button
+          onClick={() =>
+            setNaming({ op: 'mkdir', value: 'folder', from: here })
+          }
+        >
           <FolderPlus size={15} /> New folder
         </Button>
       </div>
@@ -112,17 +155,27 @@ export default function FilesApp({ pid, act, params }: AppProps) {
                 autoFocus
                 value={naming.value}
                 onFocus={(e) => e.target.select()}
-                onChange={(e) => setNaming({ ...naming, value: e.target.value })}
+                onChange={(e) =>
+                  setNaming({ ...naming, value: e.target.value })
+                }
                 onKeyDown={(e) => e.key === 'Escape' && setNaming(null)}
               />
             </label>
-            <Button kind="primary" type="submit" disabled={!naming.value.trim()}>
+            <Button
+              kind="primary"
+              type="submit"
+              disabled={!naming.value.trim()}
+            >
               {naming.op === 'rename' ? 'Rename' : 'Create'}
             </Button>
             <Button onClick={() => setNaming(null)}>Cancel</Button>
           </form>
         )}
-        <div className="file-grid" role="group" aria-label={`Contents of ${here}`}>
+        <div
+          className="file-grid"
+          role="group"
+          aria-label={`Contents of ${here}`}
+        >
           {items.map((n) => (
             <button
               key={n.id}
@@ -146,7 +199,16 @@ export default function FilesApp({ pid, act, params }: AppProps) {
                 <Button small kind="primary" onClick={() => open(node)}>
                   Open
                 </Button>
-                <Button small onClick={() => setNaming({ op: 'rename', value: node.name, from: node.path })}>
+                <Button
+                  small
+                  onClick={() =>
+                    setNaming({
+                      op: 'rename',
+                      value: node.name,
+                      from: node.path,
+                    })
+                  }
+                >
                   <Pencil size={13} /> Rename
                 </Button>
                 <Button
@@ -162,7 +224,10 @@ export default function FilesApp({ pid, act, params }: AppProps) {
                       confirm: 'Delete',
                       danger: true,
                       onConfirm: () =>
-                        void run({ kind: 'remove', path: node.path, recursive: true }, 'delete'),
+                        void run(
+                          { kind: 'remove', path: node.path, recursive: true },
+                          'delete',
+                        ),
                     })
                   }
                 >
@@ -176,7 +241,8 @@ export default function FilesApp({ pid, act, params }: AppProps) {
               <dd className="mono">{node.id}</dd>
               <dt>Size</dt>
               <dd className="mono">
-                {plural(node.size, 'byte')} in {plural(node.blocks.length, 'block')}
+                {plural(node.size, 'byte')} in{' '}
+                {plural(node.blocks.length, 'block')}
               </dd>
               <dt>Created, modified</dt>
               <dd className="mono">
@@ -187,11 +253,14 @@ export default function FilesApp({ pid, act, params }: AppProps) {
                   <dt>Allocation</dt>
                   <dd>
                     {node.strategy}
-                    {node.indexBlock !== null && `, index block ${node.indexBlock}`}
+                    {node.indexBlock !== null &&
+                      `, index block ${node.indexBlock}`}
                   </dd>
                   <dt>Blocks</dt>
                   <dd className="mono">
-                    {node.blocks.join(node.strategy === 'linked' ? ' → ' : ', ') || 'none: the file is empty'}
+                    {node.blocks.join(
+                      node.strategy === 'linked' ? ' → ' : ', ',
+                    ) || 'none: the file is empty'}
                   </dd>
                   <dt>Permissions</dt>
                   <dd>
@@ -199,12 +268,18 @@ export default function FilesApp({ pid, act, params }: AppProps) {
                       small
                       onClick={() =>
                         void run(
-                          { kind: 'chmod', path: node.path, writable: !node.writable },
+                          {
+                            kind: 'chmod',
+                            path: node.path,
+                            writable: !node.writable,
+                          },
                           'change permissions',
                         )
                       }
                     >
-                      {node.writable ? 'Read and write. Make read-only' : 'Read-only. Allow writing'}
+                      {node.writable
+                        ? 'Read and write. Make read-only'
+                        : 'Read-only. Allow writing'}
                     </Button>
                   </dd>
                 </>
@@ -247,14 +322,22 @@ function BlockMap({
   }
   return (
     <Panel title={`Disk blocks: ${owner.size} of ${total} in use`}>
-      <div className="block-map" role="img" aria-label={`${owner.size} of ${total} blocks used`}>
+      <div
+        className="block-map"
+        role="img"
+        aria-label={`${owner.size} of ${total} blocks used`}
+      >
         {Array.from({ length: total }, (_, b) => {
           const o = owner.get(b);
           return (
             <i
               key={b}
               className={`${o ? 'used' : ''} ${o?.index ? 'index' : ''} ${o && o.n.id === selected?.id ? 'on' : ''}`}
-              title={o ? `Block ${b}: ${o.n.path}${o.index ? ' (index block)' : ''}` : `Block ${b}: free`}
+              title={
+                o
+                  ? `Block ${b}: ${o.n.path}${o.index ? ' (index block)' : ''}`
+                  : `Block ${b}: free`
+              }
               onClick={() => o && onPick(o.n)}
             />
           );
@@ -271,7 +354,10 @@ function BlockMap({
             label: 'Blocks',
             cell: (n) => (
               <span className="mono small">
-                {[...(n.indexBlock !== null ? [`index ${n.indexBlock}`] : []), ...n.blocks].join(', ') || '–'}
+                {[
+                  ...(n.indexBlock !== null ? [`index ${n.indexBlock}`] : []),
+                  ...n.blocks,
+                ].join(', ') || '–'}
               </span>
             ),
           },

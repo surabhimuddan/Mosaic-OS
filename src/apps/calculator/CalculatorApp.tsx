@@ -27,7 +27,10 @@ const KEYS = [
 
 export default function CalculatorApp({ act }: AppProps) {
   const [text, setText] = useState('');
-  const [result, setResult] = useState<{ value: string; error?: boolean } | null>(null);
+  const [result, setResult] = useState<{
+    value: string;
+    error?: boolean;
+  } | null>(null);
   const [tape, setTape] = useState<string[]>([]);
   const equals = () => {
     if (!text.trim()) return;
@@ -42,7 +45,7 @@ export default function CalculatorApp({ act }: AppProps) {
       setResult({ value: (e as Error).message, error: true });
     }
   };
-  /** Right after "=", a digit starts a new calculation, while an operator goes on with the result. */
+  // after "=" a digit starts over, but an operator continues with the result
   const add = (k: string) => {
     const again = result !== null && !result.error && /^[\d.(]$/.test(k);
     setResult(null);
@@ -55,7 +58,11 @@ export default function CalculatorApp({ act }: AppProps) {
   };
   return (
     <div className="calc">
-      <div className="calc-tape mono small" role="group" aria-label="Previous results">
+      <div
+        className="calc-tape mono small"
+        role="group"
+        aria-label="Previous results"
+      >
         {[...tape].reverse().map((t, i) => (
           <div key={tape.length - i}>{t}</div>
         ))}
@@ -67,14 +74,18 @@ export default function CalculatorApp({ act }: AppProps) {
         spellCheck={false}
         onChange={(e) => {
           const next = e.target.value;
-          if (next.length === text.length + 1 && next.startsWith(text)) return add(next.slice(-1));
+          if (next.length === text.length + 1 && next.startsWith(text))
+            return add(next.slice(-1));
           setText(next);
           setResult(null);
         }}
         onKeyDown={(e) => e.key === 'Enter' && equals()}
         placeholder="2 × (3 + 4)"
       />
-      <div className={`calc-out mono ${result?.error ? 'bad-text' : ''}`} role="status">
+      <div
+        className={`calc-out mono ${result?.error ? 'bad-text' : ''}`}
+        role="status"
+      >
         {result ? (result.error ? result.value : `= ${result.value}`) : ''}
       </div>
       <div className="calc-keys">
@@ -84,7 +95,14 @@ export default function CalculatorApp({ act }: AppProps) {
             type="button"
             className="btn"
             aria-label={
-              { '⌫': 'Backspace', '÷': 'Divide', '×': 'Multiply', '−': 'Minus', '^': 'Power', C: 'Clear' }[k]
+              {
+                '⌫': 'Backspace',
+                '÷': 'Divide',
+                '×': 'Multiply',
+                '−': 'Minus',
+                '^': 'Power',
+                C: 'Clear',
+              }[k]
             }
             onClick={() => press(k)}
           >

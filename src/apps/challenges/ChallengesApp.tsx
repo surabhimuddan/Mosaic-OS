@@ -1,9 +1,21 @@
 import { Check as Tick } from 'lucide-react';
 import { useState } from 'react';
 import type { AppProps } from '../../desktop/registry';
-import { CHALLENGES, type Challenge, type Outcome, type Values } from '../../features/challenges/challenges';
+import {
+  CHALLENGES,
+  type Challenge,
+  type Outcome,
+  type Values,
+} from '../../features/challenges/challenges';
 import { record, useProgress } from '../../stores/progress';
-import { Button, DataTable, NumberField, Panel, Select, TextField } from '../../ui/controls';
+import {
+  Button,
+  DataTable,
+  NumberField,
+  Panel,
+  Select,
+  TextField,
+} from '../../ui/controls';
 
 const LEVEL = ['', 'warm-up', 'solid', 'hard'];
 
@@ -11,7 +23,9 @@ export default function ChallengesApp({ params, act }: AppProps) {
   const [id, setId] = useState(params.challenge ?? CHALLENGES[0].id);
   const progress = useProgress();
   const c = CHALLENGES.find((x) => x.id === id) ?? CHALLENGES[0];
-  const done = CHALLENGES.filter((x) => progress[`challenge:${x.id}`]?.done).length;
+  const done = CHALLENGES.filter(
+    (x) => progress[`challenge:${x.id}`]?.done,
+  ).length;
   return (
     <div className="sidebar-app">
       <nav aria-label="Challenges">
@@ -27,13 +41,21 @@ export default function ChallengesApp({ params, act }: AppProps) {
           >
             <span>{x.title}</span>
             <small>
-              {progress[`challenge:${x.id}`]?.done ? <Tick size={14} aria-label="solved" /> : x.area}
+              {progress[`challenge:${x.id}`]?.done ? (
+                <Tick size={14} aria-label="solved" />
+              ) : (
+                x.area
+              )}
             </small>
           </button>
         ))}
       </nav>
       <div className="page">
-        <Detail key={c.id} c={c} onRun={() => act(`try ${c.id}`, [{ op: 'COMPUTE', ms: 2 }])} />
+        <Detail
+          key={c.id}
+          c={c}
+          onRun={() => act(`try ${c.id}`, [{ op: 'COMPUTE', ms: 2 }])}
+        />
       </div>
     </div>
   );
@@ -56,7 +78,10 @@ function Detail({ c, onRun }: { c: Challenge; onRun: () => void }) {
     try {
       const o = c.evaluate(values);
       setOut(o);
-      record(`challenge:${c.id}`, { correct: o.passed, done: o.passed ? true : undefined });
+      record(`challenge:${c.id}`, {
+        correct: o.passed,
+        done: o.passed ? true : undefined,
+      });
     } catch (e) {
       setOut({ error: (e as Error).message });
     }
@@ -64,7 +89,12 @@ function Detail({ c, onRun }: { c: Challenge; onRun: () => void }) {
   const passed = out && 'passed' in out && out.passed;
   return (
     <>
-      <Panel title={c.title} actions={<span className="tag">{`${c.area}, ${LEVEL[c.difficulty]}`}</span>}>
+      <Panel
+        title={c.title}
+        actions={
+          <span className="tag">{`${c.area}, ${LEVEL[c.difficulty]}`}</span>
+        }
+      >
         <p>{c.scenario}</p>
         {c.given && (
           <DataTable
@@ -137,12 +167,19 @@ function Detail({ c, onRun }: { c: Challenge; onRun: () => void }) {
                 columns={[
                   { key: 'l', label: 'Measured', cell: (m) => m.label },
                   { key: 'v', label: 'Value', num: true, cell: (m) => m.value },
-                  { key: 't', label: 'Target', num: true, cell: (m) => m.target },
+                  {
+                    key: 't',
+                    label: 'Target',
+                    num: true,
+                    cell: (m) => m.target,
+                  },
                   {
                     key: 'o',
                     label: '',
                     cell: (m) => (
-                      <span className={`tag ${m.ok ? 'good' : 'bad'}`}>{m.ok ? 'met' : 'missed'}</span>
+                      <span className={`tag ${m.ok ? 'good' : 'bad'}`}>
+                        {m.ok ? 'met' : 'missed'}
+                      </span>
                     ),
                   },
                 ]}
@@ -150,7 +187,9 @@ function Detail({ c, onRun }: { c: Challenge; onRun: () => void }) {
               />
               {out.note && <p className="muted">{out.note}</p>}
               <p className={`note ${out.passed ? 'good' : 'warn'}`}>
-                {out.passed ? 'Solved. The engine confirms every target.' : 'Not there yet.'}
+                {out.passed
+                  ? 'Solved. The engine confirms every target.'
+                  : 'Not there yet.'}
               </p>
             </>
           )}
@@ -161,11 +200,16 @@ function Detail({ c, onRun }: { c: Challenge; onRun: () => void }) {
           </p>
         ))}
         <div className="row">
-          <Button disabled={hints >= c.hints.length} onClick={() => setHints(hints + 1)}>
+          <Button
+            disabled={hints >= c.hints.length}
+            onClick={() => setHints(hints + 1)}
+          >
             Hint ({c.hints.length - hints} left)
           </Button>
           {!passed && !solved && !gaveUp && (
-            <Button onClick={() => setGaveUp(true)}>Show the explanation</Button>
+            <Button onClick={() => setGaveUp(true)}>
+              Show the explanation
+            </Button>
           )}
         </div>
       </Panel>

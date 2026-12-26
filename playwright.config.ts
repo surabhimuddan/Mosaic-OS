@@ -1,9 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
-/**
- * End-to-end tests against the production build: `npm run build && npm run test:e2e`.
- * Run `npx playwright install chromium` once, or point PLAYWRIGHT_CHROMIUM at an existing Chrome/Chromium.
- */
+// Runs against the production build, so npm run build first.
+// PLAYWRIGHT_CHROMIUM can point to an installed Chrome.
 const PORT = 4179;
 export default defineConfig({
   testDir: 'tests/e2e',
@@ -18,7 +16,9 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${PORT}`,
     actionTimeout: 8_000,
     viewport: { width: 1366, height: 768 },
-    launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined },
+    launchOptions: {
+      executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined,
+    },
   },
   webServer: {
     command: `npm run preview -- --port ${PORT} --strictPort`,

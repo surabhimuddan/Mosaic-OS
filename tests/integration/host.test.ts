@@ -1,12 +1,22 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createRng, nextInt, pick } from '../../src/kernel/core/RandomGenerator';
+import {
+  createRng,
+  nextInt,
+  pick,
+} from '../../src/kernel/core/RandomGenerator';
 import type { Instr } from '../../src/kernel/core/types';
 import { deadlockPair } from '../../src/kernel/shell/Shell';
 import { savedRunSchema } from '../../src/storage/schemas';
 import { BASE_RATE, KernelHost, MAX_SPEED } from '../../src/workers/KernelHost';
-import type { HostApi, HostMessage, HostMethod, HostRequest, HostUpdate } from '../../src/workers/protocol';
+import type {
+  HostApi,
+  HostMessage,
+  HostMethod,
+  HostRequest,
+  HostUpdate,
+} from '../../src/workers/protocol';
 
-/** The host with a hand-cranked clock: no worker, no real time. */
+// manual clock, no worker
 function rig() {
   let now = 0;
   const messages: HostMessage[] = [];
@@ -15,7 +25,10 @@ function rig() {
     () => now,
   );
   let id = 0;
-  const call = <M extends HostMethod>(method: M, args: HostApi[M]['args']): HostApi[M]['result'] => {
+  const call = <M extends HostMethod>(
+    method: M,
+    args: HostApi[M]['args'],
+  ): HostApi[M]['result'] => {
     host.handle({ id: ++id, method, args } as HostRequest);
     const r = messages.find((m) => m.kind === 'response' && m.id === id);
     if (r?.kind !== 'response') throw new Error('no response');
@@ -28,7 +41,8 @@ function rig() {
       host.tick();
     }
   };
-  const updates = () => messages.filter((m): m is HostUpdate => m.kind === 'update');
+  const updates = () =>
+    messages.filter((m): m is HostUpdate => m.kind === 'update');
   return { call, pass, updates, last: () => updates().at(-1)! };
 }
 const work = (ms: number): Instr[] => [{ op: 'COMPUTE', ms }];
@@ -41,7 +55,9 @@ describe('the kernel host', () => {
   });
 
   it('ties virtual time to real time by the chosen speed', () => {
-    h.call('command', { command: { type: 'spawn', spec: { name: 'a', program: work(10_000) } } });
+    h.call('command', {
+      command: { type: 'spawn', spec: { name: 'a', program: work(10_000) } },
+    });
     h.call('play', { playing: true });
     h.pass(1000);
     expect(h.last().view.now).toBe(BASE_RATE);
@@ -62,13 +78,19 @@ describe('the kernel host', () => {
         r.call('command', {
           command: {
             type: 'spawn',
-            spec: { name, pages: 4, program: [...work(9 + n), { op: 'MEM', addr: 2048 }, ...work(5)] },
+            spec: {
+              name,
+              pages: 4,
+              program: [...work(9 + n), { op: 'MEM', addr: 2048 }, ...work(5)],
+            },
           },
         });
       r.call('speed', { speed });
       r.call('play', { playing: true });
       r.pass(speed === MAX_SPEED ? 500 : 8000);
-      return r.updates().flatMap((u) => u.log.map((e) => `${e.time} ${e.type} ${e.message}`));
+      return r
+        .updates()
+        .flatMap((u) => u.log.map((e) => `${e.time} ${e.type} ${e.message}`));
     };
     const slow = at(1);
     const fast = at(MAX_SPEED);
@@ -78,7 +100,9 @@ describe('the kernel host', () => {
   });
 
   it('sends each log entry once', () => {
-    h.call('command', { command: { type: 'spawn', spec: { name: 'a', program: work(80) } } });
+    h.call('command', {
+      command: { type: 'spawn', spec: { name: 'a', program: work(80) } },
+    });
     h.call('play', { playing: true });
     h.pass(6000);
     const ids = h.updates().flatMap((u) => u.log.map((e) => e.seq));
@@ -87,7 +111,9 @@ describe('the kernel host', () => {
   });
 
   it('peeks at the past without disturbing the present', () => {
-    h.call('command', { command: { type: 'spawn', spec: { name: 'a', program: work(12) } } });
+    h.call('command', {
+      command: { type: 'spawn', spec: { name: 'a', program: work(12) } },
+    });
     h.call('play', { playing: true });
     h.pass(2000);
     h.call('play', { playing: false });
@@ -101,7 +127,8 @@ describe('the kernel host', () => {
   });
 
   it('saves a run that survives JSON and validation, and restores it exactly', () => {
-    for (const spec of deadlockPair()) h.call('command', { command: { type: 'spawn', spec } });
+    for (const spec of deadlockPair())
+      h.call('command', { command: { type: 'spawn', spec } });
     h.call('play', { playing: true });
     h.pass(3000);
     const saved = h.call('save', { name: 'stuck' });
@@ -111,16 +138,24 @@ describe('the kernel host', () => {
     expect(h.last().view.deadlock).toHaveLength(2);
     expect(other.last().view.deadlock).toEqual(h.last().view.deadlock);
     expect(other.last().reset).toBe(true);
-    expect(other.call('restore', { run: { ...copy, fingerprint: 'nonsense' } })).toEqual({ exact: false });
+    expect(
+      other.call('restore', { run: { ...copy, fingerprint: 'nonsense' } }),
+    ).toEqual({ exact: false });
   });
 
   it('branches from the past into an independent machine', () => {
-    h.call('command', { command: { type: 'spawn', spec: { name: 'a', program: work(30) } } });
+    h.call('command', {
+      command: { type: 'spawn', spec: { name: 'a', program: work(30) } },
+    });
     h.call('play', { playing: true });
     h.pass(3000);
     const epoch = h.last().epoch;
     h.call('branch', { step: 3 });
-    expect(h.last()).toMatchObject({ epoch: epoch + 1, reset: true, playing: false });
+    expect(h.last()).toMatchObject({
+      epoch: epoch + 1,
+      reset: true,
+      playing: false,
+    });
     expect(h.last().view.step).toBe(3);
     h.call('play', { playing: true });
     h.pass(1000);
@@ -130,18 +165,27 @@ describe('the kernel host', () => {
 
   it('runs terminal lines, reads files and reports errors as answers', () => {
     const line = (l: string) =>
-      h.call('shell', { term: 't', pid: 0, line: l, date: 'today' }).output.join('\n');
+      h
+        .call('shell', { term: 't', pid: 0, line: l, date: 'today' })
+        .output.join('\n');
     line('echo hello > /note.txt');
     expect(h.call('readFile', { path: '/note.txt' })).toBe('hello');
     expect(h.last().fs?.some((f) => f.path === '/note.txt')).toBe(true);
-    expect(h.call('image', {}).files).toContainEqual({ path: '/note.txt', content: 'hello' });
+    expect(h.call('image', {}).files).toContainEqual({
+      path: '/note.txt',
+      content: 'hello',
+    });
     expect(() => h.call('readFile', { path: '/missing' })).toThrow(/missing/);
-    expect(h.call('invariants', {}).every((i) => i.violations.length === 0)).toBe(true);
+    expect(
+      h.call('invariants', {}).every((i) => i.violations.length === 0),
+    ).toBe(true);
   });
 
   it('a terminal that stays open tells the current date, not the one it was opened on', () => {
     const date = (d: string) =>
-      h.call('shell', { term: 't', pid: 0, line: 'date', date: d }).output.join('\n');
+      h
+        .call('shell', { term: 't', pid: 0, line: 'date', date: d })
+        .output.join('\n');
     expect(date('Monday')).toContain('Monday');
     expect(date('Tuesday')).toContain('Tuesday');
   });
@@ -154,7 +198,10 @@ describe('the kernel host', () => {
         { path: '/small', content: 'ok' },
       ],
     };
-    const { lost } = h.call('boot', { config: { fsBlocks: 16, fsBlockSize: 64 }, image });
+    const { lost } = h.call('boot', {
+      config: { fsBlocks: 16, fsBlockSize: 64 },
+      image,
+    });
     expect(lost).toEqual([expect.stringContaining('/big')]);
     expect(h.call('readFile', { path: '/small' })).toBe('ok');
   });
@@ -193,9 +240,17 @@ describe('the kernel host', () => {
       const m = rig();
       const done: string[] = [];
       const step = () => nextInt(r, 0, m.last().view.step);
-      m.call('boot', { config: { seed, frames: 12, init: true, cores: nextInt(r, 1, 2) } });
+      m.call('boot', {
+        config: { seed, frames: 12, init: true, cores: nextInt(r, 1, 2) },
+      });
       const actions = {
-        shell: () => m.call('shell', { term: 't', pid: 1, line: pick(r, lines), date: 'today' }),
+        shell: () =>
+          m.call('shell', {
+            term: 't',
+            pid: 1,
+            line: pick(r, lines),
+            date: 'today',
+          }),
         play: () => m.call('play', { playing: nextInt(r, 0, 3) > 0 }),
         pass: () => m.pass(nextInt(r, 1, 30) * 50),
         speed: () => m.call('speed', { speed: pick(r, [1, 5, 20]) }),
@@ -203,7 +258,10 @@ describe('the kernel host', () => {
         stepInstruction: () => m.call('stepInstruction', {}),
         peek: () => m.call('peek', { step: step() }),
         branch: () => m.call('branch', { step: step() }),
-        replay: () => expect(m.call('restore', { run: m.call('save', { name: 'x' }) }).exact).toBe(true),
+        replay: () =>
+          expect(
+            m.call('restore', { run: m.call('save', { name: 'x' }) }).exact,
+          ).toBe(true),
       };
       const names = Object.keys(actions) as (keyof typeof actions)[];
       for (let i = 0; i < 60; i++) {
@@ -214,7 +272,9 @@ describe('the kernel host', () => {
         try {
           actions[name]();
           expect(m.last().panic).toBeNull();
-          expect(m.call('invariants', {}).filter((x) => x.violations.length)).toEqual([]);
+          expect(
+            m.call('invariants', {}).filter((x) => x.violations.length),
+          ).toEqual([]);
         } catch (e) {
           throw new Error(`${where}: ${(e as Error).message}`, { cause: e });
         }

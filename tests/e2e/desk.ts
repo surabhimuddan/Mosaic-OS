@@ -1,12 +1,20 @@
-import { expect, test as base, type Locator, type Page } from '@playwright/test';
+import {
+  expect,
+  test as base,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 
-/** Every test also fails on an uncaught error or a console error, whatever it was checking. */
+// fail on any console error too
 export const test = base.extend<{ quiet: void }>({
   quiet: [
     async ({ page }, use) => {
       const problems: string[] = [];
       page.on('pageerror', (e) => problems.push(e.message));
-      page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
+      page.on(
+        'console',
+        (m) => m.type() === 'error' && problems.push(m.text()),
+      );
       await use();
       expect(problems).toEqual([]);
     },
@@ -17,7 +25,6 @@ export { expect };
 
 declare global {
   interface Window {
-    /** What the security policy has refused so far, see `watchPolicy`. */
     blocked: string[];
   }
 }
@@ -29,7 +36,7 @@ export const watchPolicy = (page: Page) =>
     );
   });
 
-/** Leave the boot screen, which may finish before the click lands, and wait for the desktop. */
+// the boot screen can be gone before the click lands
 export async function skipBoot(page: Page): Promise<void> {
   await page
     .getByRole('button', { name: 'Skip' })

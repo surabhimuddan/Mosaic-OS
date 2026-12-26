@@ -10,14 +10,12 @@ export interface Inode {
   size: number;
   createdAt: number;
   modifiedAt: number;
-  /** Simplified permissions: owner read and write only. */
   readable: boolean;
   writable: boolean;
   extent: Extent;
   strategy: FileAllocationId;
-  /** File contents. The block list models where these bytes would live on disk. */
   content: string;
-  /** Directory entries: name to inode id. */
+  // name -> inode id
   entries: Record<string, number>;
 }
 
@@ -27,13 +25,21 @@ export interface FsState {
   inodes: Map<number, Inode>;
   root: number;
   nextInode: number;
-  /** Bumped by every mutation, so the host knows when to persist. */
+  // goes up on every change, so the host knows when to save
   version: number;
 }
 
 export class FsError extends Error {
   constructor(
-    readonly code: 'ENOENT' | 'EEXIST' | 'ENOTDIR' | 'EISDIR' | 'ENOTEMPTY' | 'ENOSPC' | 'EACCES' | 'EINVAL',
+    readonly code:
+      | 'ENOENT'
+      | 'EEXIST'
+      | 'ENOTDIR'
+      | 'EISDIR'
+      | 'ENOTEMPTY'
+      | 'ENOSPC'
+      | 'EACCES'
+      | 'EINVAL',
     message: string,
   ) {
     super(message);
@@ -42,10 +48,11 @@ export class FsError extends Error {
 
 const MAX_FILE_BYTES = 256 * 1024;
 const encoder = new TextEncoder();
-/** Files and directories are limited separately; stored images and backups have the same limits. */
+// saved images and backups use the same limits
 export const MAX_NODES = 500;
-/** `__proto__` cannot be an ordinary key of a plain object, so it cannot be a directory entry. */
-const validName = (name: string) => /^[^/\0]{1,64}$/.test(name) && name !== '__proto__';
+// __proto__ can't be a normal key of a plain object
+const validName = (name: string) =>
+  /^[^/\0]{1,64}$/.test(name) && name !== '__proto__';
 
 export function createFs(blocks: number, blockSize: number): FsState {
   const root: Inode = {
@@ -73,10 +80,11 @@ export function createFs(blocks: number, blockSize: number): FsState {
   };
 }
 
-/** Resolve `path` against `cwd` into a clean absolute path. */
 export function normalizePath(path: string, cwd = '/'): string {
   const out: string[] = [];
-  for (const part of (path.startsWith('/') ? path : `${cwd}/${path}`).split('/')) {
+  for (const part of (path.startsWith('/') ? path : `${cwd}/${path}`).split(
+    '/',
+  )) {
     if (part === '' || part === '.') continue;
     if (part === '..') out.pop();
     else out.push(part);
@@ -87,27 +95,35 @@ export function normalizePath(path: string, cwd = '/'): string {
 export const baseName = (p: string) => p.slice(p.lastIndexOf('/') + 1);
 export const dirName = (p: string) => p.slice(0, p.lastIndexOf('/')) || '/';
 
-/** Directory tree over a block-mapped virtual disk. Directory entries are not charged blocks. */
+// directory entries use no blocks
 export class VirtualFileSystem {
   constructor(
     private readonly fs: FsState,
-    /** Mounting an image ignores permissions, as an installer does. */
+    // for mounting an image
     private readonly superuser = false,
   ) {}
 
   private needWritable(n: Inode): void {
     if (!n.writable && !this.superuser)
-      throw new FsError('EACCES', `${n.id === this.fs.root ? '/' : n.name} is read-only`);
+      throw new FsError(
+        'EACCES',
+        `${n.id === this.fs.root ? '/' : n.name} is read-only`,
+      );
   }
 
   private checkPath(path: string): void {
-    if (path.length > MAX_PATH) throw new FsError('EINVAL', `a path may have at most ${MAX_PATH} characters`);
+    if (path.length > MAX_PATH)
+      throw new FsError(
+        'EINVAL',
+        `a path may have at most ${MAX_PATH} characters`,
+      );
   }
 
   lookup(path: string): Inode | null {
     let node = this.fs.inodes.get(this.fs.root)!;
     for (const part of normalizePath(path).split('/').filter(Boolean)) {
-      if (node.type !== 'dir' || !Object.hasOwn(node.entries, part)) return null;
+      if (node.type !== 'dir' || !Object.hasOwn(node.entries, part))
+        return null;
       node = this.fs.inodes.get(node.entries[part])!;
     }
     return node;
@@ -115,25 +131,35 @@ export class VirtualFileSystem {
 
   get(path: string): Inode {
     const n = this.lookup(path);
-    if (!n) throw new FsError('ENOENT', `${normalizePath(path)}: no such file or directory`);
+    if (!n)
+      throw new FsError(
+        'ENOENT',
+        `${normalizePath(path)}: no such file or directory`,
+      );
     return n;
   }
 
   getDir(path: string): Inode {
     const n = this.get(path);
-    if (n.type !== 'dir') throw new FsError('ENOTDIR', `${normalizePath(path)} is not a directory`);
+    if (n.type !== 'dir')
+      throw new FsError('ENOTDIR', `${normalizePath(path)} is not a directory`);
     return n;
   }
 
   getFile(path: string): Inode {
     const n = this.get(path);
-    if (n.type !== 'file') throw new FsError('EISDIR', `${normalizePath(path)} is a directory`);
+    if (n.type !== 'file')
+      throw new FsError('EISDIR', `${normalizePath(path)} is a directory`);
     return n;
   }
 
   pathOf(id: number): string {
     const parts: string[] = [];
-    for (let n = this.fs.inodes.get(id); n && n.id !== this.fs.root; n = this.fs.inodes.get(n.parent))
+    for (
+      let n = this.fs.inodes.get(id);
+      n && n.id !== this.fs.root;
+      n = this.fs.inodes.get(n.parent)
+    )
       parts.unshift(n.name);
     return `/${parts.join('/')}`;
   }
@@ -141,19 +167,35 @@ export class VirtualFileSystem {
   list(path: string): Inode[] {
     return Object.values(this.getDir(path).entries)
       .map((id) => this.fs.inodes.get(id)!)
-      .sort((a, b) => (a.type === b.type ? (a.name < b.name ? -1 : 1) : a.type === 'dir' ? -1 : 1));
+      .sort((a, b) =>
+        a.type === b.type
+          ? a.name < b.name
+            ? -1
+            : 1
+          : a.type === 'dir'
+            ? -1
+            : 1,
+      );
   }
 
-  create(path: string, type: 'file' | 'dir', now: number, strategy: FileAllocationId): Inode {
+  create(
+    path: string,
+    type: 'file' | 'dir',
+    now: number,
+    strategy: FileAllocationId,
+  ): Inode {
     const abs = normalizePath(path);
     const name = baseName(abs);
-    if (!validName(name)) throw new FsError('EINVAL', `"${name}" is not a valid name`);
+    if (!validName(name))
+      throw new FsError('EINVAL', `"${name}" is not a valid name`);
     this.checkPath(abs);
     const parent = this.getDir(dirName(abs));
-    if (Object.hasOwn(parent.entries, name)) throw new FsError('EEXIST', `${abs} already exists`);
+    if (Object.hasOwn(parent.entries, name))
+      throw new FsError('EEXIST', `${abs} already exists`);
     this.needWritable(parent);
     let same = 0;
-    for (const n of this.fs.inodes.values()) if (n.type === type && n.id !== this.fs.root) same++;
+    for (const n of this.fs.inodes.values())
+      if (n.type === type && n.id !== this.fs.root) same++;
     if (same >= MAX_NODES)
       throw new FsError(
         'ENOSPC',
@@ -181,14 +223,24 @@ export class VirtualFileSystem {
     return node;
   }
 
-  /** Replace a file's contents. Atomic: when the new contents do not fit, the old file is untouched. */
-  write(id: number, content: string, now: number, strategy: FileAllocationId): Inode {
+  // the old file stays if the new content doesn't fit
+  write(
+    id: number,
+    content: string,
+    now: number,
+    strategy: FileAllocationId,
+  ): Inode {
     const node = this.fs.inodes.get(id);
     if (!node) throw new FsError('ENOENT', 'the file was deleted');
-    if (node.type !== 'file') throw new FsError('EISDIR', `${node.name} is a directory`);
+    if (node.type !== 'file')
+      throw new FsError('EISDIR', `${node.name} is a directory`);
     this.needWritable(node);
     const size = encoder.encode(content).length;
-    if (size > MAX_FILE_BYTES) throw new FsError('ENOSPC', `files are limited to ${MAX_FILE_BYTES} bytes`);
+    if (size > MAX_FILE_BYTES)
+      throw new FsError(
+        'ENOSPC',
+        `files are limited to ${MAX_FILE_BYTES} bytes`,
+      );
     const count = Math.ceil(size / this.fs.blockSize);
     if (count !== node.extent.blocks.length || strategy !== node.strategy) {
       const trial = [...this.fs.bitmap];
@@ -209,10 +261,12 @@ export class VirtualFileSystem {
 
   remove(path: string, recursive = false): number {
     const node = this.get(path);
-    if (node.id === this.fs.root) throw new FsError('EINVAL', 'the root directory cannot be removed');
+    if (node.id === this.fs.root)
+      throw new FsError('EINVAL', 'the root directory cannot be removed');
     const children = Object.values(node.entries);
-    if (children.length && !recursive) throw new FsError('ENOTEMPTY', `${normalizePath(path)} is not empty`);
-    // All or nothing: a protected file deep inside keeps its whole folder.
+    if (children.length && !recursive)
+      throw new FsError('ENOTEMPTY', `${normalizePath(path)} is not empty`);
+    // all or nothing: a protected file deep inside keeps the whole folder
     const check = (n: Inode) => {
       this.needWritable(n);
       for (const id of Object.values(n.entries)) check(this.fs.inodes.get(id)!);
@@ -237,18 +291,24 @@ export class VirtualFileSystem {
     const node = this.get(from);
     const target = normalizePath(to);
     const name = baseName(target);
-    if (node.id === this.fs.root) throw new FsError('EINVAL', 'the root directory cannot be renamed');
-    if (!validName(name)) throw new FsError('EINVAL', `"${name}" is not a valid name`);
+    if (node.id === this.fs.root)
+      throw new FsError('EINVAL', 'the root directory cannot be renamed');
+    if (!validName(name))
+      throw new FsError('EINVAL', `"${name}" is not a valid name`);
     const deepest = (n: Inode): number =>
       Math.max(
         0,
-        ...Object.entries(n.entries).map(([e, id]) => 1 + e.length + deepest(this.fs.inodes.get(id)!)),
+        ...Object.entries(n.entries).map(
+          ([e, id]) => 1 + e.length + deepest(this.fs.inodes.get(id)!),
+        ),
       );
     this.checkPath(target.padEnd(target.length + deepest(node)));
     const parent = this.getDir(dirName(target));
-    if (Object.hasOwn(parent.entries, name)) throw new FsError('EEXIST', `${target} already exists`);
+    if (Object.hasOwn(parent.entries, name))
+      throw new FsError('EEXIST', `${target} already exists`);
     for (let p: Inode = parent; ; p = this.fs.inodes.get(p.parent)!) {
-      if (p.id === node.id) throw new FsError('EINVAL', 'a directory cannot be moved into itself');
+      if (p.id === node.id)
+        throw new FsError('EINVAL', 'a directory cannot be moved into itself');
       if (p.id === this.fs.root) break;
     }
     this.needWritable(parent);
@@ -267,11 +327,11 @@ export class VirtualFileSystem {
   }
 }
 
-/** A portable image: paths and contents, no blocks. Restoring re-runs allocation, so an import cannot corrupt the bitmap. */
+// Paths and contents without blocks. Restoring allocates again, so a bad import
+// can't break the bitmap.
 export interface FsImage {
   dirs: string[];
   files: { path: string; content: string }[];
-  /** Paths that may not be written to. */
   readonly?: string[];
 }
 
@@ -293,15 +353,20 @@ export function exportImage(fs: FsState): FsImage {
   return readonly.length ? { ...image, readonly } : image;
 }
 
-/** Returns what could not be restored, one message per path. */
-export function importImage(fs: FsState, image: FsImage, preferred: FileAllocationId): string[] {
+// returns one message per path that couldn't be restored
+export function importImage(
+  fs: FsState,
+  image: FsImage,
+  preferred: FileAllocationId,
+): string[] {
   const v = new VirtualFileSystem(fs, true);
-  // Index blocks take extra space, so a nearly full disk may only fit again without them.
+  // index blocks need extra space, a nearly full disk may only fit without them
   const needed = image.files.reduce((sum, f) => {
     const blocks = Math.ceil(encoder.encode(f.content).length / fs.blockSize);
     return sum + blocks + (preferred === 'indexed' && blocks ? 1 : 0);
   }, 0);
-  const strategy = needed > fs.bitmap.length - v.usedBlocks() ? 'linked' : preferred;
+  const strategy =
+    needed > fs.bitmap.length - v.usedBlocks() ? 'linked' : preferred;
   const errors: string[] = [];
   const attempt = (path: string, fn: () => void) => {
     try {
@@ -310,7 +375,8 @@ export function importImage(fs: FsState, image: FsImage, preferred: FileAllocati
       errors.push(`${path}: ${(e as Error).message}`);
     }
   };
-  for (const d of image.dirs) if (!v.lookup(d)) attempt(d, () => v.create(d, 'dir', 0, strategy));
+  for (const d of image.dirs)
+    if (!v.lookup(d)) attempt(d, () => v.create(d, 'dir', 0, strategy));
   for (const f of image.files)
     attempt(f.path, () => {
       const node = v.lookup(f.path) ?? v.create(f.path, 'file', 0, strategy);

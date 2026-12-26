@@ -1,6 +1,6 @@
 import type { LogEvent, LogType } from '../../kernel/core/EventTypes';
 
-/** Bookkeeping that would drown the plot. The Kernel Inspector shows everything. */
+// too noisy for x-ray, the inspector shows them
 const QUIET: ReadonlySet<LogType> = new Set<LogType>([
   'TLB_HIT',
   'TLB_MISS',
@@ -11,17 +11,15 @@ const QUIET: ReadonlySet<LogType> = new Set<LogType>([
   'TIME_QUANTUM_EXPIRED',
 ]);
 
-/**
- * The chain of events behind a process's latest activity: from the user action (or its creation) that
- * started it to now. These are the kernel's own log entries, in order, and nothing else.
- */
+// events of a process since its last user input, or since it was created
 export function storyFor(log: LogEvent[], pid: number, limit = 80): LogEvent[] {
   let start = -1;
   for (let i = log.length - 1; i >= 0; i--) {
     const e = log[i];
     if (
       e.pid === pid &&
-      (e.type === 'PROCESS_CREATED' || (e.type === 'INTERRUPT_HANDLED' && e.resource === 'keyboard'))
+      (e.type === 'PROCESS_CREATED' ||
+        (e.type === 'INTERRUPT_HANDLED' && e.resource === 'keyboard'))
     ) {
       start = i;
       break;

@@ -1,5 +1,10 @@
 import { useMemo, useState } from 'react';
-import { buddyAllocate, buddyFree, createBuddy, type BuddyState } from '../../kernel/memory/BuddyAllocator';
+import {
+  buddyAllocate,
+  buddyFree,
+  createBuddy,
+  type BuddyState,
+} from '../../kernel/memory/BuddyAllocator';
 import {
   FIT_NAMES,
   FIT_STRATEGIES,
@@ -15,7 +20,14 @@ import {
 } from '../../kernel/memory/ContiguousAllocation';
 import { Hint } from '../../ui/Hint';
 import { Bars } from '../../ui/charts';
-import { Button, DataTable, NumberField, Panel, Select, Stats } from '../../ui/controls';
+import {
+  Button,
+  DataTable,
+  NumberField,
+  Panel,
+  Select,
+  Stats,
+} from '../../ui/controls';
 import { hue, num, pct } from '../../ui/format';
 
 interface Bar {
@@ -25,9 +37,10 @@ interface Bar {
   requested: number;
 }
 
-const ownerHue = (owner: string) => hue([...owner].reduce((a, c) => a + c.charCodeAt(0), 0) - 65);
+const ownerHue = (owner: string) =>
+  hue([...owner].reduce((a, c) => a + c.charCodeAt(0), 0) - 65);
 
-/** Memory drawn to scale. The hatched end of a block is internal fragmentation. */
+// hatched = internal fragmentation
 function MemoryBar({
   blocks,
   total,
@@ -39,7 +52,11 @@ function MemoryBar({
 }) {
   return (
     <div>
-      <div className="mem-map" role="group" aria-label={`Memory of ${total} KB`}>
+      <div
+        className="mem-map"
+        role="group"
+        aria-label={`Memory of ${total} KB`}
+      >
         {blocks.map((b) => {
           const waste = b.owner ? b.size - b.requested : 0;
           const label = b.owner
@@ -53,7 +70,11 @@ function MemoryBar({
               style={{
                 flexGrow: b.size,
                 ['--cell' as string]:
-                  b.owner === 'kernel' ? 'var(--c0)' : b.owner ? ownerHue(b.owner) : undefined,
+                  b.owner === 'kernel'
+                    ? 'var(--c0)'
+                    : b.owner
+                      ? ownerHue(b.owner)
+                      : undefined,
               }}
               title={label}
               aria-label={label}
@@ -61,7 +82,9 @@ function MemoryBar({
               onClick={() => b.owner && onPick?.(b.owner)}
             >
               <strong>{b.owner ?? 'free'}</strong> <small>{b.size}</small>
-              {waste > 0 && <i style={{ width: `${(100 * waste) / b.size}%` }} />}
+              {waste > 0 && (
+                <i style={{ width: `${(100 * waste) / b.size}%` }} />
+              )}
             </button>
           );
         })}
@@ -84,7 +107,7 @@ const START: MemoryOp[] = [
   { type: 'free', id: 'B' },
   { type: 'free', id: 'D' },
 ];
-/** A to Z, then P26, P27, … */
+// A..Z, then P26, P27, ...
 export function nextName(used: Set<string>): string {
   for (let i = 0; ; i++) {
     const name = i < 26 ? String.fromCharCode(65 + i) : `P${i}`;
@@ -94,8 +117,12 @@ export function nextName(used: Set<string>): string {
 
 export type MemoryStep = MemoryOp | { type: 'compact' };
 
-/** The whole history under one strategy, so that changing the strategy replays the same requests. */
-export function replaySteps(steps: MemoryStep[], strategy: FitStrategy, unit: number) {
+// replays the same requests when the strategy changes
+export function replaySteps(
+  steps: MemoryStep[],
+  strategy: FitStrategy,
+  unit: number,
+) {
   let s: ContiguousState = createContiguous(TOTAL, unit);
   const log: { text: string; ok: boolean }[] = [];
   let moved = 0;
@@ -104,14 +131,19 @@ export function replaySteps(steps: MemoryStep[], strategy: FitStrategy, unit: nu
       const c = compact(s);
       s = c.state;
       moved += c.moved;
-      log.push({ ok: true, text: `Compaction moved ${c.moved} KB and merged all holes` });
+      log.push({
+        ok: true,
+        text: `Compaction moved ${c.moved} KB and merged all holes`,
+      });
     } else if (o.type === 'free') {
-      // Freed under the strategy it was placed with; under this one the request may have been refused.
+      // this strategy may have refused the request
       const there = s.blocks.some((b) => b.owner === o.id);
       if (there) s = release(s, o.id);
       log.push({
         ok: true,
-        text: there ? `Freed ${o.id}` : `${o.id} was refused, so there is nothing to free`,
+        text: there
+          ? `Freed ${o.id}`
+          : `${o.id} was refused, so there is nothing to free`,
       });
     } else {
       const r = allocate(s, o.id, o.size, strategy);
@@ -132,7 +164,10 @@ export function Contiguous() {
   const [strategy, setStrategy] = useState<FitStrategy>('first');
   const [unit, setUnit] = useState('1');
   const [size, setSize] = useState(70);
-  const view = useMemo(() => replaySteps(ops, strategy, Number(unit)), [ops, strategy, unit]);
+  const view = useMemo(
+    () => replaySteps(ops, strategy, Number(unit)),
+    [ops, strategy, unit],
+  );
   const used = new Set(ops.flatMap((o) => (o.type === 'alloc' ? [o.id] : [])));
   const all = useMemo(() => {
     const requests = ops.filter((o) => o.type !== 'compact');
@@ -146,16 +181,33 @@ export function Contiguous() {
           label="Strategy"
           value={strategy}
           onChange={setStrategy}
-          options={FIT_STRATEGIES.map((value) => ({ value, label: FIT_NAMES[value] }))}
+          options={FIT_STRATEGIES.map((value) => ({
+            value,
+            label: FIT_NAMES[value],
+          }))}
         />
         <Select
           label="Allocation unit"
           value={unit}
           onChange={setUnit}
-          options={['1', '16', '64'].map((value) => ({ value, label: `${value} KB` }))}
+          options={['1', '16', '64'].map((value) => ({
+            value,
+            label: `${value} KB`,
+          }))}
         />
-        <NumberField label="New process (KB)" value={size} min={1} max={TOTAL} onChange={setSize} />
-        <Button kind="primary" onClick={() => setOps([...ops, { type: 'alloc', id: nextName(used), size }])}>
+        <NumberField
+          label="New process (KB)"
+          value={size}
+          min={1}
+          max={TOTAL}
+          onChange={setSize}
+        />
+        <Button
+          kind="primary"
+          onClick={() =>
+            setOps([...ops, { type: 'alloc', id: nextName(used), size }])
+          }
+        >
           Allocate
         </Button>
         <Button
@@ -182,13 +234,17 @@ export function Contiguous() {
           ]}
         />
         <Hint>
-          Select a block to free it; neighbouring holes merge at once. External fragmentation here is 1 −
-          largest hole / free memory: 0% means all free memory is in one piece.
+          Select a block to free it; neighbouring holes merge at once. External
+          fragmentation here is 1 − largest hole / free memory: 0% means all
+          free memory is in one piece.
         </Hint>
       </Panel>
       <div className="cols wide">
         <Panel title="What happened">
-          <ol className="plain small" style={{ maxHeight: 220, overflow: 'auto' }}>
+          <ol
+            className="plain small"
+            style={{ maxHeight: 220, overflow: 'auto' }}
+          >
             {[...view.log].reverse().map((l, i) => (
               <li key={i} className={l.ok ? '' : 'bad-text'}>
                 {l.text}
@@ -199,10 +255,24 @@ export function Contiguous() {
         <Panel title="The same requests under each strategy (no compaction)">
           <DataTable
             columns={[
-              { key: 's', label: 'Strategy', cell: (r) => FIT_NAMES[r.strategy] },
+              {
+                key: 's',
+                label: 'Strategy',
+                cell: (r) => FIT_NAMES[r.strategy],
+              },
               { key: 'f', label: 'Refused', num: true, cell: (r) => r.failed },
-              { key: 'p', label: 'Holes examined', num: true, cell: (r) => r.probes },
-              { key: 'e', label: 'Mean ext. fragm.', num: true, cell: (r) => pct(r.meanExternalIndex) },
+              {
+                key: 'p',
+                label: 'Holes examined',
+                num: true,
+                cell: (r) => r.probes,
+              },
+              {
+                key: 'e',
+                label: 'Mean ext. fragm.',
+                num: true,
+                cell: (r) => pct(r.meanExternalIndex),
+              },
             ]}
             rows={all}
             rowKey={(r) => r.strategy}
@@ -219,12 +289,17 @@ const EMPTY_BUDDY = {
 };
 
 export function Buddy() {
-  const [states, setStates] = useState<{ s: BuddyState; text: string }[]>([EMPTY_BUDDY]);
+  const [states, setStates] = useState<{ s: BuddyState; text: string }[]>([
+    EMPTY_BUDDY,
+  ]);
   const [size, setSize] = useState(100);
   const [error, setError] = useState<string | null>(null);
   const { s, text } = states[states.length - 1];
   const owners = new Set(s.blocks.filter((b) => b.owner).map((b) => b.owner!));
-  const lost = s.blocks.reduce((a, b) => a + (b.owner ? b.size - b.requested : 0), 0);
+  const lost = s.blocks.reduce(
+    (a, b) => a + (b.owner ? b.size - b.requested : 0),
+    0,
+  );
   const push = (next: { s: BuddyState; text: string }) => {
     setStates([...states, next].slice(-100));
     setError(null);
@@ -232,7 +307,13 @@ export function Buddy() {
   return (
     <div className="page">
       <div className="toolbar">
-        <NumberField label="Request (KB)" value={size} min={1} max={1024} onChange={setSize} />
+        <NumberField
+          label="Request (KB)"
+          value={size}
+          min={1}
+          max={1024}
+          onChange={setSize}
+        />
         <Button
           kind="primary"
           onClick={() => {
@@ -278,21 +359,29 @@ export function Buddy() {
           items={[
             ['blocks', s.blocks.length],
             ['internal fragmentation (KB)', lost],
-            ['free (KB)', s.blocks.reduce((a, b) => a + (b.owner ? 0 : b.size), 0)],
+            [
+              'free (KB)',
+              s.blocks.reduce((a, b) => a + (b.owner ? 0 : b.size), 0),
+            ],
           ]}
         />
       </Panel>
       <Panel title="Free lists by size">
         <Bars
           title="Free blocks"
-          items={Array.from({ length: Math.log2(s.total / s.min) + 1 }, (_, i) => s.min * 2 ** i).map(
-            (z) => ({ label: `${z} KB`, value: s.blocks.filter((b) => !b.owner && b.size === z).length }),
-          )}
+          items={Array.from(
+            { length: Math.log2(s.total / s.min) + 1 },
+            (_, i) => s.min * 2 ** i,
+          ).map((z) => ({
+            label: `${z} KB`,
+            value: s.blocks.filter((b) => !b.owner && b.size === z).length,
+          }))}
           format={(v) => num(v)}
         />
         <Hint>
-          Two blocks are buddies when their addresses differ only in the bit equal to their size: buddy =
-          start XOR size. That test makes merging fast, and rounding up is the price.
+          Two blocks are buddies when their addresses differ only in the bit
+          equal to their size: buddy = start XOR size. That test makes merging
+          fast, and rounding up is the price.
         </Hint>
       </Panel>
     </div>

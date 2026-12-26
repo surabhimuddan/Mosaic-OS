@@ -10,9 +10,16 @@ import { firstWrite } from './facts';
 import type { Lab } from './types';
 
 const pc = (variant: 'semaphores' | 'wrong-order' | 'unprotected') =>
-  explore(producerConsumerProblem({ producers: 1, consumers: 1, capacity: 2, items: 3, variant }));
+  explore(
+    producerConsumerProblem({
+      producers: 1,
+      consumers: 1,
+      capacity: 2,
+      items: 3,
+      variant,
+    }),
+  );
 
-/** Labs 07 to 12: Peterson, semaphores, the classic problems and deadlock detection. */
 export const PART2: Lab[] = [
   {
     no: '07',
@@ -60,7 +67,9 @@ flag[i] = false`,
         text: 'Without turn, both can raise their flags and then spin forever. That is a livelock, not a deadlock: both keep running.',
         holds: () => {
           const e = explore(petersonProblem('no-turn'));
-          return e.livelock?.schedule.length === 2 && !e.deadlock && !e.violation;
+          return (
+            e.livelock?.schedule.length === 2 && !e.deadlock && !e.violation
+          );
         },
       },
     ],
@@ -93,7 +102,8 @@ flag[i] = false`,
         'The filter lock uses n − 1 levels, and Lamport’s bakery algorithm uses numbered tickets.',
       ],
     ],
-    exercise: 'Prove bounded waiting: after P0 has set its flag, how often can P1 enter before P0 does?',
+    exercise:
+      'Prove bounded waiting: after P0 has set its flag, how often can P1 enter before P0 does?',
     code: {
       lang: 'c',
       text: `#include <pthread.h>
@@ -147,7 +157,8 @@ int main(void) {
     S.queue.add(self)             S.value += 1
     sleep()`,
     tools: [{ type: 'sync', lab: 'race' }],
-    setup: 'Choose “Binary semaphore” as protection. The semaphore s starts at 1.',
+    setup:
+      'Choose “Binary semaphore” as protection. The semaphore s starts at 1.',
     steps: [
       'Let T1 pass wait(s). What is the value now?',
       'Let T2 try. It sleeps, and its button is disabled.',
@@ -159,10 +170,16 @@ int main(void) {
         text: 'Every schedule ends with counter = 2.',
         holds: () => {
           const e = explore(raceProblem('semaphore'));
-          return e.complete && e.outcomes.length === 1 && e.outcomes[0].outcome === 'counter = 2';
+          return (
+            e.complete &&
+            e.outcomes.length === 1 &&
+            e.outcomes[0].outcome === 'counter = 2'
+          );
         },
       },
-      { text: 'When somebody sleeps, signal hands the permit over instead of raising the value.' },
+      {
+        text: 'When somebody sleeps, signal hands the permit over instead of raising the value.',
+      },
     ],
     explanation:
       'Textbooks use two conventions. In the classical one the value may become negative and its size counts the sleepers. MOSAIC keeps the value at 0 and shows the queue. Both admit the same threads; in an exam, use the one that the question states.',
@@ -252,7 +269,9 @@ producer:                 consumer:
         text: 'The correct version never deadlocks and always consumes everything.',
         holds: () => {
           const e = pc('semaphores');
-          return e.complete && !e.deadlock && !e.violation && e.outcomes.length === 1;
+          return (
+            e.complete && !e.deadlock && !e.violation && e.outcomes.length === 1
+          );
         },
       },
       {
@@ -284,7 +303,10 @@ producer:                 consumer:
         'When can the mutex be left out?',
         'With one producer and one consumer on a ring buffer where each updates only its own index, given proper memory ordering.',
       ],
-      ['Where does this pattern occur?', 'Pipes, print queues, thread pools, network buffers and logging.'],
+      [
+        'Where does this pattern occur?',
+        'Pipes, print queues, thread pools, network buffers and logging.',
+      ],
       [
         'What are spurious wakeups?',
         'A condition wait may return although nobody signalled. Re-checking the condition in a loop makes them harmless.',
@@ -377,9 +399,13 @@ int main(void) {
       {
         text: 'Under round robin the writer first gets in at step 131 with readers first, 86 with writers first and 80 with the fair turnstile.',
         holds: () =>
-          firstWrite('readers') === 131 && firstWrite('writers') === 86 && firstWrite('fair') === 80,
+          firstWrite('readers') === 131 &&
+          firstWrite('writers') === 86 &&
+          firstWrite('fair') === 80,
       },
-      { text: 'Several readers are inside together, but never with the writer.' },
+      {
+        text: 'Several readers are inside together, but never with the writer.',
+      },
     ],
     explanation:
       'All three policies are correct in the sense that data is never corrupted. They differ in who waits. Correctness and fairness are separate questions.',
@@ -478,7 +504,9 @@ int main(void) {
     output: [
       {
         text: 'With the naive strategy the shortest path into deadlock has 15 steps: think, left fork and a failed right fork for each of the five.',
-        holds: () => explore(diningProblem(5, 1, 'naive')).deadlock?.schedule.length === 15,
+        holds: () =>
+          explore(diningProblem(5, 1, 'naive')).deadlock?.schedule.length ===
+          15,
       },
       {
         text: 'With four philosophers, none of the three other strategies can deadlock.',
@@ -518,7 +546,8 @@ int main(void) {
         'Transferring money between two accounts, each with its own lock. Banks lock the lower account number first.',
       ],
     ],
-    exercise: 'Show that it is enough if a single philosopher takes the right fork first.',
+    exercise:
+      'Show that it is enough if a single philosopher takes the right fork first.',
     code: {
       lang: 'c',
       text: `#include <pthread.h>
@@ -626,7 +655,10 @@ deadlocked = { i : not finish[i] }`,
       'Forgetting that recovery can pick the same victim again and again, which starves it.',
     ],
     viva: [
-      ['When is a cycle sufficient for deadlock?', 'When every resource type in it has a single instance.'],
+      [
+        'When is a cycle sufficient for deadlock?',
+        'When every resource type in it has a single instance.',
+      ],
       [
         'How often should detection run?',
         'It depends on how often deadlocks occur and how many processes they affect. Common choices are at fixed intervals or when CPU utilisation falls.',

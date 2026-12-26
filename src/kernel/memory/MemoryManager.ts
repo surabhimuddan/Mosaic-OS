@@ -1,15 +1,18 @@
 import { plural } from '../core/text';
 import type { Kernel } from '../core/Kernel';
-import type { Frame, PageLoad, PageTableEntry, Pid, Thread, Tid } from '../core/types';
+import type {
+  Frame,
+  PageLoad,
+  PageTableEntry,
+  Pid,
+  Thread,
+  Tid,
+} from '../core/types';
 import { chooseVictim } from './ReplacementPolicy';
 
-/**
- * Demand-paged virtual memory with global replacement.
- *
- * A fault blocks the thread, frees a frame if necessary (writing a dirty victim back first), reads the
- * page from the backing store, then makes the thread ready to retry the same instruction. The loaded
- * page stays pinned until that retry, so two processes can never steal each other's page forever.
- */
+// On a fault: block the thread, free a frame (write it back first if dirty),
+// read the page, retry the same instruction. The page stays pinned until the
+// retry, otherwise two processes can steal each other's page forever.
 export class MemoryManager {
   constructor(private readonly k: Kernel) {}
 
@@ -38,12 +41,15 @@ export class MemoryManager {
   }
 
   private slotsLeft(): number {
-    return this.m.freeSlots.length + this.k.s.config.swapSlots - this.m.nextSlot;
+    return (
+      this.m.freeSlots.length + this.k.s.config.swapSlots - this.m.nextSlot
+    );
   }
 
-  /** Throws unless the backing store can hold `pages` more pages. */
+  // throws if the backing store is too full
   reserve(pages: number): void {
-    if (!Number.isInteger(pages) || pages < 0) throw new Error('page count must be a non-negative integer');
+    if (!Number.isInteger(pages) || pages < 0)
+      throw new Error('page count must be a non-negative integer');
     if (pages > this.slotsLeft())
       throw new Error(
         `not enough virtual memory: ${pages} pages requested, ${this.slotsLeft()} left in the backing store`,
@@ -57,10 +63,16 @@ export class MemoryManager {
 
   private newEntry(): PageTableEntry {
     const slot = this.m.freeSlots.pop() ?? this.m.nextSlot++;
-    return { present: false, frame: null, dirty: false, referenced: false, slot };
+    return {
+      present: false,
+      frame: null,
+      dirty: false,
+      referenced: false,
+      slot,
+    };
   }
 
-  /** Extend an address space. Returns the first new virtual address, or -1. */
+  // returns the first new address, or -1
   grow(pid: Pid, pages: number): number {
     if (pages > this.slotsLeft()) return -1;
     const table = this.m.tables.get(pid)!;
@@ -77,7 +89,6 @@ export class MemoryManager {
     return first * this.k.s.config.pageSize;
   }
 
-  /** Release the highest pages of an address space. */
   shrink(pid: Pid, pages: number): number {
     const table = this.m.tables.get(pid)!;
     let n = 0;
@@ -91,15 +102,19 @@ export class MemoryManager {
       n++;
     }
     this.k.proc(pid).pages = table.length;
-    this.k.emit('MEMORY_RELEASED', `${this.k.procs.label(pid)} released ${plural(n, 'page')}`, {
-      pid,
-      data: { pages: n },
-    });
+    this.k.emit(
+      'MEMORY_RELEASED',
+      `${this.k.procs.label(pid)} released ${plural(n, 'page')}`,
+      {
+        pid,
+        data: { pages: n },
+      },
+    );
     this.serveFrameWaiters();
     return n;
   }
 
-  /** Process exit: return every frame and slot. Page loads already on the disk finish into a free frame. */
+  // loads already on the disk finish into a free frame
   destroySpace(pid: Pid): number {
     const table = this.m.tables.get(pid);
     if (!table) return 0;
@@ -124,7 +139,8 @@ export class MemoryManager {
     return frames;
   }
 
-  /** Nobody wants this page any more. Free the frame now if its request is still queued. */
+  // nobody needs this page any more, free the frame if the request is still
+  // queued
   private abandon(l: PageLoad): void {
     l.waiters = [];
     if (l.stage === 'page-in' && this.k.io.cancelPaging(l.frame)) {
@@ -149,11 +165,11 @@ export class MemoryManager {
 
   onContextSwitch(from: Tid | null, to: Thread): void {
     const prev = from === null ? null : this.k.s.threads.get(from);
-    // Threads of one process share an address space, so switching between them keeps the TLB.
+    // threads of one process share the address space, so the TLB can stay
     if (!this.k.s.config.tlbAsid && prev?.pid !== to.pid) this.m.tlb = [];
   }
 
-  /** Translate and touch one address. 'blocked' means a page fault was started. */
+  // 'blocked' = page fault started
   access(t: Thread, addr: number, write: boolean): 'ok' | 'blocked' | 'killed' {
     const { s } = this.k;
     const { pageSize, tlbEntries, tlbNs, memoryNs } = s.config;
@@ -168,10 +184,14 @@ export class MemoryManager {
         `${who} referenced address ${addr}, outside its ${plural(table.length, 'page')}`,
         { ...base, data: { addr, page, pages: table.length } },
       );
-      this.k.procs.terminate(t.pid, `segmentation fault at address ${addr}`, 139);
+      this.k.procs.terminate(
+        t.pid,
+        `segmentation fault at address ${addr}`,
+        139,
+      );
       return 'killed';
     }
-    // Counted on the first attempt only: the retry after a fault is the same reference.
+    // only count the first try, the retry after a fault is the same reference
     if (!t.faulting) {
       s.counters.memoryRefs++;
       this.k.proc(t.pid).memoryRefs++;
@@ -184,7 +204,10 @@ export class MemoryManager {
 
     const entry = table[page];
     let frameId: number;
-    const cached = tlbEntries > 0 ? this.m.tlb.find((x) => x.pid === t.pid && x.page === page) : undefined;
+    const cached =
+      tlbEntries > 0
+        ? this.m.tlb.find((x) => x.pid === t.pid && x.page === page)
+        : undefined;
     if (cached) {
       s.counters.tlbHits++;
       s.counters.accessNs += tlbNs + memoryNs;
@@ -198,9 +221,13 @@ export class MemoryManager {
       if (tlbEntries > 0) {
         s.counters.tlbMisses++;
         s.counters.accessNs += tlbNs;
-        this.k.emit('TLB_MISS', `TLB miss for page ${page}; walking the page table`, base);
+        this.k.emit(
+          'TLB_MISS',
+          `TLB miss for page ${page}; walking the page table`,
+          base,
+        );
       }
-      s.counters.accessNs += memoryNs; // page table read
+      s.counters.accessNs += memoryNs;
       if (!entry.present) {
         this.fault(t, page);
         return 'blocked';
@@ -214,7 +241,13 @@ export class MemoryManager {
           this.m.tlb = this.m.tlb.filter((x) => x !== v);
         }
         const now = this.tick();
-        this.m.tlb.push({ pid: t.pid, page, frame: frameId, lastUsed: now, loadedAt: now });
+        this.m.tlb.push({
+          pid: t.pid,
+          page,
+          frame: frameId,
+          lastUsed: now,
+          loadedAt: now,
+        });
       }
     }
 
@@ -246,7 +279,11 @@ export class MemoryManager {
         pid: t.pid,
         tid: t.tid,
         resource: page,
-        data: { page, slot: this.m.tables.get(t.pid)![page].slot, freeFrames: this.freeFrames().length },
+        data: {
+          page,
+          slot: this.m.tables.get(t.pid)![page].slot,
+          freeFrames: this.freeFrames().length,
+        },
       },
     );
     this.resolve(t, page);
@@ -256,13 +293,15 @@ export class MemoryManager {
     return this.m.frames.filter((f) => !f.kernel && f.pid === null && !f.busy);
   }
 
-  /** Find a frame for a faulting thread and start the I/O, or queue the thread for a frame. */
   private resolve(t: Thread, page: number): void {
     const park = (reason: 'page-fault' | 'free-frame', why: string) => {
-      if (t.state === 'RUNNING') this.k.procs.block(t, { reason, target: page }, why);
+      if (t.state === 'RUNNING')
+        this.k.procs.block(t, { reason, target: page }, why);
       else if (t.wait) t.wait = { ...t.wait, reason };
     };
-    const inFlight = this.m.loads.find((l) => l.pid === t.pid && l.page === page);
+    const inFlight = this.m.loads.find(
+      (l) => l.pid === t.pid && l.page === page,
+    );
     if (inFlight) {
       inFlight.waiters.push(t.tid);
       park('page-fault', `page ${page} is already being loaded`);
@@ -316,12 +355,17 @@ export class MemoryManager {
       stage: writeBack ? 'write-back' : 'page-in',
     };
     this.m.loads.push(load);
-    park('page-fault', `waiting for page ${page} to be read into frame ${f.id}`);
-    if (writeBack) this.k.io.pageOut(writeBack.pid, writeBack.page, writeBack.slot, f.id);
-    else this.k.io.pageIn(t.pid, page, this.m.tables.get(t.pid)![page].slot, f.id);
+    park(
+      'page-fault',
+      `waiting for page ${page} to be read into frame ${f.id}`,
+    );
+    if (writeBack)
+      this.k.io.pageOut(writeBack.pid, writeBack.page, writeBack.slot, f.id);
+    else
+      this.k.io.pageIn(t.pid, page, this.m.tables.get(t.pid)![page].slot, f.id);
   }
 
-  /** Unmap a resident page. Returns its identity when it must be written back. */
+  // returns the page if it has to be written back
   private evict(
     f: Frame,
     why: Record<string, unknown> & { reason: string },
@@ -334,7 +378,7 @@ export class MemoryManager {
     e.frame = null;
     e.dirty = false;
     e.referenced = false;
-    this.invalidate(pid, page); // stale translations must go before the frame is reused
+    this.invalidate(pid, page); // drop stale translations before the frame is reused
     this.k.s.counters.evictions++;
     if (dirty) this.k.s.counters.dirtyEvictions++;
     this.m.lastEviction = { page, pid, frame: f.id, time: this.k.s.now };
@@ -353,7 +397,6 @@ export class MemoryManager {
     return { pid, page, slot: e.slot };
   }
 
-  /** The disk finished writing a victim: the frame can now receive the wanted page. */
   onPageOut(frame: number): void {
     const load = this.m.loads.find((l) => l.frame === frame);
     if (!load) return;
@@ -364,7 +407,12 @@ export class MemoryManager {
       return;
     }
     load.stage = 'page-in';
-    this.k.io.pageIn(load.pid, load.page, this.m.tables.get(load.pid)![load.page].slot, frame);
+    this.k.io.pageIn(
+      load.pid,
+      load.page,
+      this.m.tables.get(load.pid)![load.page].slot,
+      frame,
+    );
   }
 
   onPageIn(frame: number): void {
@@ -387,18 +435,21 @@ export class MemoryManager {
     const e = table[load.page];
     e.present = true;
     e.frame = frame;
-    // Pin for the first live waiter so its retry is guaranteed to find the page.
-    f.pinnedBy = load.waiters.find((w) => this.k.s.threads.get(w)?.state === 'WAITING') ?? null;
+    // pin for the first waiter that is still alive
+    f.pinnedBy =
+      load.waiters.find((w) => this.k.s.threads.get(w)?.state === 'WAITING') ??
+      null;
     this.k.emit(
       'PAGE_LOADED',
       `Page ${load.page} of ${this.k.procs.label(load.pid)} loaded into frame ${frame}`,
       { pid: load.pid, resource: load.page, data: { frame, page: load.page } },
     );
-    for (const w of load.waiters) this.k.procs.wake(w, `page ${load.page} is now resident`);
+    for (const w of load.waiters)
+      this.k.procs.wake(w, `page ${load.page} is now resident`);
     if (f.pinnedBy === null) this.serveFrameWaiters();
   }
 
-  /** A frame became usable: give parked faults another try, in FIFO order. */
+  // a frame is free again, let waiting faults retry in order
   private serveFrameWaiters(): void {
     const parked = this.m.frameWaiters;
     this.m.frameWaiters = [];
@@ -420,12 +471,14 @@ export class MemoryManager {
     if (any) this.serveFrameWaiters();
   }
 
-  /** Medium-term scheduling: push a suspended process out to the backing store. */
   swapOut(pid: Pid): number {
     let n = 0;
     for (const f of this.m.frames) {
       if (f.pid !== pid || f.busy) continue;
-      const wb = this.evict(f, { reason: 'its process was suspended', policy: 'swap-out' });
+      const wb = this.evict(f, {
+        reason: 'its process was suspended',
+        policy: 'swap-out',
+      });
       if (wb) this.k.io.flushPage(wb.pid, wb.slot);
       n++;
     }
@@ -433,17 +486,27 @@ export class MemoryManager {
     return n;
   }
 
-  /** Grow or shrink physical memory while running. */
   resize(frames: number): void {
     const { s } = this.k;
-    if (!Number.isInteger(frames) || frames <= s.config.kernelFrames || frames > 256)
-      throw new Error(`frames must be between ${s.config.kernelFrames + 1} and 256`);
+    if (
+      !Number.isInteger(frames) ||
+      frames <= s.config.kernelFrames ||
+      frames > 256
+    )
+      throw new Error(
+        `frames must be between ${s.config.kernelFrames + 1} and 256`,
+      );
     const doomed = this.m.frames.slice(frames);
     if (doomed.some((f) => f.busy || f.pinnedBy !== null))
-      throw new Error('a frame that would be removed has I/O in flight; try again in a moment');
+      throw new Error(
+        'a frame that would be removed has I/O in flight; try again in a moment',
+      );
     for (const f of doomed) {
       if (f.pid === null) continue;
-      const wb = this.evict(f, { reason: 'physical memory was reduced', policy: 'resize' });
+      const wb = this.evict(f, {
+        reason: 'physical memory was reduced',
+        policy: 'resize',
+      });
       if (wb) this.k.io.flushPage(wb.pid, wb.slot);
     }
     this.m.frames.length = Math.min(this.m.frames.length, frames);

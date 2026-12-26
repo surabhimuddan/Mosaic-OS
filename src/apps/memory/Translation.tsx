@@ -8,7 +8,14 @@ import {
 import { parseReferenceString } from '../../kernel/memory/PageReplacement';
 import { Hint } from '../../ui/Hint';
 import { Cell } from '../../ui/charts';
-import { NumberField, Panel, Segmented, Select, Stats, TextField } from '../../ui/controls';
+import {
+  NumberField,
+  Panel,
+  Segmented,
+  Select,
+  Stats,
+  TextField,
+} from '../../ui/controls';
 import { hue, num, pct } from '../../ui/format';
 import { StepControls, useStepper } from '../../ui/stepper';
 
@@ -17,11 +24,14 @@ const parseTable = (text: string): (number | null)[] => {
     .trim()
     .split(/[\s,]+/)
     .filter(Boolean);
-  if (!cells.length || cells.length > 32) throw new Error('Enter 1 to 32 page table entries.');
+  if (!cells.length || cells.length > 32)
+    throw new Error('Enter 1 to 32 page table entries.');
   return cells.map((c) => {
     if (c === '-' || c === '–') return null;
     if (!/^\d{1,4}$/.test(c))
-      throw new Error(`"${c}" is not a frame number. Use - for a page that is not in memory.`);
+      throw new Error(
+        `"${c}" is not a frame number. Use - for a page that is not in memory.`,
+      );
     return Number(c);
   });
 };
@@ -40,7 +50,10 @@ export function Translation() {
   }, [table]);
   const t = parsed.table && translate(address, pageSize, parsed.table);
   const offsetBits = Math.log2(pageSize);
-  const pageBits = Math.max(1, Math.ceil(Math.log2(Math.max(2, parsed.table?.length ?? 2))));
+  const pageBits = Math.max(
+    1,
+    Math.ceil(Math.log2(Math.max(2, parsed.table?.length ?? 2))),
+  );
   const bits = address.toString(2).padStart(pageBits + offsetBits, '0');
   return (
     <div className="page">
@@ -77,7 +90,9 @@ export function Translation() {
           <>
             <div className="translate">
               <div>
-                <span className="legend-label">Virtual address {address} in binary</span>
+                <span className="legend-label">
+                  Virtual address {address} in binary
+                </span>
                 <div className="bits mono">
                   <span className="hi" title="Page number">
                     {bits.slice(0, -offsetBits)}
@@ -98,8 +113,14 @@ export function Translation() {
                       key={i}
                       size={44}
                       color={f === null ? undefined : hue(i)}
-                      state={i === t.page ? 'on' : f === null ? 'free' : undefined}
-                      title={f === null ? `Page ${i} is on disk` : `Page ${i} is in frame ${f}`}
+                      state={
+                        i === t.page ? 'on' : f === null ? 'free' : undefined
+                      }
+                      title={
+                        f === null
+                          ? `Page ${i} is on disk`
+                          : `Page ${i} is in frame ${f}`
+                      }
                     >
                       {f ?? '–'}
                       <small>page {i}</small>
@@ -126,14 +147,17 @@ export function Translation() {
                 </span>
               </div>
             </div>
-            <p className={`note ${t.status === 'ok' ? 'good' : t.status === 'invalid' ? 'bad' : 'warn'}`}>
+            <p
+              className={`note ${t.status === 'ok' ? 'good' : t.status === 'invalid' ? 'bad' : 'warn'}`}
+            >
               {t.explanation}
             </p>
           </>
         )}
         <Hint>
-          The offset passes through unchanged because pages and frames have the same size. A page that is not
-          resident causes a page fault, which is normal. A page outside the table is an error.
+          The offset passes through unchanged because pages and frames have the
+          same size. A page that is not resident causes a page fault, which is
+          normal. A page outside the table is an error.
         </Hint>
       </Panel>
       <Tlb />
@@ -166,9 +190,12 @@ function Tlb() {
   const s = useStepper(run.r?.steps.length ?? 0, run);
   const r = run.r;
   const theory = r ? effectiveAccessTime(r.hitRatio, tlbNs, memNs, levels) : 0;
-  // Add up what each reference cost, without using the formula.
+  // add up the cost per reference instead of using the formula
   const measured = r
-    ? r.steps.reduce((a, x) => a + tlbNs + (x.hit ? 0 : levels * memNs) + memNs, 0) / r.steps.length
+    ? r.steps.reduce(
+        (a, x) => a + tlbNs + (x.hit ? 0 : levels * memNs) + memNs,
+        0,
+      ) / r.steps.length
     : 0;
   const step = r?.steps[s.index];
   return (
@@ -183,7 +210,13 @@ function Tlb() {
             invalid={run.error !== null}
           />
         </div>
-        <NumberField label="TLB entries" value={entries} min={1} max={16} onChange={setEntries} />
+        <NumberField
+          label="TLB entries"
+          value={entries}
+          min={1}
+          max={16}
+          onChange={setEntries}
+        />
         <Segmented
           label="TLB replacement"
           value={policy}
@@ -202,7 +235,15 @@ function Tlb() {
               <Cell
                 key={i}
                 size={32}
-                state={i === s.index ? 'on' : i > s.index ? 'free' : x.hit ? 'hit' : 'fault'}
+                state={
+                  i === s.index
+                    ? 'on'
+                    : i > s.index
+                      ? 'free'
+                      : x.hit
+                        ? 'hit'
+                        : 'fault'
+                }
                 title={`Reference ${i + 1}: page ${x.page}, ${x.hit ? 'hit' : 'miss'}`}
                 onClick={() => s.go(i)}
               >
@@ -219,20 +260,43 @@ function Tlb() {
               </Cell>
             ))}
             <span className={`tag ${step.hit ? 'good' : 'bad'}`}>
-              {step.hit ? 'hit' : `miss${step.evicted !== null ? `, evicts ${step.evicted}` : ''}`}
+              {step.hit
+                ? 'hit'
+                : `miss${step.evicted !== null ? `, evicts ${step.evicted}` : ''}`}
             </span>
           </div>
           <div className="toolbar">
-            <NumberField label="TLB lookup (ns)" value={tlbNs} min={0} max={1000} onChange={setTlbNs} />
-            <NumberField label="Memory access (ns)" value={memNs} min={1} max={10000} onChange={setMemNs} />
-            <NumberField label="Page table levels" value={levels} min={1} max={5} onChange={setLevels} />
+            <NumberField
+              label="TLB lookup (ns)"
+              value={tlbNs}
+              min={0}
+              max={1000}
+              onChange={setTlbNs}
+            />
+            <NumberField
+              label="Memory access (ns)"
+              value={memNs}
+              min={1}
+              max={10000}
+              onChange={setMemNs}
+            />
+            <NumberField
+              label="Page table levels"
+              value={levels}
+              min={1}
+              max={5}
+              onChange={setLevels}
+            />
           </div>
           <Stats
             items={[
               ['hit ratio', pct(r.hitRatio)],
               ['formula (ns)', num(theory)],
               ['summed over the run (ns)', num(measured)],
-              ['difference', num(Math.abs(theory - measured) < 1e-9 ? 0 : theory - measured)],
+              [
+                'difference',
+                num(Math.abs(theory - measured) < 1e-9 ? 0 : theory - measured),
+              ],
             ]}
           />
           <pre className="formula">
@@ -261,13 +325,26 @@ function DemandPaging() {
           max={100_000_000}
           onChange={setOneIn}
         />
-        <NumberField label="Memory access (ns)" value={mem} min={1} max={10000} onChange={setMem} />
-        <NumberField label="Fault service (ms)" value={fault} min={1} max={1000} onChange={setFault} />
+        <NumberField
+          label="Memory access (ns)"
+          value={mem}
+          min={1}
+          max={10000}
+          onChange={setMem}
+        />
+        <NumberField
+          label="Fault service (ms)"
+          value={fault}
+          min={1}
+          max={1000}
+          onChange={setFault}
+        />
       </div>
       <pre className="formula">{`(1 − p) × ${mem} + p × ${fault * 1e6} = ${num(t)} ns, which is ${num(t / mem, 1)} times slower than memory`}</pre>
       <Hint>
-        To lose less than 10% of speed with these numbers, fewer than one access in{' '}
-        {Math.ceil((fault * 1e6 - mem) / (0.1 * mem)).toLocaleString('en')} may fault.
+        To lose less than 10% of speed with these numbers, fewer than one access
+        in {Math.ceil((fault * 1e6 - mem) / (0.1 * mem)).toLocaleString('en')}{' '}
+        may fault.
       </Hint>
     </Panel>
   );

@@ -13,7 +13,6 @@ export interface SafetyStep {
   released: number[];
   workAfter: number[];
   finish: boolean[];
-  /** Every process that could have run at this point. */
   eligible: number[];
 }
 
@@ -23,7 +22,6 @@ export interface SafetyResult {
   steps: SafetyStep[];
   work: number[];
   finish: boolean[];
-  /** Processes that cannot be guaranteed to finish. */
   stuck: number[];
 }
 
@@ -35,21 +33,23 @@ export function computeNeed(s: BankerState): Matrix {
   return s.max.map((row, i) => sub(row, s.allocation[i]));
 }
 
-/** Resources in existence: available plus everything allocated. */
 export function totals(s: BankerState): number[] {
   return s.allocation.reduce(add, s.available);
 }
 
-/** Throws with a message fit for the user when the input is not a legal state. */
+// the message is shown to the user
 export function validateBanker(s: BankerState): void {
   const m = s.available.length;
   const n = s.allocation.length;
   if (m < 1) throw new Error('At least one resource type is required');
   if (n < 1) throw new Error('At least one process is required');
-  if (n > 12 || m > 8) throw new Error('At most 12 processes and 8 resource types');
-  if (s.max.length !== n) throw new Error(`Max has ${s.max.length} rows but Allocation has ${n}`);
+  if (n > 12 || m > 8)
+    throw new Error('At most 12 processes and 8 resource types');
+  if (s.max.length !== n)
+    throw new Error(`Max has ${s.max.length} rows but Allocation has ${n}`);
   const row = (name: string, r: number[]) => {
-    if (r.length !== m) throw new Error(`${name} must have ${m} entries, one per resource type`);
+    if (r.length !== m)
+      throw new Error(`${name} must have ${m} entries, one per resource type`);
     if (r.some((x) => !Number.isInteger(x) || x < 0))
       throw new Error(`${name} must contain non-negative integers`);
   };
@@ -59,18 +59,23 @@ export function validateBanker(s: BankerState): void {
     row(`Max of P${i}`, s.max[i]);
     s.allocation[i].forEach((a, j) => {
       if (a > s.max[i][j])
-        throw new Error(`P${i} holds ${a} of R${j} but declared a maximum of ${s.max[i][j]}`);
+        throw new Error(
+          `P${i} holds ${a} of R${j} but declared a maximum of ${s.max[i][j]}`,
+        );
     });
   }
   const total = totals(s);
   s.max.forEach((r, i) =>
     r.forEach((x, j) => {
-      if (x > total[j]) throw new Error(`P${i} may demand ${x} of R${j}, but only ${total[j]} exist`);
+      if (x > total[j])
+        throw new Error(
+          `P${i} may demand ${x} of R${j}, but only ${total[j]} exist`,
+        );
     }),
   );
 }
 
-/** Safety algorithm. Scans processes in index order from the start after each success. O(m n^2). */
+// O(m n^2), starts over from the first process after each success
 export function checkSafety(s: BankerState): SafetyResult {
   validateBanker(s);
   const need = computeNeed(s);
@@ -78,7 +83,9 @@ export function checkSafety(s: BankerState): SafetyResult {
   let work = [...s.available];
   const steps: SafetyStep[] = [];
   for (;;) {
-    const eligible = need.flatMap((r, i) => (!finish[i] && leq(r, work) ? [i] : []));
+    const eligible = need.flatMap((r, i) =>
+      !finish[i] && leq(r, work) ? [i] : [],
+    );
     if (!eligible.length) break;
     const process = eligible[0];
     const workBefore = work;
@@ -95,15 +102,27 @@ export function checkSafety(s: BankerState): SafetyResult {
     });
   }
   const stuck = finish.flatMap((f, i) => (f ? [] : [i]));
-  return { safe: stuck.length === 0, sequence: steps.map((x) => x.process), steps, work, finish, stuck };
+  return {
+    safe: stuck.length === 0,
+    sequence: steps.map((x) => x.process),
+    steps,
+    work,
+    finish,
+    stuck,
+  };
 }
 
-export type SequenceCheck = { valid: true } | { valid: false; position: number; reason: string };
+export type SequenceCheck =
+  { valid: true } | { valid: false; position: number; reason: string };
 
-/** Is this particular ordering safe? Any valid ordering counts, not only the one checkSafety finds. */
+// any valid order counts, not only the one checkSafety finds
 export function validateSequence(s: BankerState, seq: number[]): SequenceCheck {
   const need = computeNeed(s);
-  if (new Set(seq).size !== seq.length || seq.length !== need.length || seq.some((p) => !(p in need)))
+  if (
+    new Set(seq).size !== seq.length ||
+    seq.length !== need.length ||
+    seq.some((p) => !(p in need))
+  )
     return {
       valid: false,
       position: 0,
@@ -124,8 +143,11 @@ export function validateSequence(s: BankerState, seq: number[]): SequenceCheck {
   return { valid: true };
 }
 
-/** All safe sequences, up to `limit`, for small systems. `truncated` tells whether more may exist. */
-export function safeSequences(s: BankerState, limit = 200): { sequences: number[][]; truncated: boolean } {
+// truncated = there may be more than `limit`
+export function safeSequences(
+  s: BankerState,
+  limit = 200,
+): { sequences: number[][]; truncated: boolean } {
   validateBanker(s);
   const need = computeNeed(s);
   const sequences: number[][] = [];
@@ -156,15 +178,35 @@ export function safeSequences(s: BankerState, limit = 200): { sequences: number[
 export type RequestVerdict =
   | { kind: 'exceeds-max'; message: string }
   | { kind: 'must-wait'; message: string }
-  | { kind: 'unsafe'; message: string; state: BankerState; safety: SafetyResult }
-  | { kind: 'granted'; message: string; state: BankerState; safety: SafetyResult };
+  | {
+      kind: 'unsafe';
+      message: string;
+      state: BankerState;
+      safety: SafetyResult;
+    }
+  | {
+      kind: 'granted';
+      message: string;
+      state: BankerState;
+      safety: SafetyResult;
+    };
 
-/** Resource-request algorithm. `state` in the verdict is the state after pretending to grant. */
-export function requestResources(s: BankerState, process: number, request: number[]): RequestVerdict {
+// `state` in the result is the state after granting
+export function requestResources(
+  s: BankerState,
+  process: number,
+  request: number[],
+): RequestVerdict {
   validateBanker(s);
-  if (!(process in s.allocation)) throw new Error(`There is no process P${process}`);
-  if (request.length !== s.available.length || request.some((x) => !Number.isInteger(x) || x < 0))
-    throw new Error('The request must list a non-negative integer per resource type');
+  if (!(process in s.allocation))
+    throw new Error(`There is no process P${process}`);
+  if (
+    request.length !== s.available.length ||
+    request.some((x) => !Number.isInteger(x) || x < 0)
+  )
+    throw new Error(
+      'The request must list a non-negative integer per resource type',
+    );
   const need = computeNeed(s)[process];
   const over = request.findIndex((x, j) => x > need[j]);
   if (over >= 0)
@@ -180,7 +222,9 @@ export function requestResources(s: BankerState, process: number, request: numbe
     };
   const state: BankerState = {
     available: sub(s.available, request),
-    allocation: s.allocation.map((r, i) => (i === process ? add(r, request) : [...r])),
+    allocation: s.allocation.map((r, i) =>
+      i === process ? add(r, request) : [...r],
+    ),
     max: s.max,
   };
   const safety = checkSafety(state);

@@ -4,7 +4,7 @@ export const RoundRobin: SchedulerPolicy = {
   id: 'rr',
   name: 'Round Robin',
   short: 'RR',
-  preemptive: false, // only the quantum timer preempts; an arrival never does
+  preemptive: false, // only the timer preempts, arrivals never do
   usesQuantum: true,
   criterion: 'position in the circular ready queue',
   key: (c) => [c.readyOrder],

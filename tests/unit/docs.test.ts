@@ -15,18 +15,22 @@ const sections = (s: string, start: RegExp) => s.split(start).slice(1);
 describe('documentation matches the repository', () => {
   it.each(files)('%s: source paths and links exist', (f) => {
     const s = text(f).replace(/^```[\s\S]*?^```/gm, '');
-    const code = [...s.matchAll(/`((?:src|tests|docs|scripts|benchmarks|experiments)\/[\w./-]+)`/g)].map(
-      (m) => join(root, m[1]),
-    );
-    const links = [...s.matchAll(/\]\((?!https?:|#|mailto:)([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) =>
-      join(root, dirname(f), m[1]),
-    );
+    const code = [
+      ...s.matchAll(
+        /`((?:src|tests|docs|scripts|benchmarks|experiments)\/[\w./-]+)`/g,
+      ),
+    ].map((m) => join(root, m[1]));
+    const links = [
+      ...s.matchAll(/\]\((?!https?:|#|mailto:)([^)#\s]+)(?:#[^)]*)?\)/g),
+    ].map((m) => join(root, dirname(f), m[1]));
     expect([...code, ...links].filter((p) => !existsSync(p))).toEqual([]);
   });
 
   it('npm scripts mentioned anywhere exist', () => {
     const scripts = Object.keys(JSON.parse(text('package.json')).scripts);
-    const used = files.flatMap((f) => [...text(f).matchAll(/npm run ([\w:]+)/g)].map((m) => m[1]));
+    const used = files.flatMap((f) =>
+      [...text(f).matchAll(/npm run ([\w:]+)/g)].map((m) => m[1]),
+    );
     expect(used.filter((x) => !scripts.includes(x))).toEqual([]);
   });
 
@@ -72,8 +76,8 @@ describe('documentation matches the repository', () => {
   });
 
   it('there are at least 60 interview questions', () => {
-    expect(text('docs/INTERVIEW_PREP.md').match(/^\*\*\d+\. .+\?.*\*\*$/gm)?.length).toBeGreaterThanOrEqual(
-      60,
-    );
+    expect(
+      text('docs/INTERVIEW_PREP.md').match(/^\*\*\d+\. .+\?.*\*\*$/gm)?.length,
+    ).toBeGreaterThanOrEqual(60);
   });
 });

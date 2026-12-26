@@ -4,7 +4,11 @@ import {
   safeSequences,
   type BankerState,
 } from '../../kernel/deadlock/BankersAlgorithm';
-import { runFileOps, accessCost, type FileOp } from '../../kernel/filesystem/AllocationLab';
+import {
+  runFileOps,
+  accessCost,
+  type FileOp,
+} from '../../kernel/filesystem/AllocationLab';
 import { simulateDisk } from '../../kernel/io/DiskScheduler';
 import type { DiskAlgorithmId } from '../../kernel/core/SystemConfig';
 import {
@@ -14,7 +18,11 @@ import {
   release,
   type FitStrategy,
 } from '../../kernel/memory/ContiguousAllocation';
-import { findBelady, parseReferenceString, simulateReplacement } from '../../kernel/memory/PageReplacement';
+import {
+  findBelady,
+  parseReferenceString,
+  simulateReplacement,
+} from '../../kernel/memory/PageReplacement';
 import { explore } from '../../kernel/synchronization/ConcurrencyVM';
 import { diningProblem } from '../../kernel/synchronization/Problems';
 import { avgWait, finalView } from './facts';
@@ -41,14 +49,16 @@ const STRING = parseReferenceString('7 0 1 2 0 3 0 4 2 3 0 3 2 1 2 0 1 7 0 1');
 const BELADY = parseReferenceString('1 2 3 4 1 2 5 1 2 3 4 5');
 const moved = (a: DiskAlgorithmId) =>
   simulateDisk(a, {
-    requests: [98, 183, 37, 122, 14, 124, 65, 67].map((cylinder) => ({ cylinder })),
+    requests: [98, 183, 37, 122, 14, 124, 65, 67].map((cylinder) => ({
+      cylinder,
+    })),
     head: 53,
     direction: 1,
     min: 0,
     max: 199,
   }).totalMovement;
 
-/** The memory of the contiguous lab after its opening requests: holes of 90, 60 and 324 KB. */
+// leaves holes of 90, 60 and 324 KB
 const holes = () => {
   let s = createContiguous(1024, 1);
   for (const [id, size] of [
@@ -77,7 +87,6 @@ const DISK: FileOp[] = [
   { type: 'create', name: 'video', blocks: 24 },
 ];
 
-/** Labs 13 to 20: deadlock avoidance, scheduling, memory and storage. */
 export const PART3: Lab[] = [
   {
     no: '13',
@@ -118,7 +127,8 @@ request(i, r):
       {
         text: 'The state is safe. P1 → P3 → P0 → P2 → P4 is one sequence, and there are 16 in total.',
         holds: () =>
-          checkSafety(BANK).sequence.join() === '1,3,0,2,4' && safeSequences(BANK).sequences.length === 16,
+          checkSafety(BANK).sequence.join() === '1,3,0,2,4' &&
+          safeSequences(BANK).sequences.length === 16,
       },
       {
         text: 'P1 asking for (1, 0, 2) is granted.',
@@ -159,7 +169,8 @@ request(i, r):
         'Prevention forbids one of the four conditions by design. Avoidance allows all of them but refuses requests that lead to unsafe states.',
       ],
     ],
-    exercise: 'Change Available until the state just becomes unsafe. Which single unit matters most?',
+    exercise:
+      'Change Available until the state just becomes unsafe. Which single unit matters most?',
     code: {
       lang: 'python',
       text: `def safe_sequence(available, allocation, maximum):
@@ -311,7 +322,8 @@ print(a.balance, b.balance)  # 1000 1000
         p = argmin(readyQueue, criterion)
         run(p, quantum)`,
     tools: [{ type: 'cpu' }],
-    setup: 'Load “Textbook: four staggered jobs”: bursts 8, 4, 9, 5 with arrivals 0, 1, 2, 3.',
+    setup:
+      'Load “Textbook: four staggered jobs”: bursts 8, 4, 9, 5 with arrivals 0, 1, 2, 3.',
     steps: [
       'Draw the FCFS chart by hand, then compare.',
       'Switch to SRTF. At which time is P1 interrupted, and why?',
@@ -361,7 +373,8 @@ print(a.balance, b.balance)  # 1000 1000
         'New jobs start at the top. A job that uses its whole quantum moves down, so short jobs finish at high priority without being announced.',
       ],
     ],
-    exercise: 'Find arrival times and bursts for which SJF is worse than SRTF by at least 5 ms on average.',
+    exercise:
+      'Find arrival times and bursts for which SJF is worse than SRTF by at least 5 ms on average.',
     code: {
       lang: 'python',
       text: `from collections import deque
@@ -421,7 +434,8 @@ free(b):
     mark b free
     merge with free neighbours`,
     tools: [{ type: 'memory', tab: 'contiguous' }],
-    setup: 'The map starts with holes of 90, 60 and 324 KB at addresses 180, 510 and 700.',
+    setup:
+      'The map starts with holes of 90, 60 and 324 KB at addresses 180, 510 and 700.',
     steps: [
       'Allocate 50 KB with each strategy (use Undo in between) and note the address.',
       'Make requests until one is refused although enough memory is free in total.',
@@ -431,13 +445,18 @@ free(b):
     output: [
       {
         text: 'A request of 50 KB goes to address 180 with first fit, 510 with best fit and 700 with worst fit.',
-        holds: () => place('first', 50) === 180 && place('best', 50) === 510 && place('worst', 50) === 700,
+        holds: () =>
+          place('first', 50) === 180 &&
+          place('best', 50) === 510 &&
+          place('worst', 50) === 700,
       },
       {
         text: 'A request of 400 KB is refused with 474 KB free. After compaction it fits.',
         holds: () => {
           const s = holes();
-          const free = s.blocks.filter((b) => !b.owner).reduce((a, b) => a + b.size, 0);
+          const free = s.blocks
+            .filter((b) => !b.owner)
+            .reduce((a, b) => a + b.size, 0);
           return (
             free === 474 &&
             !allocate(s, 'X', 400, 'first').ok &&
@@ -475,7 +494,8 @@ free(b):
         'The address of the buddy is start XOR size, so one lookup tells whether the two can merge.',
       ],
     ],
-    exercise: 'Find a request sequence that first fit serves completely but best fit does not.',
+    exercise:
+      'Find a request sequence that first fit serves completely but best fit does not.',
     code: {
       lang: 'python',
       text: `def place(holes, size, strategy):
@@ -743,8 +763,9 @@ print([faults(belady, n, "lru") for n in (3, 4)])   # [10, 8]
       {
         text: 'Total movement: FCFS 640, SSTF 236, SCAN 331, C-SCAN 382, LOOK 299, C-LOOK 322 cylinders.',
         holds: () =>
-          (['fcfs', 'sstf', 'scan', 'cscan', 'look', 'clook'] as const).map(moved).join() ===
-          '640,236,331,382,299,322',
+          (['fcfs', 'sstf', 'scan', 'cscan', 'look', 'clook'] as const)
+            .map(moved)
+            .join() === '640,236,331,382,299,322',
       },
     ],
     explanation:
@@ -759,12 +780,18 @@ print([faults(belady, n, "lru") for n in (3, 4)])   # [10, 8]
         'What makes up the access time of a hard disk?',
         'Seek time, rotational delay and transfer time. Seek and rotation dominate for small requests.',
       ],
-      ['Why can SSTF starve a request?', 'New requests near the head are always closer than a distant one.'],
+      [
+        'Why can SSTF starve a request?',
+        'New requests near the head are always closer than a distant one.',
+      ],
       [
         'Why does C-SCAN give more uniform waits than SCAN?',
         'SCAN has just passed the cylinders near a turning point and visits them again soon, while the other end waits longest. C-SCAN treats all cylinders alike.',
       ],
-      ['When does the algorithm hardly matter?', 'When the queue rarely holds more than one request.'],
+      [
+        'When does the algorithm hardly matter?',
+        'When the queue rarely holds more than one request.',
+      ],
       [
         'What do SSDs need instead?',
         'Parallel use of flash channels, few writes, and fairness between processes. Linux often uses “none” or simple deadline schedulers for them.',
@@ -811,7 +838,8 @@ print(sstf([98, 183, 37, 122, 14, 124, 65, 67], 53))
                 return disk[b]
     indexed:    return disk[index(file)[i]]`,
     tools: [{ type: 'disk', tab: 'files' }],
-    setup: 'A disk of 48 blocks on which two deleted files have left gaps. 29 blocks are free.',
+    setup:
+      'A disk of 48 blocks on which two deleted files have left gaps. 29 blocks are free.',
     steps: [
       'Create a file of 24 blocks under contiguous allocation.',
       'Do the same under linked and indexed allocation.',
@@ -823,7 +851,9 @@ print(sstf([98, 183, 37, 122, 14, 124, 65, 67], 53))
         text: 'Contiguous allocation refuses the 24-block file, because the largest free run is 18. The other two accept it.',
         holds: () =>
           (['contiguous', 'linked', 'indexed'] as const)
-            .map((s) => runFileOps(DISK, s, 48).files.some((f) => f.name === 'video'))
+            .map((s) =>
+              runFileOps(DISK, s, 48).files.some((f) => f.name === 'video'),
+            )
             .join() === 'false,true,true',
       },
       {
@@ -832,8 +862,12 @@ print(sstf([98, 183, 37, 122, 14, 124, 65, 67], 53))
           (['contiguous', 'linked', 'indexed'] as const)
             .map(
               (s) =>
-                accessCost(runFileOps(DISK, s, 48).files.find((f) => f.name === 'photo')!.extent, s, 8)
-                  .directReads,
+                accessCost(
+                  runFileOps(DISK, s, 48).files.find((f) => f.name === 'photo')!
+                    .extent,
+                  s,
+                  8,
+                ).directReads,
             )
             .join() === '1,9,2',
       },

@@ -4,7 +4,13 @@ import { paintScene } from './scene';
 
 const ROWS = 200;
 
-export function Wallpaper({ theme, animated }: { theme: Prefs['theme']; animated: boolean }) {
+export function Wallpaper({
+  theme,
+  animated,
+}: {
+  theme: Prefs['theme'];
+  animated: boolean;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;

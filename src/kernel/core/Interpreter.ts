@@ -2,7 +2,6 @@ import type { Kernel } from './Kernel';
 import { plural } from './text';
 import type { Cpu, Instr, Thread } from './types';
 
-/** What happened to the thread after an instruction took effect. */
 type Outcome = 'next' | 'off-cpu';
 
 const SYSCALLS: Partial<Record<Instr['op'], string>> = {
@@ -29,15 +28,13 @@ const SYSCALLS: Partial<Record<Instr['op'], string>> = {
   EXIT: 'exit',
 };
 
-/** Zero-time instructions allowed in a row before the kernel declares a runaway program. */
+// catches programs that never let time pass
 const ZERO_TIME_LIMIT = 20000;
 
 export const isSyscall = (i: Instr): boolean => i.op in SYSCALLS;
 
-/**
- * Executes thread programs. An instruction first consumes its CPU cost (interruptible by preemption),
- * then takes effect atomically. System calls spend their cost in kernel mode.
- */
+// An instruction first uses up its cpu cost (and can be preempted), then takes
+// effect in one go.
 export class Interpreter {
   constructor(private readonly k: Kernel) {}
 
@@ -56,13 +53,15 @@ export class Interpreter {
     }
   }
 
-  /** Run the CPU's thread until it needs time to pass or leaves the CPU. */
   execute(cpu: Cpu): void {
     const { s } = this.k;
     const t = this.k.thread(cpu.tid!);
     for (let guard = 0; ; guard++) {
       if (guard > ZERO_TIME_LIMIT) {
-        this.k.procs.terminate(t.pid, 'killed: runaway zero-time instruction loop');
+        this.k.procs.terminate(
+          t.pid,
+          'killed: runaway zero-time instruction loop',
+        );
         return;
       }
       const ins = t.program[t.pc];
@@ -73,10 +72,14 @@ export class Interpreter {
       t.remaining ??= this.cost(ins);
       cpu.mode = isSyscall(ins) ? 'kernel' : 'user';
       if (t.remaining > 0) {
-        cpu.burstEvent = this.k.queue.push('CPU_BURST_COMPLETE', s.now + t.remaining, {
-          tid: t.tid,
-          resource: cpu.id,
-        });
+        cpu.burstEvent = this.k.queue.push(
+          'CPU_BURST_COMPLETE',
+          s.now + t.remaining,
+          {
+            tid: t.tid,
+            resource: cpu.id,
+          },
+        );
         return;
       }
       if (this.apply(t, ins) === 'off-cpu') return;
@@ -90,22 +93,42 @@ export class Interpreter {
     const t = this.k.thread(cpu.tid!);
     const ins = t.program[t.pc];
     if (ins.op === 'COMPUTE')
-      this.k.emit('CPU_BURST_COMPLETE', `${this.k.procs.tlabel(t)} finished ${ins.ms} ms of computation`, {
-        pid: t.pid,
-        tid: t.tid,
-        resource: cpu.id,
-      });
+      this.k.emit(
+        'CPU_BURST_COMPLETE',
+        `${this.k.procs.tlabel(t)} finished ${ins.ms} ms of computation`,
+        {
+          pid: t.pid,
+          tid: t.tid,
+          resource: cpu.id,
+        },
+      );
     this.execute(cpu);
   }
 
-  private syscall(t: Thread, ins: Instr, args: string, action: string, ret: string): void {
+  private syscall(
+    t: Thread,
+    ins: Instr,
+    args: string,
+    action: string,
+    ret: string,
+  ): void {
     this.k.s.counters.syscalls++;
-    this.k.emit('SYSTEM_CALL', `${this.k.procs.tlabel(t)}: ${SYSCALLS[ins.op]}(${args}) = ${ret}`, {
-      pid: t.pid,
-      tid: t.tid,
-      resource: SYSCALLS[ins.op],
-      data: { call: SYSCALLS[ins.op], args, action, ret, path: 'user → kernel → user' },
-    });
+    this.k.emit(
+      'SYSTEM_CALL',
+      `${this.k.procs.tlabel(t)}: ${SYSCALLS[ins.op]}(${args}) = ${ret}`,
+      {
+        pid: t.pid,
+        tid: t.tid,
+        resource: SYSCALLS[ins.op],
+        data: {
+          call: SYSCALLS[ins.op],
+          args,
+          action,
+          ret,
+          path: 'user → kernel → user',
+        },
+      },
+    );
   }
 
   private apply(t: Thread, ins: Instr): Outcome {
@@ -122,7 +145,7 @@ export class Interpreter {
 
       case 'MEM': {
         const r = k.mem.access(t, ins.addr, ins.write ?? false);
-        return r === 'ok' ? next() : 'off-cpu'; // on a fault pc is unchanged, so the reference is retried
+        return r === 'ok' ? next() : 'off-cpu'; // pc stays the same on a fault, so the reference is retried
       }
 
       case 'IO': {
@@ -156,7 +179,13 @@ export class Interpreter {
         return 'off-cpu';
 
       case 'SLEEP':
-        this.syscall(t, ins, `${ins.ms} ms`, 'arm a timer and block the caller', '0');
+        this.syscall(
+          t,
+          ins,
+          `${ins.ms} ms`,
+          'arm a timer and block the caller',
+          '0',
+        );
         k.procs.advance(t);
         k.io.sleep(t, ins.ms);
         return 'off-cpu';
@@ -164,24 +193,32 @@ export class Interpreter {
       case 'READ_SHARED': {
         const v = s.shared.get(ins.name) ?? 0;
         t.regs[ins.reg] = v;
-        k.emit('SHARED_READ', `${k.procs.tlabel(t)} read ${ins.name} = ${v} into ${ins.reg}`, {
-          pid: t.pid,
-          tid: t.tid,
-          resource: ins.name,
-          data: { value: v },
-        });
+        k.emit(
+          'SHARED_READ',
+          `${k.procs.tlabel(t)} read ${ins.name} = ${v} into ${ins.reg}`,
+          {
+            pid: t.pid,
+            tid: t.tid,
+            resource: ins.name,
+            data: { value: v },
+          },
+        );
         return next();
       }
       case 'WRITE_SHARED': {
         const v = Number(t.regs[ins.reg] ?? 0);
         const old = s.shared.get(ins.name) ?? 0;
         s.shared.set(ins.name, v);
-        k.emit('SHARED_WRITE', `${k.procs.tlabel(t)} wrote ${ins.name} = ${v} (was ${old})`, {
-          pid: t.pid,
-          tid: t.tid,
-          resource: ins.name,
-          data: { value: v, old },
-        });
+        k.emit(
+          'SHARED_WRITE',
+          `${k.procs.tlabel(t)} wrote ${ins.name} = ${v} (was ${old})`,
+          {
+            pid: t.pid,
+            tid: t.tid,
+            resource: ins.name,
+            data: { value: v, old },
+          },
+        );
         return next();
       }
       case 'ADD':
@@ -189,13 +226,19 @@ export class Interpreter {
         return next();
 
       case 'ACQUIRE': {
-        // Hand-off semantics: when a blocked thread wakes it already owns the lock, so pc moves on now.
+        // the lock is handed over on wake-up, so pc can move on now
         this.syscall(t, ins, ins.name, 'take the mutex, or queue for it', '0');
         k.procs.advance(t);
         return k.sync.acquire(t, ins.name) ? 'next' : 'off-cpu';
       }
       case 'RELEASE':
-        this.syscall(t, ins, ins.name, 'release the mutex and wake the first waiter', '0');
+        this.syscall(
+          t,
+          ins,
+          ins.name,
+          'release the mutex and wake the first waiter',
+          '0',
+        );
         if (!k.sync.release(t, ins.name)) return 'off-cpu';
         return next();
       case 'WAIT':
@@ -221,13 +264,19 @@ export class Interpreter {
       }
       case 'FREE': {
         const n = k.mem.shrink(t.pid, ins.pages);
-        this.syscall(t, ins, plural(ins.pages, 'page'), 'release the highest pages', String(n));
+        this.syscall(
+          t,
+          ins,
+          plural(ins.pages, 'page'),
+          'release the highest pages',
+          String(n),
+        );
         return next();
       }
 
       case 'FORK': {
         const me = k.proc(t.pid);
-        k.procs.advance(t); // both parent and child continue after the fork
+        k.procs.advance(t); // parent and child both continue after the fork
         let child = -1;
         try {
           child = k.procs.spawn({
@@ -239,7 +288,9 @@ export class Interpreter {
             parent: me.pid,
           }).pid;
         } catch (e) {
-          k.emit('SYSTEM_ERROR', `fork failed: ${(e as Error).message}`, { pid: t.pid });
+          k.emit('SYSTEM_ERROR', `fork failed: ${(e as Error).message}`, {
+            pid: t.pid,
+          });
         }
         if (child > 0 && !ins.child) {
           const ct = k.thread(k.proc(child).threads[0]);
@@ -248,7 +299,13 @@ export class Interpreter {
           k.procs.recomputeTail(ct);
         }
         t.regs.fork = child;
-        this.syscall(t, ins, '', 'copy the PCB and address space', `${child} (0 in the child)`);
+        this.syscall(
+          t,
+          ins,
+          '',
+          'copy the PCB and address space',
+          `${child} (0 in the child)`,
+        );
         return 'next';
       }
       case 'EXEC': {
@@ -262,12 +319,20 @@ export class Interpreter {
       }
       case 'WAIT_CHILD': {
         const me = k.proc(t.pid);
-        const kids = me.children.map((c) => s.processes.get(c)).filter((c) => c !== undefined);
+        const kids = me.children
+          .map((c) => s.processes.get(c))
+          .filter((c) => c !== undefined);
         const zombie = kids.find((c) => c.completedAt !== null && !c.reaped);
         k.procs.advance(t);
         if (zombie) {
           k.procs.reapChild(t, zombie);
-          this.syscall(t, ins, '', `collect the exit status of zombie ${zombie.name}`, String(zombie.pid));
+          this.syscall(
+            t,
+            ins,
+            '',
+            `collect the exit status of zombie ${zombie.name}`,
+            String(zombie.pid),
+          );
           return 'next';
         }
         if (!kids.some((c) => c.completedAt === null)) {
@@ -289,7 +354,9 @@ export class Interpreter {
           ins.nonblocking ? 'non-blocking' : '0',
         );
         k.procs.advance(t);
-        return k.ipc.send(t, ins.channel, ins.data, ins.nonblocking ?? false) ? 'next' : 'off-cpu';
+        return k.ipc.send(t, ins.channel, ins.data, ins.nonblocking ?? false)
+          ? 'next'
+          : 'off-cpu';
       case 'RECV':
         this.syscall(
           t,
@@ -299,22 +366,34 @@ export class Interpreter {
           ins.nonblocking ? 'non-blocking' : '0',
         );
         k.procs.advance(t);
-        return k.ipc.receive(t, ins.channel, ins.nonblocking ?? false) ? 'next' : 'off-cpu';
+        return k.ipc.receive(t, ins.channel, ins.nonblocking ?? false)
+          ? 'next'
+          : 'off-cpu';
 
       case 'OPEN': {
         const r = k.files.open(t, ins.path, ins.create ?? false);
-        this.syscall(t, ins, `"${ins.path}"`, 'resolve the path and add an open-file entry', r.message);
+        this.syscall(
+          t,
+          ins,
+          `"${ins.path}"`,
+          'resolve the path and add an open-file entry',
+          r.message,
+        );
         return next();
       }
       case 'READ':
       case 'WRITE': {
-        const r = ins.op === 'READ' ? k.files.read(t) : k.files.write(t, ins.content);
+        const r =
+          ins.op === 'READ' ? k.files.read(t) : k.files.write(t, ins.content);
         this.syscall(t, ins, `fd ${t.regs.fd ?? '?'}`, r.action, r.message);
         k.procs.advance(t);
         if (!r.blocks.length) return 'next';
         k.io.diskRequest(
           t,
-          r.blocks.map((b) => ({ cylinder: k.files.cylinderOf(b), write: ins.op === 'WRITE' })),
+          r.blocks.map((b) => ({
+            cylinder: k.files.cylinderOf(b),
+            write: ins.op === 'WRITE',
+          })),
           r.action,
           'file',
         );
@@ -331,7 +410,13 @@ export class Interpreter {
         return next();
 
       case 'YIELD': {
-        this.syscall(t, ins, '', 'move the caller to the back of the ready queue', '0');
+        this.syscall(
+          t,
+          ins,
+          '',
+          'move the caller to the back of the ready queue',
+          '0',
+        );
         k.procs.advance(t);
         const cpu = k.sched.cpuOf(t.tid)!;
         k.sched.leaveCpu(cpu, 'yielded');
@@ -347,18 +432,30 @@ export class Interpreter {
           this.syscall(t, ins, 'stdin', 'input was already buffered', 'event');
           return 'next';
         }
-        this.syscall(t, ins, 'stdin', 'block until the user does something', 'pending');
+        this.syscall(
+          t,
+          ins,
+          'stdin',
+          'block until the user does something',
+          'pending',
+        );
         k.procs.block(t, { reason: 'input' }, 'waiting for user input');
         return 'off-cpu';
 
       case 'EXIT':
-        this.syscall(t, ins, String(ins.code ?? 0), 'release all resources', 'does not return');
+        this.syscall(
+          t,
+          ins,
+          String(ins.code ?? 0),
+          'release all resources',
+          'does not return',
+        );
         k.procs.terminate(t.pid, 'exited normally', ins.code ?? 0);
         return 'off-cpu';
     }
   }
 
-  /** Apps receive work for as long as they live, so forget instructions already executed. */
+  // apps keep getting work, so drop what already ran
   private trim(t: Thread): void {
     if (t.pc > 256) {
       t.program = t.program.slice(t.pc);

@@ -1,17 +1,34 @@
 import { useMemo, useState } from 'react';
 import type { AppProps } from '../../desktop/registry';
 import { createRng, nextInt } from '../../kernel/core/RandomGenerator';
-import { DISK_ALGORITHMS, REPLACEMENT_POLICIES, SCHEDULERS } from '../../kernel/core/SystemConfig';
+import {
+  DISK_ALGORITHMS,
+  REPLACEMENT_POLICIES,
+  SCHEDULERS,
+} from '../../kernel/core/SystemConfig';
 import { DISK_NAMES, simulateDisk } from '../../kernel/io/DiskScheduler';
-import { FIT_NAMES, FIT_STRATEGIES, runFit, type MemoryOp } from '../../kernel/memory/ContiguousAllocation';
+import {
+  FIT_NAMES,
+  FIT_STRATEGIES,
+  runFit,
+  type MemoryOp,
+} from '../../kernel/memory/ContiguousAllocation';
 import { simulateReplacement } from '../../kernel/memory/PageReplacement';
 import { POLICIES } from '../../kernel/scheduling';
 import { runCpuLab, type JobSpec } from '../../kernel/scheduling/CpuLab';
 import { Bars } from '../../ui/charts';
-import { Button, DataTable, NumberField, Panel, Segmented, Select, Tabs } from '../../ui/controls';
+import {
+  Button,
+  DataTable,
+  NumberField,
+  Panel,
+  Segmented,
+  Select,
+  Tabs,
+} from '../../ui/controls';
 import { download, hue, num, pct, plural } from '../../ui/format';
 
-/** One contender: its scores, lower is always better. */
+// lower is always better
 interface Entry {
   id: string;
   name: string;
@@ -22,33 +39,67 @@ interface Entry {
 interface Arena {
   measures: { name: string; format: (v: number) => string }[];
   workloads: Record<string, string>;
-  run: (workload: string, seed: number, size: number) => { entries: Entry[]; input: string };
+  run: (
+    workload: string,
+    seed: number,
+    size: number,
+  ) => { entries: Entry[]; input: string };
   sizeLabel: string;
   size: [number, number, number];
 }
 
 const TRAITS: Record<string, [string, string]> = {
   fcfs: ['Simple and starvation-free', 'Short jobs queue behind long ones'],
-  sjf: ['Lowest average wait without preemption', 'Must know burst lengths; long jobs can starve'],
+  sjf: [
+    'Lowest average wait without preemption',
+    'Must know burst lengths; long jobs can starve',
+  ],
   srtf: ['Lowest average wait of all', 'Long jobs can starve; more switches'],
-  rr: ['Quick first response for everyone', 'Turnaround suffers; depends on the quantum'],
+  rr: [
+    'Quick first response for everyone',
+    'Turnaround suffers; depends on the quantum',
+  ],
   priority: ['Important work goes first', 'Low priorities can starve'],
-  'priority-preemptive': ['Urgent work starts at once', 'Low priorities can starve'],
-  'priority-aging': ['Priorities without starvation', 'Aging rate needs tuning'],
-  mlq: ['Separates kinds of work', 'Lower queues can starve; classes are fixed'],
+  'priority-preemptive': [
+    'Urgent work starts at once',
+    'Low priorities can starve',
+  ],
+  'priority-aging': [
+    'Priorities without starvation',
+    'Aging rate needs tuning',
+  ],
+  mlq: [
+    'Separates kinds of work',
+    'Lower queues can starve; classes are fixed',
+  ],
   mlfq: ['Learns which jobs are short', 'Many parameters; can be gamed'],
-  hrrn: ['Favours short jobs, never starves', 'Not preemptive; must know burst lengths'],
+  hrrn: [
+    'Favours short jobs, never starves',
+    'Not preemptive; must know burst lengths',
+  ],
   'd-fcfs': ['Fair, in order', 'Head swings across the disk'],
   sstf: ['Little movement', 'Distant requests can starve'],
-  scan: ['Bounded wait, little movement', 'Runs to the end even if nothing is there'],
+  scan: [
+    'Bounded wait, little movement',
+    'Runs to the end even if nothing is there',
+  ],
   cscan: ['Even waiting times', 'Pays for the empty return sweep'],
-  look: ['SCAN without the useless end run', 'Edges wait longer than the middle'],
+  look: [
+    'SCAN without the useless end run',
+    'Edges wait longer than the middle',
+  ],
   clook: ['Even waits, shorter sweeps', 'Return sweep moves without serving'],
   fifo: ['Trivial to implement', 'Evicts busy pages; Belady’s anomaly'],
   lru: ['Follows locality well', 'Exact version is costly in hardware'],
-  optimal: ['Fewest faults possible', 'Needs the future: a yardstick, not a policy'],
+  optimal: [
+    'Fewest faults possible',
+    'Needs the future: a yardstick, not a policy',
+  ],
   'second-chance': ['Cheap approximation of LRU', 'One bit of history only'],
-  clock: ['Second chance without moving pages', 'Becomes FIFO when all pages are used'],
+  clock: [
+    'Second chance without moving pages',
+    'Becomes FIFO when all pages are used',
+  ],
   lfu: ['Keeps popular pages', 'Old popularity lingers'],
   random: ['No bookkeeping at all', 'Ignores every pattern'],
   first: ['Fast search', 'Small holes gather at the start'],
@@ -56,7 +107,12 @@ const TRAITS: Record<string, [string, string]> = {
   worst: ['Leftovers stay usable', 'Destroys the large holes'],
   next: ['Fast, spreads the load', 'Breaks up the large block at the end'],
 };
-const entry = (id: string, name: string, scores: number[], key = id): Entry => ({
+const entry = (
+  id: string,
+  name: string,
+  scores: number[],
+  key = id,
+): Entry => ({
   id,
   name,
   scores,
@@ -97,9 +153,15 @@ const ARENAS: Record<'cpu' | 'pages' | 'disk' | 'memory', Arena> = {
                 : [nextInt(r, 1, 24)],
       }));
       return {
-        input: jobs.map((j) => `${j.name}@${j.arrival}:${j.bursts.join('/')}`).join('  '),
+        input: jobs
+          .map((j) => `${j.name}@${j.arrival}:${j.bursts.join('/')}`)
+          .join('  '),
         entries: SCHEDULERS.map((s) => {
-          const m = runCpuLab(jobs, { scheduler: s, quantum: 4, contextSwitchCost: 1 }).system;
+          const m = runCpuLab(jobs, {
+            scheduler: s,
+            quantum: 4,
+            contextSwitchCost: 1,
+          }).system;
           return entry(s, POLICIES[s].name, [
             m.avgWaiting ?? 0,
             m.avgResponse ?? 0,
@@ -178,13 +240,25 @@ const ARENAS: Record<'cpu' | 'pages' | 'disk' | 'memory', Arena> = {
     run: (w, seed, n) => {
       const r = createRng(seed);
       const requests = Array.from({ length: n }, (_, i) => ({
-        cylinder: w === 'cluster' ? (i === 0 ? 195 : nextInt(r, 60, 110)) : nextInt(r, 0, 199),
+        cylinder:
+          w === 'cluster'
+            ? i === 0
+              ? 195
+              : nextInt(r, 60, 110)
+            : nextInt(r, 0, 199),
         arrival: w === 'burst' ? 0 : i * 12,
       }));
       return {
         input: requests.map((q) => `${q.cylinder}@${q.arrival}`).join('  '),
         entries: DISK_ALGORITHMS.map((a) => {
-          const x = simulateDisk(a, { requests, head: 80, direction: 1, min: 0, max: 199, serviceMs: 2 });
+          const x = simulateDisk(a, {
+            requests,
+            head: 80,
+            direction: 1,
+            min: 0,
+            max: 199,
+            serviceMs: 2,
+          });
           return entry(
             a,
             DISK_NAMES[a],
@@ -201,7 +275,11 @@ const ARENAS: Record<'cpu' | 'pages' | 'disk' | 'memory', Arena> = {
       { name: 'Mean external fragmentation', format: (v) => pct(v) },
       { name: 'Holes examined', format: num },
     ],
-    workloads: { churn: 'Mixed sizes', small: 'Mostly small', large: 'Mostly large' },
+    workloads: {
+      churn: 'Mixed sizes',
+      small: 'Mostly small',
+      large: 'Mostly large',
+    },
     sizeLabel: 'Requests',
     size: [10, 200, 80],
     run: (w, seed, n) => {
@@ -210,7 +288,10 @@ const ARENAS: Record<'cpu' | 'pages' | 'disk' | 'memory', Arena> = {
       const ops: MemoryOp[] = [];
       for (let i = 0; i < n; i++) {
         if (live.length > 3 && nextInt(r, 0, 99) < 45)
-          ops.push({ type: 'free', id: live.splice(nextInt(r, 0, live.length - 1), 1)[0] });
+          ops.push({
+            type: 'free',
+            id: live.splice(nextInt(r, 0, live.length - 1), 1)[0],
+          });
         else {
           const id = `p${i}`;
           live.push(id);
@@ -218,15 +299,25 @@ const ARENAS: Record<'cpu' | 'pages' | 'disk' | 'memory', Arena> = {
             type: 'alloc',
             id,
             size:
-              w === 'small' ? nextInt(r, 8, 60) : w === 'large' ? nextInt(r, 80, 220) : nextInt(r, 10, 180),
+              w === 'small'
+                ? nextInt(r, 8, 60)
+                : w === 'large'
+                  ? nextInt(r, 80, 220)
+                  : nextInt(r, 10, 180),
           });
         }
       }
       return {
-        input: ops.map((o) => (o.type === 'alloc' ? `+${o.id}:${o.size}` : `-${o.id}`)).join('  '),
+        input: ops
+          .map((o) => (o.type === 'alloc' ? `+${o.id}:${o.size}` : `-${o.id}`))
+          .join('  '),
         entries: FIT_STRATEGIES.map((f) => {
           const x = runFit(ops, f, 1024);
-          return entry(f, FIT_NAMES[f], [x.failed, x.meanExternalIndex, x.probes]);
+          return entry(f, FIT_NAMES[f], [
+            x.failed,
+            x.meanExternalIndex,
+            x.probes,
+          ]);
         }),
       };
     },
@@ -263,20 +354,30 @@ function ArenaView({ id }: { id: ArenaId }) {
   const [seed, setSeed] = useState(7);
   const [size, setSize] = useState(arena.size[2]);
   const [measure, setMeasure] = useState('0');
-  const { entries, input } = useMemo(() => arena.run(workload, seed, size), [arena, workload, seed, size]);
+  const { entries, input } = useMemo(
+    () => arena.run(workload, seed, size),
+    [arena, workload, seed, size],
+  );
   const k = Number(measure);
-  const best = arena.measures.map((_, i) => Math.min(...entries.map((e) => e.scores[i])));
-  // Repeat with other seeds, so one lucky workload does not decide.
+  const best = arena.measures.map((_, i) =>
+    Math.min(...entries.map((e) => e.scores[i])),
+  );
+  // repeat with other seeds so one lucky workload doesn't decide
   const wins = useMemo(() => {
     const w = new Map<string, number>();
     for (let s = 1; s <= 40; s++) {
-      const es = arena.run(workload, s * 101, size).entries.filter((e) => e.id !== 'optimal');
+      const es = arena
+        .run(workload, s * 101, size)
+        .entries.filter((e) => e.id !== 'optimal');
       const m = Math.min(...es.map((e) => e.scores[k]));
-      for (const e of es) if (e.scores[k] === m) w.set(e.id, (w.get(e.id) ?? 0) + 1);
+      for (const e of es)
+        if (e.scores[k] === m) w.set(e.id, (w.get(e.id) ?? 0) + 1);
     }
     return w;
   }, [arena, workload, size, k]);
-  const winners = entries.filter((e) => e.scores[k] === best[k]).map((e) => e.name);
+  const winners = entries
+    .filter((e) => e.scores[k] === best[k])
+    .map((e) => e.name);
   return (
     <div className="page">
       <div className="toolbar">
@@ -284,7 +385,10 @@ function ArenaView({ id }: { id: ArenaId }) {
           label="Workload"
           value={workload}
           onChange={setWorkload}
-          options={Object.entries(arena.workloads).map(([value, label]) => ({ value, label }))}
+          options={Object.entries(arena.workloads).map(([value, label]) => ({
+            value,
+            label,
+          }))}
         />
         <NumberField
           label={arena.sizeLabel}
@@ -293,8 +397,16 @@ function ArenaView({ id }: { id: ArenaId }) {
           max={arena.size[1]}
           onChange={setSize}
         />
-        <NumberField label="Seed" value={seed} min={1} max={999999} onChange={setSeed} />
-        <Button onClick={() => setSeed((seed * 31 + 17) % 100000)}>New workload</Button>
+        <NumberField
+          label="Seed"
+          value={seed}
+          min={1}
+          max={999999}
+          onChange={setSeed}
+        />
+        <Button onClick={() => setSeed((seed * 31 + 17) % 100000)}>
+          New workload
+        </Button>
         <Button
           onClick={() =>
             download(
@@ -316,7 +428,10 @@ function ArenaView({ id }: { id: ArenaId }) {
         label="Judge by"
         value={measure}
         onChange={setMeasure}
-        options={arena.measures.map((m, i) => ({ value: String(i), label: m.name }))}
+        options={arena.measures.map((m, i) => ({
+          value: String(i),
+          label: m.name,
+        }))}
       />
       <div className="cols wide">
         <Panel title="This workload">
@@ -334,7 +449,8 @@ function ArenaView({ id }: { id: ArenaId }) {
             {winners.length > 2
               ? `${winners.length} algorithms tie for best`
               : `${winners.join(' and ')} ${winners.length === 1 ? 'does' : 'do'} best`}{' '}
-            on this input by this measure. All contenders received identical input.
+            on this input by this measure. All contenders received identical
+            input.
           </p>
         </Panel>
         <Panel title="Forty workloads of the same kind">
@@ -342,24 +458,36 @@ function ArenaView({ id }: { id: ArenaId }) {
             title="Times best or tied for best"
             items={entries
               .filter((e) => e.id !== 'optimal')
-              .map((e) => ({ label: e.name, value: wins.get(e.id) ?? 0, color: 'var(--c3)' }))}
+              .map((e) => ({
+                label: e.name,
+                value: wins.get(e.id) ?? 0,
+                color: 'var(--c3)',
+              }))}
           />
           <p className="small muted">
-            Judge by another measure or choose another workload and the order changes. No algorithm is best at
-            everything.{id === 'pages' && ' Optimal is left out because it cannot be implemented.'}
+            Judge by another measure or choose another workload and the order
+            changes. No algorithm is best at everything.
+            {id === 'pages' &&
+              ' Optimal is left out because it cannot be implemented.'}
           </p>
         </Panel>
       </div>
       <DataTable
         caption="Scorecard, lower is better"
         columns={[
-          { key: 'n', label: 'Algorithm', cell: (e: Entry) => <strong>{e.name}</strong> },
+          {
+            key: 'n',
+            label: 'Algorithm',
+            cell: (e: Entry) => <strong>{e.name}</strong>,
+          },
           ...arena.measures.map((m, i) => ({
             key: m.name,
             label: m.name,
             num: true,
             cell: (e: Entry) => (
-              <span className={e.scores[i] === best[i] ? 'best' : ''}>{m.format(e.scores[i])}</span>
+              <span className={e.scores[i] === best[i] ? 'best' : ''}>
+                {m.format(e.scores[i])}
+              </span>
             ),
           })),
           { key: 's', label: 'Strength', cell: (e: Entry) => e.strength },
@@ -369,7 +497,9 @@ function ArenaView({ id }: { id: ArenaId }) {
         rowKey={(e) => e.id}
       />
       <details>
-        <summary>The exact input ({plural(input.split(/\s+/).length, 'item')})</summary>
+        <summary>
+          The exact input ({plural(input.split(/\s+/).length, 'item')})
+        </summary>
         <p className="formula" style={{ whiteSpace: 'normal' }}>
           {input}
         </p>

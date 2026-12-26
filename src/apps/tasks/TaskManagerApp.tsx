@@ -3,12 +3,19 @@ import type { AppProps } from '../../desktop/registry';
 import type { ProcessView } from '../../kernel/debugging/View';
 import { command, useKernel, useView } from '../../stores/kernel';
 import { notify } from '../../stores/ui';
-import { Button, Check, DataTable, NumberField, Panel, Segmented, type Column } from '../../ui/controls';
+import {
+  Button,
+  Check,
+  DataTable,
+  NumberField,
+  Panel,
+  Segmented,
+  type Column,
+} from '../../ui/controls';
 import { num, pct, procColor } from '../../ui/format';
 import { instrText } from '../../ui/instr';
 import { PageTable, StateTag } from '../../ui/kernelViews';
 
-/** Depth-first order, so children follow their parent. */
 function tree(ps: ProcessView[]): { p: ProcessView; depth: number }[] {
   const out: { p: ProcessView; depth: number }[] = [];
   const known = new Set(ps.map((p) => p.pid));
@@ -29,18 +36,25 @@ export default function TaskManagerApp({ act }: AppProps) {
   const [finished, setFinished] = useState(false);
   if (!view) return null;
 
-  const shown = view.processes.filter((p) => finished || p.state !== 'TERMINATED' || !p.reaped);
+  const shown = view.processes.filter(
+    (p) => finished || p.state !== 'TERMINATED' || !p.reaped,
+  );
   const rows =
     mode === 'tree'
       ? tree(shown)
       : [...shown]
-          .sort((a, b) => (share[b.pid] ?? 0) - (share[a.pid] ?? 0) || a.pid - b.pid)
+          .sort(
+            (a, b) =>
+              (share[b.pid] ?? 0) - (share[a.pid] ?? 0) || a.pid - b.pid,
+          )
           .map((p) => ({ p, depth: 0 }));
   const proc = view.processes.find((p) => p.pid === selected);
 
   const run = (c: Parameters<typeof command>[0], label: string) => {
     act(label, [{ op: 'COMPUTE', ms: 1 }]);
-    void command(c).then((r) => !r.ok && notify('Not possible', r.error, 'warn'));
+    void command(c).then(
+      (r) => !r.ok && notify('Not possible', r.error, 'warn'),
+    );
   };
 
   const columns: Column<{ p: ProcessView; depth: number }>[] = [
@@ -49,7 +63,10 @@ export default function TaskManagerApp({ act }: AppProps) {
       key: 'name',
       label: 'Name',
       cell: ({ p, depth }) => (
-        <span className="row" style={{ paddingLeft: depth * 16, flexWrap: 'nowrap' }}>
+        <span
+          className="row"
+          style={{ paddingLeft: depth * 16, flexWrap: 'nowrap' }}
+        >
           <i className="swatch" style={{ background: procColor(p.pid) }} />
           <strong>{p.name}</strong>
         </span>
@@ -65,12 +82,27 @@ export default function TaskManagerApp({ act }: AppProps) {
           <StateTag state={p.state} />
         ),
     },
-    { key: 'cpu', label: 'CPU', num: true, cell: ({ p }) => (live ? pct(share[p.pid] ?? 0, 0) : '–') },
-    { key: 'mem', label: 'Frames', num: true, cell: ({ p }) => `${p.resident}/${p.pages}` },
+    {
+      key: 'cpu',
+      label: 'CPU',
+      num: true,
+      cell: ({ p }) => (live ? pct(share[p.pid] ?? 0, 0) : '–'),
+    },
+    {
+      key: 'mem',
+      label: 'Frames',
+      num: true,
+      cell: ({ p }) => `${p.resident}/${p.pages}`,
+    },
     { key: 'prio', label: 'Priority', num: true, cell: ({ p }) => p.priority },
     { key: 'time', label: 'CPU ms', num: true, cell: ({ p }) => p.cpu },
     { key: 'wait', label: 'Waited', num: true, cell: ({ p }) => p.waiting },
-    { key: 'cs', label: 'Switches', num: true, cell: ({ p }) => p.contextSwitches },
+    {
+      key: 'cs',
+      label: 'Switches',
+      num: true,
+      cell: ({ p }) => p.contextSwitches,
+    },
     { key: 'ppid', label: 'Parent', num: true, cell: ({ p }) => p.ppid || '–' },
   ];
 
@@ -87,7 +119,11 @@ export default function TaskManagerApp({ act }: AppProps) {
               { value: 'tree', label: 'Process tree' },
             ]}
           />
-          <Check label="Show finished" checked={finished} onChange={setFinished} />
+          <Check
+            label="Show finished"
+            checked={finished}
+            onChange={setFinished}
+          />
         </div>
         <Button
           onClick={() =>
@@ -100,7 +136,11 @@ export default function TaskManagerApp({ act }: AppProps) {
                   priority: 5,
                   program: Array.from({ length: 20 }, (_, i) => [
                     { op: 'COMPUTE' as const, ms: 3 },
-                    { op: 'MEM' as const, addr: (i % 3) * view.config.pageSize, write: i % 4 === 0 },
+                    {
+                      op: 'MEM' as const,
+                      addr: (i % 3) * view.config.pageSize,
+                      write: i % 4 === 0,
+                    },
                   ]).flat(),
                 },
               },
@@ -126,15 +166,31 @@ export default function TaskManagerApp({ act }: AppProps) {
             live && proc.state !== 'TERMINATED' && proc.kind !== 'system' ? (
               <>
                 {proc.state.startsWith('SUSPENDED') ? (
-                  <Button small onClick={() => run({ type: 'resume', pid: proc.pid }, 'resume')}>
+                  <Button
+                    small
+                    onClick={() =>
+                      run({ type: 'resume', pid: proc.pid }, 'resume')
+                    }
+                  >
                     Resume
                   </Button>
                 ) : (
-                  <Button small onClick={() => run({ type: 'suspend', pid: proc.pid }, 'suspend')}>
+                  <Button
+                    small
+                    onClick={() =>
+                      run({ type: 'suspend', pid: proc.pid }, 'suspend')
+                    }
+                  >
                     Suspend
                   </Button>
                 )}
-                <Button small kind="danger" onClick={() => run({ type: 'kill', pid: proc.pid }, 'terminate')}>
+                <Button
+                  small
+                  kind="danger"
+                  onClick={() =>
+                    run({ type: 'kill', pid: proc.pid }, 'terminate')
+                  }
+                >
                   Terminate
                 </Button>
               </>
@@ -144,7 +200,9 @@ export default function TaskManagerApp({ act }: AppProps) {
           <div className="cols">
             <dl className="pairs">
               <dt>State</dt>
-              <dd>{proc.terminationReason ?? <StateTag state={proc.state} />}</dd>
+              <dd>
+                {proc.terminationReason ?? <StateTag state={proc.state} />}
+              </dd>
               <dt>Arrived</dt>
               <dd className="mono">{proc.arrival} ms</dd>
               <dt>Response</dt>
@@ -158,23 +216,32 @@ export default function TaskManagerApp({ act }: AppProps) {
                 {proc.pageFaults} in {proc.memoryRefs} references
               </dd>
               <dt>Children</dt>
-              <dd className="mono">{proc.children.map((c) => `P${c}`).join(', ') || '–'}</dd>
+              <dd className="mono">
+                {proc.children.map((c) => `P${c}`).join(', ') || '–'}
+              </dd>
               <dt>Holds</dt>
               <dd className="mono">{proc.owns.join(', ') || '–'}</dd>
               <dt>Open files</dt>
-              <dd className="mono">{proc.openFiles.map((f) => `${f.fd}: ${f.path}`).join(', ') || '–'}</dd>
+              <dd className="mono">
+                {proc.openFiles.map((f) => `${f.fd}: ${f.path}`).join(', ') ||
+                  '–'}
+              </dd>
             </dl>
             <div className="stack">
-              {live && proc.state !== 'TERMINATED' && proc.kind !== 'system' && (
-                <NumberField
-                  key={proc.pid}
-                  label={`Priority (${view.config.priorityOrder} wins)`}
-                  value={proc.priority}
-                  min={0}
-                  max={99}
-                  onChange={(priority) => run({ type: 'nice', pid: proc.pid, priority }, 'renice')}
-                />
-              )}
+              {live &&
+                proc.state !== 'TERMINATED' &&
+                proc.kind !== 'system' && (
+                  <NumberField
+                    key={proc.pid}
+                    label={`Priority (${view.config.priorityOrder} wins)`}
+                    value={proc.priority}
+                    min={0}
+                    max={99}
+                    onChange={(priority) =>
+                      run({ type: 'nice', pid: proc.pid, priority }, 'renice')
+                    }
+                  />
+                )}
               {proc.threads.map((t) => (
                 <div key={t.tid}>
                   <strong>
@@ -200,7 +267,9 @@ export default function TaskManagerApp({ act }: AppProps) {
         </Panel>
       )}
       {!proc && (
-        <p className="muted">Select a process to inspect its control block, page table and threads.</p>
+        <p className="muted">
+          Select a process to inspect its control block, page table and threads.
+        </p>
       )}
     </div>
   );

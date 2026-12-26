@@ -21,10 +21,23 @@ import { bootConfig, setPrefs, usePrefs } from '../../stores/prefs';
 import { confirm, notify, useUi } from '../../stores/ui';
 import { minimizeWindow, useWindows } from '../../stores/windows';
 import { REPORT_FORM } from '../report/form';
-import { Button, Check, NumberField, Panel, Segmented, Select, Tabs } from '../../ui/controls';
+import {
+  Button,
+  Check,
+  NumberField,
+  Panel,
+  Segmented,
+  Select,
+  Tabs,
+} from '../../ui/controls';
 import { download } from '../../ui/format';
 
-const THEMES: { value: Prefs['theme']; label: string; note: string; colors: string[] }[] = [
+const THEMES: {
+  value: Prefs['theme'];
+  label: string;
+  note: string;
+  colors: string[];
+}[] = [
   {
     value: 'blue-hour',
     label: 'Blue Hour',
@@ -68,7 +81,15 @@ export default function SettingsApp({ params }: AppProps) {
           { value: 'about', label: 'Shortcuts and about' },
         ]}
       />
-      {tab === 'look' ? <Look /> : tab === 'machine' ? <Machine /> : tab === 'data' ? <Data /> : <About />}
+      {tab === 'look' ? (
+        <Look />
+      ) : tab === 'machine' ? (
+        <Machine />
+      ) : tab === 'data' ? (
+        <Data />
+      ) : (
+        <About />
+      )}
     </div>
   );
 }
@@ -148,20 +169,31 @@ const pickForm = (c: SystemConfig): Partial<SystemConfig> =>
   Object.fromEntries(FORM_KEYS.map((k) => [k, c[k]]));
 
 function Machine() {
-  // The running machine, which the terminal and the labs can change too, not only this form.
+  // the terminal and the labs can change this too
   const current = useKernel((s) => s.live?.config) ?? bootConfig();
   const [edits, setEdits] = useState<Partial<SystemConfig>>({});
   const draft: SystemConfig = { ...current, ...edits };
   const changed = FORM_KEYS.filter((k) => draft[k] !== current[k]);
-  const cold = changed.filter((k) => !(HOT_CONFIG as readonly string[]).includes(k));
-  const set = <K extends keyof SystemConfig>(k: K, v: SystemConfig[K]) => setEdits((d) => ({ ...d, [k]: v }));
+  const cold = changed.filter(
+    (k) => !(HOT_CONFIG as readonly string[]).includes(k),
+  );
+  const set = <K extends keyof SystemConfig>(k: K, v: SystemConfig[K]) =>
+    setEdits((d) => ({ ...d, [k]: v }));
   const number = (
-    k: { [K in keyof SystemConfig]: SystemConfig[K] extends number ? K : never }[keyof SystemConfig],
+    k: {
+      [K in keyof SystemConfig]: SystemConfig[K] extends number ? K : never;
+    }[keyof SystemConfig],
     label: string,
     min: number,
     max: number,
   ) => (
-    <NumberField label={label} value={draft[k]} min={min} max={max} onChange={(v) => set(k, v as never)} />
+    <NumberField
+      label={label}
+      value={draft[k]}
+      min={min}
+      max={max}
+      onChange={(v) => set(k, v as never)}
+    />
   );
 
   let error: string | null = null;
@@ -172,7 +204,7 @@ function Machine() {
   }
 
   const apply = async () => {
-    // Only what this form shows: a replayed run may differ from the user's machine in other ways.
+    // only apply what this form shows
     const config = makeConfig({ ...bootConfig(), ...pickForm(draft) });
     if (cold.length)
       return confirm({
@@ -233,8 +265,9 @@ function Machine() {
             />
           </div>
           <p className="small muted mono">
-            {draft.frames} × {draft.pageSize} = {((draft.frames * draft.pageSize) / 1024).toFixed(0)} KB of
-            virtual RAM
+            {draft.frames} × {draft.pageSize} ={' '}
+            {((draft.frames * draft.pageSize) / 1024).toFixed(0)} KB of virtual
+            RAM
           </p>
           <Select
             label="Page replacement"
@@ -266,25 +299,35 @@ function Machine() {
             label="File allocation (new and rewritten files)"
             value={draft.fileAllocation}
             onChange={(v) => set('fileAllocation', v)}
-            options={opts(FILE_ALLOCATIONS, (s) => s[0].toUpperCase() + s.slice(1))}
+            options={opts(
+              FILE_ALLOCATIONS,
+              (s) => s[0].toUpperCase() + s.slice(1),
+            )}
           />
         </Panel>
         <Panel title="Determinism">
           <div className="row end">{number('seed', 'Seed', 0, 0xffffffff)}</div>
           <p className="small muted">
-            The same seed and the same actions at the same virtual times always produce the same run.
+            The same seed and the same actions at the same virtual times always
+            produce the same run.
           </p>
         </Panel>
       </div>
       {error && <p className="note bad">{error}</p>}
       <div className="toolbar">
-        <Button kind="primary" disabled={!changed.length || error !== null} onClick={() => void apply()}>
+        <Button
+          kind="primary"
+          disabled={!changed.length || error !== null}
+          onClick={() => void apply()}
+        >
           {cold.length ? 'Apply and reboot' : 'Apply'}
         </Button>
         <Button disabled={!changed.length} onClick={() => setEdits({})}>
           Discard changes
         </Button>
-        <Button onClick={() => setEdits(pickForm(DESKTOP_CONFIG))}>Load defaults</Button>
+        <Button onClick={() => setEdits(pickForm(DESKTOP_CONFIG))}>
+          Load defaults
+        </Button>
         <Button
           onClick={() =>
             confirm({
@@ -318,7 +361,8 @@ function Data() {
   const restore = async (file: File | undefined) => {
     if (!file) return;
     try {
-      if (file.size > 20_000_000) throw new Error('This file is larger than 20 MB.');
+      if (file.size > 20_000_000)
+        throw new Error('This file is larger than 20 MB.');
       const b = parseJson(backupSchema, await file.text());
       confirm({
         title: 'Replace everything with this backup?',
@@ -338,13 +382,14 @@ function Data() {
   return (
     <div className="page">
       <p className="note info">
-        Everything you make is stored in this browser, on this device, and is never uploaded. Clearing the
-        site data in your browser deletes it, so export a backup if it matters.
+        Everything you make is stored in this browser, on this device, and is
+        never uploaded. Clearing the site data in your browser deletes it, so
+        export a backup if it matters.
       </p>
       <Panel title="Backup">
         <p className="muted">
-          A backup is one JSON file with your virtual files, saved experiments, recorded runs, progress and
-          settings.
+          A backup is one JSON file with your virtual files, saved experiments,
+          recorded runs, progress and settings.
         </p>
         <div className="row">
           <Button kind="primary" onClick={() => void save()}>
@@ -366,7 +411,8 @@ function Data() {
       </Panel>
       <Panel title="Example files">
         <p className="muted">
-          Put the original example files back. Files you made are kept; an example you edited is overwritten.
+          Put the original example files back. Files you made are kept; an
+          example you edited is overwritten.
         </p>
         <div>
           <Button
@@ -390,7 +436,8 @@ function Data() {
       </Panel>
       <Panel title="Start over">
         <p className="muted">
-          Deletes all files, experiments, recorded runs, progress and settings from this browser.
+          Deletes all files, experiments, recorded runs, progress and settings
+          from this browser.
         </p>
         <div>
           <Button
@@ -404,7 +451,8 @@ function Data() {
                 onConfirm: () =>
                   void clearAll().then(
                     () => location.reload(),
-                    (e: Error) => notify('Nothing was deleted', e.message, 'bad'),
+                    (e: Error) =>
+                      notify('Nothing was deleted', e.message, 'bad'),
                   ),
               })
             }
@@ -446,7 +494,7 @@ function About() {
       <Panel title="Tutorial and creator">
         <Button
           onClick={() => {
-            // The card lies on the desktop, under the windows.
+            // the card sits under the windows
             for (const w of useWindows.getState().windows) minimizeWindow(w.id);
             useUi.setState({ welcome: true });
           }}
@@ -461,13 +509,15 @@ function About() {
       )}
       <Panel title="What MOSAIC OS is">
         <p>
-          An educational simulator. Processes, memory, disk and system calls exist only as data inside this
-          page. It is not a bootable operating system or a virtual machine, and it cannot see or change your
+          An educational simulator. Processes, memory, disk and system calls
+          exist only as data inside this page. It is not a bootable operating
+          system or a virtual machine, and it cannot see or change your
           computer.
         </p>
         <p className="muted">
-          Fonts: Manrope, IBM Plex Mono and Pixelify Sans (SIL Open Font License). Interface icons: Lucide
-          (ISC). App icons, logo and wallpapers are drawn by the program itself.
+          Fonts: Manrope, IBM Plex Mono and Pixelify Sans (SIL Open Font
+          License). Interface icons: Lucide (ISC). App icons, logo and
+          wallpapers are drawn by the program itself.
         </p>
       </Panel>
     </div>

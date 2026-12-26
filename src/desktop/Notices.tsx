@@ -13,7 +13,11 @@ export function Toasts() {
             <strong>{t.title}</strong>
             {t.body && <p>{t.body}</p>}
           </div>
-          <button type="button" aria-label="Dismiss" onClick={() => dismissToast(t.id)}>
+          <button
+            type="button"
+            aria-label="Dismiss"
+            onClick={() => dismissToast(t.id)}
+          >
             <X size={14} />
           </button>
         </div>
@@ -29,11 +33,18 @@ export function NoticeCentre() {
     <aside
       className="notice-centre"
       aria-label="Notifications"
-      onKeyDown={(e) => e.key === 'Escape' && useUi.setState({ notices: false })}
+      onKeyDown={(e) =>
+        e.key === 'Escape' && useUi.setState({ notices: false })
+      }
     >
       <div className="row spread">
         <h2>Notifications</h2>
-        <Button small kind="quiet" disabled={!history.length} onClick={() => useUi.setState({ history: [] })}>
+        <Button
+          small
+          kind="quiet"
+          disabled={!history.length}
+          onClick={() => useUi.setState({ history: [] })}
+        >
           Clear
         </Button>
       </div>
@@ -42,7 +53,9 @@ export function NoticeCentre() {
           <div className="grow">
             <strong>{n.title}</strong>
             {n.body && <p>{n.body}</p>}
-            <small className="muted">{new Date(n.at).toLocaleTimeString()}</small>
+            <small className="muted">
+              {new Date(n.at).toLocaleTimeString()}
+            </small>
           </div>
         </div>
       ))}
@@ -51,18 +64,22 @@ export function NoticeCentre() {
   );
 }
 
-/** Uses the native dialog element, which traps focus and closes on Escape. */
 export function Dialog() {
   const dialog = useUi((s) => s.dialog);
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    // Calling it on a dialog that is already open is an error, and one question can replace another.
+    // showModal throws if it's already open
     if (dialog && !ref.current?.open) ref.current?.showModal?.();
   }, [dialog]);
   if (!dialog) return null;
   const close = () => useUi.setState({ dialog: null });
   return (
-    <dialog ref={ref} className="modal" onClose={close} aria-labelledby="dialog-title">
+    <dialog
+      ref={ref}
+      className="modal"
+      onClose={close}
+      aria-labelledby="dialog-title"
+    >
       <h2 id="dialog-title">{dialog.title}</h2>
       <p>{dialog.body}</p>
       <div className="row" style={{ justifyContent: 'flex-end' }}>

@@ -1,20 +1,32 @@
 import { KernelHost } from './KernelHost';
-import type { HostApi, HostMessage, HostMethod, HostRequest, HostUpdate } from './protocol';
+import type {
+  HostApi,
+  HostMessage,
+  HostMethod,
+  HostRequest,
+  HostUpdate,
+} from './protocol';
 
 interface Transport {
   send: (r: HostRequest) => void;
   close: () => void;
 }
 
-/** The simulation normally runs in a Web Worker. Without one (tests) it runs in this thread. */
-function connect(receive: (m: HostMessage) => void, fail: (message: string) => void): Transport {
+// falls back to this thread when there are no workers (tests)
+function connect(
+  receive: (m: HostMessage) => void,
+  fail: (message: string) => void,
+): Transport {
   if (typeof Worker === 'undefined') {
     const host = new KernelHost((m) => {
       const copy = structuredClone(m);
       queueMicrotask(() => receive(copy));
     });
     const timer = setInterval(() => host.tick(), 33);
-    return { send: (r) => host.handle(structuredClone(r)), close: () => clearInterval(timer) };
+    return {
+      send: (r) => host.handle(structuredClone(r)),
+      close: () => clearInterval(timer),
+    };
   }
   const w = new Worker(new URL('./kernel.worker.ts', import.meta.url), {
     type: 'module',
@@ -27,10 +39,16 @@ function connect(receive: (m: HostMessage) => void, fail: (message: string) => v
 
 export class KernelClient {
   private nextId = 1;
-  private pending = new Map<number, { resolve: (v: never) => void; reject: (e: Error) => void }>();
+  private pending = new Map<
+    number,
+    { resolve: (v: never) => void; reject: (e: Error) => void }
+  >();
   private transport: Transport;
 
-  constructor(onUpdate: (u: HostUpdate) => void, onFailure: (message: string) => void) {
+  constructor(
+    onUpdate: (u: HostUpdate) => void,
+    onFailure: (message: string) => void,
+  ) {
     this.transport = connect(
       (m) => {
         if (m.kind === 'update') return onUpdate(m);
@@ -47,7 +65,10 @@ export class KernelClient {
     );
   }
 
-  call<M extends HostMethod>(method: M, args: HostApi[M]['args']): Promise<HostApi[M]['result']> {
+  call<M extends HostMethod>(
+    method: M,
+    args: HostApi[M]['args'],
+  ): Promise<HostApi[M]['result']> {
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve: resolve as (v: never) => void, reject });

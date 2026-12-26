@@ -1,8 +1,5 @@
-/**
- * Headless experiment runner.
- *   npm run experiments          full run, writes experiments/ and docs/EXPERIMENT_RESULTS.md
- *   npm run experiments:smoke    two seeds each, writes nothing
- */
+// npm run experiments writes experiments/ and docs/EXPERIMENT_RESULTS.md,
+// experiments:smoke only checks that everything runs
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,51 +35,89 @@ const results: {
 for (const experiment of EXPERIMENTS) {
   if (only && !experiment.id.startsWith(only)) continue;
   const started = performance.now();
-  const seeds = Array.from({ length: smoke ? 2 : experiment.seeds }, (_, i) => 1001 + i);
+  const seeds = Array.from(
+    { length: smoke ? 2 : experiment.seeds },
+    (_, i) => 1001 + i,
+  );
   const rows = seeds.flatMap((seed) => experiment.run(seed));
   for (const r of rows)
     for (const [k, v] of Object.entries(r.metrics))
-      if (!Number.isFinite(v)) throw new Error(`${experiment.id}: ${k} is ${v} for ${JSON.stringify(r)}`);
+      if (!Number.isFinite(v))
+        throw new Error(
+          `${experiment.id}: ${k} is ${v} for ${JSON.stringify(r)}`,
+        );
   const summary = summarise(rows);
-  results.push({ experiment, seeds, rows, summary, observations: experiment.observe(finder(summary)) });
+  results.push({
+    experiment,
+    seeds,
+    rows,
+    summary,
+    observations: experiment.observe(finder(summary)),
+  });
   console.log(
     `${experiment.id.padEnd(22)} ${String(rows.length).padStart(5)} rows  ${(performance.now() - started).toFixed(0).padStart(6)} ms`,
   );
 }
 
-const round = (x: number) => (Number.isInteger(x) ? x : Number(x.toPrecision(6)));
+const round = (x: number) =>
+  Number.isInteger(x) ? x : Number(x.toPrecision(6));
 const rounded = (o: Record<string, number>) =>
   Object.fromEntries(Object.entries(o).map(([k, v]) => [k, round(v)]));
 
 if (smoke || only) {
-  for (const r of results) for (const o of r.observations) console.log(`  ${r.experiment.id}: ${o}`);
-  console.log(`\n${results.length} experiments completed. Nothing was written.`);
+  for (const r of results)
+    for (const o of r.observations) console.log(`  ${r.experiment.id}: ${o}`);
+  console.log(
+    `\n${results.length} experiments completed. Nothing was written.`,
+  );
 } else {
   mkdirSync(join(root, 'experiments'), { recursive: true });
-  const json = results.map(({ experiment: e, seeds, summary, observations }) => ({
-    id: e.id,
-    group: GROUPS[e.group],
-    title: e.title,
-    question: e.question,
-    seeds,
-    config: e.config,
-    workload: e.workload,
-    observations,
-    limitations: e.limitations,
-    summary: summary.map((s) => ({ ...s, mean: rounded(s.mean), sd: rounded(s.sd) })),
-  }));
-  writeFileSync(join(root, 'experiments/results.json'), `${JSON.stringify(json, null, 1)}\n`);
+  const json = results.map(
+    ({ experiment: e, seeds, summary, observations }) => ({
+      id: e.id,
+      group: GROUPS[e.group],
+      title: e.title,
+      question: e.question,
+      seeds,
+      config: e.config,
+      workload: e.workload,
+      observations,
+      limitations: e.limitations,
+      summary: summary.map((s) => ({
+        ...s,
+        mean: rounded(s.mean),
+        sd: rounded(s.sd),
+      })),
+    }),
+  );
+  writeFileSync(
+    join(root, 'experiments/results.json'),
+    `${JSON.stringify(json, null, 1)}\n`,
+  );
 
-  // Long format: one measurement per line, which any spreadsheet or pandas can pivot.
-  const q = (s: string) => (/[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s);
+  // one measurement per line, easier to pivot
+  const q = (s: string) =>
+    /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
   const csv = ['experiment,workload,setting,algorithm,seed,metric,value'];
   for (const { experiment: e, rows } of results)
     for (const r of rows)
       for (const [m, v] of Object.entries(r.metrics))
-        csv.push([e.id, q(r.workload), q(r.setting), q(r.algorithm), r.seed, m, round(v)].join(','));
+        csv.push(
+          [
+            e.id,
+            q(r.workload),
+            q(r.setting),
+            q(r.algorithm),
+            r.seed,
+            m,
+            round(v),
+          ].join(','),
+        );
   writeFileSync(join(root, 'experiments/results.csv'), `${csv.join('\n')}\n`);
   writeFileSync(join(root, 'docs/EXPERIMENT_RESULTS.md'), report());
-  console.log(`\nWrote ${csv.length - 1} measurements to experiments/ and docs/EXPERIMENT_RESULTS.md`);
+  console.log(
+    `\nWrote ${csv.length - 1} measurements to experiments/ and docs/EXPERIMENT_RESULTS.md`,
+  );
 }
 
 function report(): string {
@@ -145,8 +180,14 @@ function words(metric: string): string {
   return s[0].toUpperCase() + s.slice(1);
 }
 function cell(metric: string, mean: number, sd: number): string {
-  const share = /utilization|overhead|ratio|rate|share|fragmentation/i.test(metric);
+  const share = /utilization|overhead|ratio|rate|share|fragmentation/i.test(
+    metric,
+  );
   const f = (x: number) =>
-    share ? `${(100 * x).toFixed(1)}%` : Number.isInteger(x) ? String(x) : x.toFixed(2);
+    share
+      ? `${(100 * x).toFixed(1)}%`
+      : Number.isInteger(x)
+        ? String(x)
+        : x.toFixed(2);
   return sd > 0 ? `${f(mean)} (${f(sd)})` : f(mean);
 }

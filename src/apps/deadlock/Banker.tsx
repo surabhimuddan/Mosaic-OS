@@ -12,7 +12,13 @@ import {
 import { Hint } from '../../ui/Hint';
 import { Matrix } from '../../ui/Matrix';
 import { SavedExperiments } from '../../ui/SavedExperiments';
-import { Button, NumberField, Panel, Select, TextField } from '../../ui/controls';
+import {
+  Button,
+  NumberField,
+  Panel,
+  Select,
+  TextField,
+} from '../../ui/controls';
 import { plural } from '../../ui/format';
 import { StepControls, useStepper } from '../../ui/stepper';
 
@@ -84,19 +90,34 @@ export function Banker() {
   const steps = run.safety?.steps.slice(0, st.index) ?? [];
   const cur = steps.at(-1);
   const size = (np: number, nr: number) => {
-    // A process that leaves gives back what it holds.
-    const back = s.available.map((x, j) => x + s.allocation.slice(np).reduce((a, r) => a + r[j], 0));
+    const back = s.available.map(
+      (x, j) => x + s.allocation.slice(np).reduce((a, r) => a + r[j], 0),
+    );
     setS({
       available: resize(back, nr, () => 1),
-      allocation: resize(s.allocation, np, () => []).map((x) => resize(x, nr, () => 0)),
+      allocation: resize(s.allocation, np, () => []).map((x) =>
+        resize(x, nr, () => 0),
+      ),
       max: resize(s.max, np, () => []).map((x) => resize(x, nr, () => 1)),
     });
   };
   return (
     <>
       <div className="toolbar">
-        <NumberField label="Processes" value={n} min={1} max={8} onChange={(x) => size(x, m)} />
-        <NumberField label="Resource types" value={m} min={1} max={5} onChange={(x) => size(n, x)} />
+        <NumberField
+          label="Processes"
+          value={n}
+          min={1}
+          max={8}
+          onChange={(x) => size(x, m)}
+        />
+        <NumberField
+          label="Resource types"
+          value={m}
+          min={1}
+          max={5}
+          onChange={(x) => size(n, x)}
+        />
         <div className="row">
           {Object.entries(EXAMPLES).map(([k, x]) => (
             <Button key={k} onClick={() => setS(x.s)}>
@@ -114,7 +135,13 @@ export function Banker() {
             value={s.allocation}
             onChange={(allocation) => setS({ ...s, allocation })}
           />
-          <Matrix title="Max" rows={P} cols={R} value={s.max} onChange={(max) => setS({ ...s, max })} />
+          <Matrix
+            title="Max"
+            rows={P}
+            cols={R}
+            value={s.max}
+            onChange={(max) => setS({ ...s, max })}
+          />
           <Matrix
             title="Need = Max − Allocation"
             rows={P}
@@ -125,7 +152,9 @@ export function Banker() {
                 ? 'on'
                 : steps.some((x) => x.process === i)
                   ? 'good'
-                  : run.safety && st.index === st.count - 1 && run.safety.stuck.includes(i)
+                  : run.safety &&
+                      st.index === st.count - 1 &&
+                      run.safety.stuck.includes(i)
                     ? 'bad'
                     : undefined
             }
@@ -155,9 +184,13 @@ export function Banker() {
           <p>
             {cur ? (
               <>
-                P{cur.process} needs <span className="mono">({cur.need.join(', ')})</span>, which fits in Work{' '}
-                <span className="mono">({cur.workBefore.join(', ')})</span>. It can finish and return{' '}
-                <span className="mono">({cur.released.join(', ')})</span>, so Work becomes{' '}
+                P{cur.process} needs{' '}
+                <span className="mono">({cur.need.join(', ')})</span>, which
+                fits in Work{' '}
+                <span className="mono">({cur.workBefore.join(', ')})</span>. It
+                can finish and return{' '}
+                <span className="mono">({cur.released.join(', ')})</span>, so
+                Work becomes{' '}
                 <span className="mono">({cur.workAfter.join(', ')})</span>.
                 {cur.eligible.length > 1 &&
                   ` ${cur.eligible
@@ -167,7 +200,8 @@ export function Banker() {
               </>
             ) : (
               <>
-                Work starts as Available: <span className="mono">({s.available.join(', ')})</span>.
+                Work starts as Available:{' '}
+                <span className="mono">({s.available.join(', ')})</span>.
               </>
             )}
           </p>
@@ -175,8 +209,9 @@ export function Banker() {
             <p className={`note ${run.safety.safe ? 'good' : 'warn'}`}>
               {run.safety.safe ? (
                 <>
-                  <strong>Safe.</strong> {run.safety.sequence.map((p) => `P${p}`).join(' → ')} is one safe
-                  sequence.{' '}
+                  <strong>Safe.</strong>{' '}
+                  {run.safety.sequence.map((p) => `P${p}`).join(' → ')} is one
+                  safe sequence.{' '}
                   {run.all!.truncated
                     ? `There are more than ${run.all!.sequences.length}.`
                     : `There ${run.all!.sequences.length === 1 ? 'is' : 'are'} ${plural(run.all!.sequences.length, 'safe sequence')} in total.`}
@@ -184,8 +219,9 @@ export function Banker() {
               ) : (
                 <>
                   <strong>Unsafe.</strong> No order is guaranteed to let{' '}
-                  {run.safety.stuck.map((p) => `P${p}`).join(', ')} finish. This is not a deadlock yet: it
-                  becomes one only if they really ask for everything they declared.
+                  {run.safety.stuck.map((p) => `P${p}`).join(', ')} finish. This
+                  is not a deadlock yet: it becomes one only if they really ask
+                  for everything they declared.
                 </>
               )}
             </p>
@@ -193,10 +229,13 @@ export function Banker() {
           {run.safety.safe && <Sequences s={s} all={run.all!.sequences} />}
         </Panel>
       )}
-      {run.safety && <Request key={`${n}-${m}`} s={s} P={P} R={R} onGrant={setS} />}
+      {run.safety && (
+        <Request key={`${n}-${m}`} s={s} P={P} R={R} onGrant={setS} />
+      )}
       <Hint>
-        The algorithm needs every process to declare its maximum in advance, and a fixed set of resources.
-        That is why general-purpose systems rarely use it.
+        The algorithm needs every process to declare its maximum in advance, and
+        a fixed set of resources. That is why general-purpose systems rarely use
+        it.
       </Hint>
     </>
   );
@@ -204,7 +243,7 @@ export function Banker() {
 
 function Sequences({ s, all }: { s: BankerState; all: number[][] }) {
   const [text, setText] = useState('');
-  // Accepts P1 P3, 1,3, <P1, P3> and P1 → P3 alike.
+  // accepts P1 P3, 1,3 and P1 → P3
   const words = text.match(/[\p{L}\p{N}.]+/gu) ?? [];
   const odd = words.find((w) => !/^p?\d{1,3}$/i.test(w));
   const check = !words.length
@@ -236,7 +275,10 @@ function Sequences({ s, all }: { s: BankerState; all: number[][] }) {
       </div>
       <details>
         <summary>List the safe sequences found ({all.length})</summary>
-        <ul className="plain mono small" style={{ maxHeight: 160, overflow: 'auto' }}>
+        <ul
+          className="plain mono small"
+          style={{ maxHeight: 160, overflow: 'auto' }}
+        >
           {all.map((q) => (
             <li key={q.join()}>{q.map((p) => `P${p}`).join(' → ')}</li>
           ))}
@@ -259,7 +301,9 @@ function Request({
 }) {
   const [p, setP] = useState('0');
   const [req, setReq] = useState(R.map(() => 0));
-  const [out, setOut] = useState<{ s: BankerState; v: RequestVerdict } | null>(null);
+  const [out, setOut] = useState<{ s: BankerState; v: RequestVerdict } | null>(
+    null,
+  );
   const v = out?.s === s ? out.v : null;
   return (
     <Panel title="Resource request">
@@ -283,13 +327,20 @@ function Request({
             }}
           />
         ))}
-        <Button kind="primary" onClick={() => setOut({ s, v: requestResources(s, Number(p), req) })}>
+        <Button
+          kind="primary"
+          onClick={() => setOut({ s, v: requestResources(s, Number(p), req) })}
+        >
           Check request
         </Button>
-        {v?.kind === 'granted' && <Button onClick={() => onGrant(v.state)}>Grant it</Button>}
+        {v?.kind === 'granted' && (
+          <Button onClick={() => onGrant(v.state)}>Grant it</Button>
+        )}
       </div>
       {v && (
-        <p className={`note ${v.kind === 'granted' ? 'good' : v.kind === 'exceeds-max' ? 'bad' : 'warn'}`}>
+        <p
+          className={`note ${v.kind === 'granted' ? 'good' : v.kind === 'exceeds-max' ? 'bad' : 'warn'}`}
+        >
           <strong>
             {
               {

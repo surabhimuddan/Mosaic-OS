@@ -12,12 +12,17 @@ interface UiStore {
   xray: boolean;
   launcher: boolean;
   notices: boolean;
-  /** Not stored: the card greets at every visit. */
+  // not saved, so it shows on every visit
   welcome: boolean;
-  /** Kept for the notification centre; the newest few also appear briefly on screen. */
   history: Notice[];
   toasts: Notice[];
-  dialog: { title: string; body: string; confirm: string; danger?: boolean; onConfirm: () => void } | null;
+  dialog: {
+    title: string;
+    body: string;
+    confirm: string;
+    danger?: boolean;
+    onConfirm: () => void;
+  } | null;
 }
 
 export const useUi = create<UiStore>(() => ({
@@ -31,9 +36,13 @@ export const useUi = create<UiStore>(() => ({
 }));
 
 let nextId = 1;
-export function notify(title: string, body?: string, tone: Notice['tone'] = 'info'): void {
+export function notify(
+  title: string,
+  body?: string,
+  tone: Notice['tone'] = 'info',
+): void {
   const n: Notice = { id: nextId++, title, body, tone, at: Date.now() };
-  // The same message again replaces the first one instead of filling the screen with copies.
+  // replace the same message instead of stacking copies
   const other = (x: Notice) => x.title !== title || x.body !== body;
   useUi.setState((s) => ({
     history: [n, ...s.history.filter((x, i) => i > 0 || other(x))].slice(0, 40),
@@ -44,5 +53,5 @@ export function notify(title: string, body?: string, tone: Notice['tone'] = 'inf
 export const dismissToast = (id: number) =>
   useUi.setState((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
 
-/** Ask before anything that cannot be undone. */
-export const confirm = (dialog: NonNullable<UiStore['dialog']>) => useUi.setState({ dialog });
+export const confirm = (dialog: NonNullable<UiStore['dialog']>) =>
+  useUi.setState({ dialog });

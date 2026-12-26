@@ -1,6 +1,6 @@
 import type { Candidate, SchedulerPolicy } from './Scheduler';
 
-/** Response ratio = (waiting + service) / service. */
+// (waiting + service) / service
 export const responseRatio = (c: Candidate): number =>
   c.remaining > 0 ? (c.waited + c.remaining) / c.remaining : Infinity;
 

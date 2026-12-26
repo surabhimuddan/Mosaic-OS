@@ -10,8 +10,8 @@ export function setPrefs(patch: Partial<Prefs>): void {
   void savePrefs(prefsSchema.parse(usePrefs.getState()));
 }
 
-/** Boot configuration: the user's own, or the built-in desktop machine. */
-export const bootConfig = (): SystemConfig => usePrefs.getState().config ?? DESKTOP_CONFIG;
+export const bootConfig = (): SystemConfig =>
+  usePrefs.getState().config ?? DESKTOP_CONFIG;
 
 export const prefersReducedMotion = (motion: Prefs['motion']): boolean =>
   motion === 'reduced' ||

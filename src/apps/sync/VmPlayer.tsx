@@ -17,8 +17,13 @@ import { Button, Panel, Segmented } from '../../ui/controls';
 import { hue, plural } from '../../ui/format';
 import { StepControls, useStepper } from '../../ui/stepper';
 
-/** Lets the student play the scheduler: every click runs exactly one instruction of one thread. */
-export function VmPlayer({ problem, visual }: { problem: VmProblem; visual: (s: VmState) => ReactNode }) {
+export function VmPlayer({
+  problem,
+  visual,
+}: {
+  problem: VmProblem;
+  visual: (s: VmState) => ReactNode;
+}) {
   const [hist, setHist] = useState<{ p: VmProblem; states: VmState[] }>(() => ({
     p: problem,
     states: [createVm(problem)],
@@ -28,7 +33,10 @@ export function VmPlayer({ problem, visual }: { problem: VmProblem; visual: (s: 
   const [quantum, setQuantum] = useState<'1' | '2' | '4'>('1');
   const s = useStepper(states.length, problem, 'last', 420);
   const now = states[s.index];
-  const [found, setFound] = useState<{ p: VmProblem; r: Exploration | 'busy' } | null>(null);
+  const [found, setFound] = useState<{
+    p: VmProblem;
+    r: Exploration | 'busy';
+  } | null>(null);
   const search = found?.p === problem ? found.r : null;
   const wrong =
     search !== null &&
@@ -47,9 +55,16 @@ export function VmPlayer({ problem, visual }: { problem: VmProblem; visual: (s: 
   const play = (next: VmState[]) => load(next, next.length - 1);
   const ok = runnable(now);
   const cycle = lockCycle(now);
-  const end = now.violation ? 'violation' : stuck(now) ? 'stuck' : finished(now) ? 'done' : null;
+  const end = now.violation
+    ? 'violation'
+    : stuck(now)
+      ? 'stuck'
+      : finished(now)
+        ? 'done'
+        : null;
   const result = problem.outcome(now);
-  const names = (list: number[]) => list.map((i) => problem.threads[i].name).join(' → ');
+  const names = (list: number[]) =>
+    list.map((i) => problem.threads[i].name).join(' → ');
 
   return (
     <>
@@ -59,7 +74,14 @@ export function VmPlayer({ problem, visual }: { problem: VmProblem; visual: (s: 
           <>
             <Button
               small
-              onClick={() => play(runVm(problem, { kind: 'round-robin', quantum: Number(quantum) }))}
+              onClick={() =>
+                play(
+                  runVm(problem, {
+                    kind: 'round-robin',
+                    quantum: Number(quantum),
+                  }),
+                )
+              }
             >
               Run round robin
             </Button>
@@ -67,9 +89,15 @@ export function VmPlayer({ problem, visual }: { problem: VmProblem; visual: (s: 
               label="Instructions per turn"
               value={quantum}
               onChange={setQuantum}
-              options={(['1', '2', '4'] as const).map((value) => ({ value, label: value }))}
+              options={(['1', '2', '4'] as const).map((value) => ({
+                value,
+                label: value,
+              }))}
             />
-            <Button small onClick={() => play(runVm(problem, { kind: 'sequential' }))}>
+            <Button
+              small
+              onClick={() => play(runVm(problem, { kind: 'sequential' }))}
+            >
               Run one after another
             </Button>
             <Button small onClick={() => load([createVm(problem)], 0)}>
@@ -104,7 +132,8 @@ export function VmPlayer({ problem, visual }: { problem: VmProblem; visual: (s: 
             </>
           ) : now.last ? (
             <>
-              {problem.threads[now.last.thread].name} ran <code>{now.last.text}</code>. {now.last.effect}
+              {problem.threads[now.last.thread].name} ran{' '}
+              <code>{now.last.text}</code>. {now.last.effect}
             </>
           ) : (
             'You are the scheduler. Choose which thread runs its next instruction.'
@@ -191,7 +220,11 @@ export function VmPlayer({ problem, visual }: { problem: VmProblem; visual: (s: 
               <Pair
                 key={k}
                 k={`condition ${k}`}
-                v={w.length ? `waiting: ${w.map((x) => problem.threads[x].name).join(', ')}` : 'nobody waits'}
+                v={
+                  w.length
+                    ? `waiting: ${w.map((x) => problem.threads[x].name).join(', ')}`
+                    : 'nobody waits'
+                }
               />
             ))}
           </dl>
@@ -200,24 +233,31 @@ export function VmPlayer({ problem, visual }: { problem: VmProblem; visual: (s: 
             {states
               .slice(1, s.index + 1)
               .slice(-24)
-              .map((x) => problem.threads[x.last!.thread].name.replace(/[a-z]+ /, ''))
+              .map((x) =>
+                problem.threads[x.last!.thread].name.replace(/[a-z]+ /, ''),
+              )
               .join(' ') || 'nothing has run'}
           </p>
           <p className="small muted">
             Longest delay: one thread sat through{' '}
-            {plural(Math.max(...now.threads.map((t) => t.waited)), 'step')} taken by others.
+            {plural(Math.max(...now.threads.map((t) => t.waited)), 'step')}{' '}
+            taken by others.
           </p>
         </Panel>
         <Panel title="Every possible interleaving">
           <p className="muted">
-            A few lucky runs prove nothing. This searches all reachable states, up to a limit of 40,000.
+            A few lucky runs prove nothing. This searches all reachable states,
+            up to a limit of 40,000.
           </p>
           <div>
             <Button
               disabled={search === 'busy'}
               onClick={() => {
                 setFound({ p: problem, r: 'busy' });
-                setTimeout(() => setFound({ p: problem, r: explore(problem, 40_000) }), 30);
+                setTimeout(
+                  () => setFound({ p: problem, r: explore(problem, 40_000) }),
+                  30,
+                );
               }}
             >
               {search === 'busy' ? 'Searching…' : 'Search all interleavings'}
@@ -267,7 +307,12 @@ export function VmPlayer({ problem, visual }: { problem: VmProblem; visual: (s: 
                 {search.violation && (
                   <Button
                     onClick={() =>
-                      play(runVm(problem, { kind: 'script', order: search.violation!.schedule }))
+                      play(
+                        runVm(problem, {
+                          kind: 'script',
+                          order: search.violation!.schedule,
+                        }),
+                      )
                     }
                   >
                     Replay the shortest violation
@@ -275,7 +320,14 @@ export function VmPlayer({ problem, visual }: { problem: VmProblem; visual: (s: 
                 )}
                 {search.deadlock && (
                   <Button
-                    onClick={() => play(runVm(problem, { kind: 'script', order: search.deadlock!.schedule }))}
+                    onClick={() =>
+                      play(
+                        runVm(problem, {
+                          kind: 'script',
+                          order: search.deadlock!.schedule,
+                        }),
+                      )
+                    }
                   >
                     Replay the shortest deadlock
                   </Button>

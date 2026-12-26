@@ -6,7 +6,7 @@ export function levelQuantum(level: number, ctx: PolicyContext): number | null {
   return slice > 0 ? slice : null;
 }
 
-/** Fixed queues: a process stays in its class for life; a higher class always preempts a lower one. */
+// a process never changes its queue
 export const MultilevelQueue: SchedulerPolicy = {
   id: 'mlq',
   name: 'Multilevel Queue',

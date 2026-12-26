@@ -1,7 +1,6 @@
-/** One measurement: one algorithm on one workload with one seed. */
 export interface Row {
   workload: string;
-  /** The value of whatever this experiment sweeps, such as "4 frames". Empty when nothing is swept. */
+  // what is being varied, e.g. "4 frames"
   setting: string;
   algorithm: string;
   seed: number;
@@ -13,7 +12,6 @@ export interface Summary {
   setting: string;
   algorithm: string;
   runs: number;
-  /** Mean over seeds, and the sample standard deviation. */
   mean: Record<string, number>;
   sd: Record<string, number>;
 }
@@ -25,16 +23,21 @@ export interface Experiment {
   question: string;
   config: Record<string, unknown>;
   workload: string;
-  /** How many seeds the full run uses; the smoke run uses two. */
+  // for the full run, the smoke run uses 2
   seeds: number;
   run: (seed: number) => Row[];
-  /** Sentences computed from this run's own numbers, so they cannot disagree with the table. */
+  // built from the numbers, so the text can't disagree with the table
   observe: (find: Find) => string[];
   limitations: string;
 }
 
-/** Mean of one metric for one cell of the results. Throws when the cell does not exist. */
-export type Find = (metric: string, algorithm: string, workload?: string, setting?: string) => number;
+// throws if the cell doesn't exist
+export type Find = (
+  metric: string,
+  algorithm: string,
+  workload?: string,
+  setting?: string,
+) => number;
 
 export function summarise(rows: Row[]): Summary[] {
   const groups = new Map<string, Row[]>();
@@ -49,7 +52,12 @@ export function summarise(rows: Row[]): Summary[] {
       const xs = g.map((r) => r.metrics[m]);
       const avg = xs.reduce((a, b) => a + b, 0) / xs.length;
       mean[m] = avg;
-      sd[m] = xs.length > 1 ? Math.sqrt(xs.reduce((a, x) => a + (x - avg) ** 2, 0) / (xs.length - 1)) : 0;
+      sd[m] =
+        xs.length > 1
+          ? Math.sqrt(
+              xs.reduce((a, x) => a + (x - avg) ** 2, 0) / (xs.length - 1),
+            )
+          : 0;
     }
     const { workload, setting, algorithm } = g[0];
     return { workload, setting, algorithm, runs: g.length, mean, sd };
@@ -65,7 +73,9 @@ export function finder(summaries: Summary[]): Find {
         (!setting || x.setting === setting),
     );
     if (!s || !(metric in s.mean))
-      throw new Error(`no result for ${metric} / ${algorithm} / ${workload} / ${setting}`);
+      throw new Error(
+        `no result for ${metric} / ${algorithm} / ${workload} / ${setting}`,
+      );
     return s.mean[metric];
   };
 }

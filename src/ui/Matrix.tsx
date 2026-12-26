@@ -1,4 +1,3 @@
-/** Editable integer matrix with row and column headings. Cells accept digits only. */
 export function Matrix({
   title,
   rows,
@@ -18,7 +17,11 @@ export function Matrix({
 }) {
   const set = (r: number, c: number, text: string) => {
     const n = Math.min(max, Number(text.replace(/\D/g, '').slice(0, 4) || 0));
-    onChange?.(value.map((row, i) => (i === r ? row.map((x, j) => (j === c ? n : x)) : row)));
+    onChange?.(
+      value.map((row, i) =>
+        i === r ? row.map((x, j) => (j === c ? n : x)) : row,
+      ),
+    );
   };
   return (
     <div className="matrix">

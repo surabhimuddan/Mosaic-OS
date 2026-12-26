@@ -9,20 +9,19 @@ export interface GanttSegment {
   name: string;
   start: Time;
   end: Time;
-  /** Step at which the segment closed, so a historical view can hide the future. */
+  // step at which the segment closed, so time travel can hide later ones
   step: number;
-  /** Log sequence of the dispatch decision that opened it. */
+  // log entry of the dispatch
   decision: number | null;
-  /** Why the segment ended. */
   stop: string;
-  /** Burst left when it ended. */
+  // cpu ms left at the end
   remaining: number | null;
 }
 
 export interface MetricsSample {
   time: Time;
   step: number;
-  /** Productive share of CPU time since the previous sample, 0..1, averaged over cores. */
+  // share of cpu time since the last sample, 0..1
   cpu: number;
   switching: number;
   ready: number;
@@ -39,14 +38,14 @@ export interface MetricsSample {
   tlbLookups: number;
 }
 
-/** Fixed-capacity buffer: keeps the newest `capacity` items and counts what it dropped. */
+// keeps the newest `capacity` items and counts the dropped ones
 export class Ring<T> {
   items: T[] = [];
   dropped = 0;
   constructor(readonly capacity: number) {}
   push(x: T): void {
     this.items.push(x);
-    // Trim in chunks so the amortised cost of a push stays O(1).
+    // trim in chunks, otherwise every push would be O(n)
     if (this.items.length >= this.capacity * 1.25) {
       const cut = this.items.length - this.capacity;
       this.items.splice(0, cut);
@@ -55,10 +54,8 @@ export class Ring<T> {
   }
 }
 
-/**
- * Everything the kernel reports but never reads back. Keeping it out of KernelState is what makes
- * snapshots small and lets a replay run with recording switched off.
- */
+// Output only, the kernel never reads it. Not part of KernelState so snapshots
+// stay small.
 export class Recorder {
   log: Ring<LogEvent>;
   gantt: Ring<GanttSegment>;

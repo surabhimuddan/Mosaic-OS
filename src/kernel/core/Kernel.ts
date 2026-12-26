@@ -10,13 +10,18 @@ import { CpuManager } from '../scheduling/CpuManager';
 import { SynchronizationManager } from '../synchronization/SynchronizationManager';
 import type { Command, CommandResult } from './Commands';
 import { EventQueue, createEventQueue } from './EventQueue';
-import { VERBOSE_LOG_TYPES, type LogEvent, type LogType, type SimEvent } from './EventTypes';
+import {
+  VERBOSE_LOG_TYPES,
+  type LogEvent,
+  type LogType,
+  type SimEvent,
+} from './EventTypes';
 import { Interpreter } from './Interpreter';
 import { createRng } from './RandomGenerator';
 import { HOT_CONFIG, makeConfig, type SystemConfig } from './SystemConfig';
 import type { KernelState, Pid, Process, Thread, Tid, Time } from './types';
 
-/** Events allowed at one virtual instant before the kernel assumes a zero-time livelock and panics. */
+// panic after this many events without time moving
 const SAME_TIME_LIMIT = 100_000;
 
 export function createState(config: SystemConfig): KernelState {
@@ -109,13 +114,8 @@ export function createState(config: SystemConfig): KernelState {
   };
 }
 
-/**
- * The simulated kernel: a deterministic discrete-event machine.
- *
- * All mutable simulation state is the plain-data tree `s`. The managers hold no state of their own, so
- * a structuredClone of `s` is a complete checkpoint. Nothing here knows about time in the real world,
- * the browser or React.
- */
+// All state is in `s` and the managers keep none of their own, so a clone of
+// `s` is a full checkpoint.
 export class Kernel {
   s: KernelState;
   rec: Recorder;
@@ -130,8 +130,10 @@ export class Kernel {
   readonly interp = new Interpreter(this);
   private readonly sampler = { cpuBusy: 0, switching: 0 };
 
-  /** Build a fresh machine from a configuration, or wrap an existing state (for replay). */
-  constructor(source: Partial<SystemConfig> | KernelState = {}, recorder = new Recorder()) {
+  constructor(
+    source: Partial<SystemConfig> | KernelState = {},
+    recorder = new Recorder(),
+  ) {
     this.rec = recorder;
     if ('queue' in source && 'cpus' in source) {
       this.s = source;
@@ -145,7 +147,10 @@ export class Kernel {
       'BOOT',
       `MOSAIC kernel up: ${plural(c.cores, 'CPU')}, ${c.frames} frames of ${c.pageSize} bytes, scheduler ${c.scheduler}, seed ${c.seed}`,
     );
-    if (c.sampleInterval > 0) this.queue.push('METRICS_SAMPLED', c.sampleInterval, { background: true });
+    if (c.sampleInterval > 0)
+      this.queue.push('METRICS_SAMPLED', c.sampleInterval, {
+        background: true,
+      });
     if (c.init)
       this.procs.spawn({
         name: 'init',
@@ -168,7 +173,7 @@ export class Kernel {
     return p;
   }
 
-  /** Append to the observable log. The sequence advances even when recording is off, so replays agree. */
+  // seq goes up even when recording is off, otherwise replays differ
   emit(
     type: LogType,
     message: string,
@@ -177,13 +182,23 @@ export class Kernel {
     const seq = ++this.s.logSeq;
     if (this.rec.enabled) {
       const { trace } = this.s.config;
-      if (trace === 'full' || (trace === 'essential' && !VERBOSE_LOG_TYPES.has(type)))
-        this.rec.log.push({ seq, step: this.s.step, time: this.s.now, type, message, ...extra });
+      if (
+        trace === 'full' ||
+        (trace === 'essential' && !VERBOSE_LOG_TYPES.has(type))
+      )
+        this.rec.log.push({
+          seq,
+          step: this.s.step,
+          time: this.s.now,
+          type,
+          message,
+          ...extra,
+        });
     }
     return seq;
   }
 
-  /** Apply an external command. Errors are returned, and a rejected command must not change the state. */
+  // must not change anything when it returns an error
   dispatch(cmd: Command): CommandResult {
     try {
       return this.applyCommand(cmd);
@@ -210,49 +225,75 @@ export class Kernel {
         this.procs.resume(cmd.pid);
         return { ok: true };
       case 'nice': {
-        if (!Number.isInteger(cmd.priority) || cmd.priority < 0 || cmd.priority > 99)
+        if (
+          !Number.isInteger(cmd.priority) ||
+          cmd.priority < 0 ||
+          cmd.priority > 99
+        )
           throw new Error('priority must be an integer from 0 to 99');
         const p = this.procs.live(cmd.pid);
         const old = p.priority;
         p.priority = cmd.priority;
-        this.emit('PRIORITY_CHANGED', `${this.procs.label(cmd.pid)} priority ${old} → ${cmd.priority}`, {
-          pid: cmd.pid,
-          data: { old, priority: cmd.priority },
-        });
+        this.emit(
+          'PRIORITY_CHANGED',
+          `${this.procs.label(cmd.pid)} priority ${old} → ${cmd.priority}`,
+          {
+            pid: cmd.pid,
+            data: { old, priority: cmd.priority },
+          },
+        );
         if (s.ready.length) this.sched.requestSchedule();
         return { ok: true };
       }
       case 'configure': {
-        const cold = Object.keys(cmd.patch).filter((key) => !(HOT_CONFIG as readonly string[]).includes(key));
-        if (cold.length) throw new Error(`${cold.join(', ')} can only change at boot`);
+        const cold = Object.keys(cmd.patch).filter(
+          (key) => !(HOT_CONFIG as readonly string[]).includes(key),
+        );
+        if (cold.length)
+          throw new Error(`${cold.join(', ')} can only change at boot`);
         const old = s.config;
         s.config = makeConfig({ ...old, ...cmd.patch });
         const changes = Object.keys(cmd.patch).map(
           (key) =>
             `${key} ${String(old[key as keyof SystemConfig])} → ${String(s.config[key as keyof SystemConfig])}`,
         );
-        this.emit('CONFIG_CHANGED', `Configuration: ${changes.join(', ')}`, { data: { patch: cmd.patch } });
+        this.emit('CONFIG_CHANGED', `Configuration: ${changes.join(', ')}`, {
+          data: { patch: cmd.patch },
+        });
         if (cmd.patch.syscallCost !== undefined)
           for (const t of s.threads.values()) this.procs.recomputeTail(t);
         if (
-          ['scheduler', 'quantum', 'priorityOrder', 'agingInterval', 'boostInterval'].some(
-            (key) => key in cmd.patch,
-          )
+          [
+            'scheduler',
+            'quantum',
+            'priorityOrder',
+            'agingInterval',
+            'boostInterval',
+          ].some((key) => key in cmd.patch)
         )
           this.sched.onConfigChange();
         return { ok: true };
       }
       case 'resizeFrames':
         this.mem.resize(cmd.frames);
-        this.emit('CONFIG_CHANGED', `Physical memory is now ${cmd.frames} frames`, {
-          data: { frames: cmd.frames },
-        });
+        this.emit(
+          'CONFIG_CHANGED',
+          `Physical memory is now ${cmd.frames} frames`,
+          {
+            data: { frames: cmd.frames },
+          },
+        );
         return { ok: true };
       case 'input': {
         const p = this.procs.live(cmd.pid);
         const t = this.thread(p.threads[0]);
-        if (cmd.work.length > 500) throw new Error('too much work in one input event');
-        t.program = [...t.program, ...cmd.work.map((i) => ({ ...i })), { op: 'WAIT_INPUT' }];
+        if (cmd.work.length > 500)
+          throw new Error('too much work in one input event');
+        t.program = [
+          ...t.program,
+          ...cmd.work.map((i) => ({ ...i })),
+          { op: 'WAIT_INPUT' },
+        ];
         s.counters.interrupts++;
         this.emit(
           'INTERRUPT_RAISED',
@@ -270,19 +311,27 @@ export class Kernel {
           },
         );
         if (t.wait?.reason === 'input')
-          this.procs.wake(t.tid, `input arrived (${cmd.label ?? 'user input'})`);
+          this.procs.wake(
+            t.tid,
+            `input arrived (${cmd.label ?? 'user input'})`,
+          );
         else t.pendingInput++;
         return { ok: true };
       }
       case 'semaphore':
-        if (s.semaphores.has(cmd.name)) throw new Error(`semaphore ${cmd.name} already exists`);
+        if (s.semaphores.has(cmd.name))
+          throw new Error(`semaphore ${cmd.name} already exists`);
         this.sync.semaphore(cmd.name, cmd.value);
         return { ok: true };
       case 'shared':
         s.shared.set(cmd.name, cmd.value);
         return { ok: true };
       case 'channel':
-        if (!Number.isInteger(cmd.capacity) || cmd.capacity < 0 || cmd.capacity > 1024)
+        if (
+          !Number.isInteger(cmd.capacity) ||
+          cmd.capacity < 0 ||
+          cmd.capacity > 1024
+        )
           throw new Error('capacity must be 0–1024');
         this.ipc.channel(cmd.name, cmd.capacity);
         return { ok: true };
@@ -304,15 +353,19 @@ export class Kernel {
     }
   }
 
-  /** Process one queue event. Returns it, or null when nothing is pending. */
   step(): SimEvent | null {
     const ev = this.queue.pop();
     if (!ev) return null;
     const { s } = this;
-    if (ev.time < s.now) throw new Error(`time ran backwards: ${ev.type} at ${ev.time}, now ${s.now}`);
+    if (ev.time < s.now)
+      throw new Error(
+        `time ran backwards: ${ev.type} at ${ev.time}, now ${s.now}`,
+      );
     if (ev.time === s.sameTime.time) {
       if (++s.sameTime.count > SAME_TIME_LIMIT)
-        throw new Error(`kernel panic: more than ${SAME_TIME_LIMIT} events at t=${s.now}`);
+        throw new Error(
+          `kernel panic: more than ${SAME_TIME_LIMIT} events at t=${s.now}`,
+        );
     } else s.sameTime = { time: ev.time, count: 1 };
     s.now = ev.time;
     s.step++;
@@ -349,16 +402,21 @@ export class Kernel {
         break;
       case 'METRICS_SAMPLED':
         this.sample();
-        this.queue.push('METRICS_SAMPLED', s.now + s.config.sampleInterval, { background: true });
+        this.queue.push('METRICS_SAMPLED', s.now + s.config.sampleInterval, {
+          background: true,
+        });
         break;
     }
     return ev;
   }
 
-  /** Process everything due up to and including `time`, then move the clock there. */
   advanceTo(time: Time, maxEvents = Infinity): number {
     let n = 0;
-    for (let e = this.queue.peek(); e && e.time <= time; e = this.queue.peek()) {
+    for (
+      let e = this.queue.peek();
+      e && e.time <= time;
+      e = this.queue.peek()
+    ) {
       if (n >= maxEvents) return n;
       this.step();
       n++;
@@ -367,7 +425,6 @@ export class Kernel {
     return n;
   }
 
-  /** Headless execution: run until no real work is pending. Returns the number of events processed. */
   run(limits: { maxEvents?: number; maxTime?: Time } = {}): number {
     const { maxEvents = 5_000_000, maxTime = Infinity } = limits;
     let n = 0;
@@ -409,7 +466,8 @@ export class Kernel {
       framesUsed: s.memory.frames.filter((f) => f.pid !== null).length,
       pageFaults: s.counters.pageFaults,
       memoryRefs: s.counters.memoryRefs,
-      diskBusy: s.disk.busy + (s.disk.current ? s.now - s.disk.current.startedAt : 0),
+      diskBusy:
+        s.disk.busy + (s.disk.current ? s.now - s.disk.current.startedAt : 0),
       diskQueue: s.disk.queue.length + (s.disk.current ? 1 : 0),
       contextSwitches: s.counters.contextSwitches,
       tlbHits: s.counters.tlbHits,

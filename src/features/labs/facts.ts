@@ -4,10 +4,12 @@ import type { LogEvent } from '../../kernel/core/EventTypes';
 import { runCpuLab, type JobSpec } from '../../kernel/scheduling/CpuLab';
 import type { SchedulerId } from '../../kernel/core/SystemConfig';
 import { runVm } from '../../kernel/synchronization/ConcurrencyVM';
-import { readersWritersProblem, type RwPolicy } from '../../kernel/synchronization/Problems';
+import {
+  readersWritersProblem,
+  type RwPolicy,
+} from '../../kernel/synchronization/Problems';
 import { scenarioById } from '../scenarios/scenarios';
 
-/** Runs a scenario to its end, so that statements about it can be checked. */
 export function finalView(id: string): KernelView & { log: LogEvent[] } {
   const sc = scenarioById(id);
   const s = new Session(sc.config);
@@ -25,9 +27,15 @@ export const TEXTBOOK_JOBS: JobSpec[] = [
 export const avgWait = (scheduler: SchedulerId, quantum = 3): number =>
   runCpuLab(TEXTBOOK_JOBS, { scheduler, quantum }).system.avgWaiting ?? NaN;
 
-/** Steps until the writer first gets in, with three readers and one instruction per turn. */
+// three readers, one instruction per turn
 export function firstWrite(policy: RwPolicy): number {
-  const p = readersWritersProblem({ readers: 3, writers: 1, rounds: 2, policy, accessSteps: 8 });
+  const p = readersWritersProblem({
+    readers: 3,
+    writers: 1,
+    rounds: 2,
+    policy,
+    accessSteps: 8,
+  });
   return runVm(p, { kind: 'round-robin', quantum: 1 }, 5000).findIndex((s) =>
     s.last?.text.startsWith('WRITE'),
   );

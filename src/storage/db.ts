@@ -12,11 +12,8 @@ import {
   type Progress,
 } from './schemas';
 
-/**
- * Everything the user makes is kept in IndexedDB, in this browser only. Clearing site data deletes it;
- * the Settings app can export a backup. To change the layout, add `this.version(2)` with an upgrade
- * function and leave version 1 in place.
- */
+// To change the layout add this.version(2) with an upgrade function and leave
+// version 1 alone.
 class MosaicDb extends Dexie {
   kv!: Table<{ key: string; value: unknown }, string>;
   experiments!: Table<Experiment, string>;
@@ -35,7 +32,7 @@ class MosaicDb extends Dexie {
 
 export const db = new MosaicDb();
 
-/** Private windows may refuse IndexedDB. The app must still work, only without memory. */
+// private windows may block IndexedDB, the app should still work then
 async function safely<T>(work: () => Promise<T>, fallback: T): Promise<T> {
   try {
     return await work();
@@ -45,10 +42,8 @@ async function safely<T>(work: () => Promise<T>, fallback: T): Promise<T> {
   }
 }
 
-/**
- * After a restore or a wipe the page reloads, but until then its timers still run and hold old data.
- * While frozen, nothing they save reaches the disk.
- */
+// after a restore the old page keeps running until the reload, so block its
+// writes
 let frozen = false;
 const write = (work: () => Promise<unknown>): Promise<boolean> =>
   safely(async () => {
@@ -60,14 +55,21 @@ const write = (work: () => Promise<unknown>): Promise<boolean> =>
 async function replaceAll(work: () => Promise<unknown>): Promise<void> {
   frozen = true;
   try {
-    await db.transaction('rw', db.kv, db.experiments, db.progress, db.runs, work);
+    await db.transaction(
+      'rw',
+      db.kv,
+      db.experiments,
+      db.progress,
+      db.runs,
+      work,
+    );
   } catch (e) {
     frozen = false;
     throw e;
   }
 }
 
-/** Only a fresh page may write again. Tests use this in place of a reload. */
+// only for tests, normally a reload does this
 export const thaw = () => void (frozen = false);
 
 export const loadPrefs = (): Promise<Prefs> =>
@@ -75,10 +77,14 @@ export const loadPrefs = (): Promise<Prefs> =>
     const r = prefsSchema.safeParse((await db.kv.get('prefs'))?.value ?? {});
     return r.success ? r.data : prefsSchema.parse({});
   }, prefsSchema.parse({}));
-export const savePrefs = (p: Prefs) => write(() => db.kv.put({ key: 'prefs', value: p }));
+export const savePrefs = (p: Prefs) =>
+  write(() => db.kv.put({ key: 'prefs', value: p }));
 
-/** `damaged` means something was stored but cannot be used; it is set aside before anything replaces it. */
-export const loadFiles = (): Promise<{ image: FsImage | null; damaged: boolean }> =>
+// damaged = something is stored but can't be used
+export const loadFiles = (): Promise<{
+  image: FsImage | null;
+  damaged: boolean;
+}> =>
   safely(
     async () => {
       const value = (await db.kv.get('files'))?.value;
@@ -89,23 +95,33 @@ export const loadFiles = (): Promise<{ image: FsImage | null; damaged: boolean }
     },
     { image: null, damaged: false },
   );
-export const saveFiles = (image: FsImage) => write(() => db.kv.put({ key: 'files', value: image }));
-/** Keep one copy of files that could not be used, so that they are not lost for good. */
-export const setAside = (files: unknown) => write(() => db.kv.put({ key: 'files-set-aside', value: files }));
+export const saveFiles = (image: FsImage) =>
+  write(() => db.kv.put({ key: 'files', value: image }));
+// keep one copy of broken files
+export const setAside = (files: unknown) =>
+  write(() => db.kv.put({ key: 'files-set-aside', value: files }));
 
 export const listExperiments = (kind: Experiment['kind']) =>
-  safely(() => db.experiments.where('kind').equals(kind).reverse().sortBy('createdAt'), []);
-export const putExperiment = (e: Experiment) => write(() => db.experiments.put(e));
-export const deleteExperiment = (id: string) => write(() => db.experiments.delete(id));
+  safely(
+    () =>
+      db.experiments.where('kind').equals(kind).reverse().sortBy('createdAt'),
+    [],
+  );
+export const putExperiment = (e: Experiment) =>
+  write(() => db.experiments.put(e));
+export const deleteExperiment = (id: string) =>
+  write(() => db.experiments.delete(id));
 
 export const listProgress = () => safely(() => db.progress.toArray(), []);
 export const putProgress = (p: Progress) => write(() => db.progress.put(p));
 
-export const listRuns = () => safely(() => db.runs.orderBy('savedAt').reverse().toArray(), []);
-/** Checked before it is stored, so that whatever is in the list can be replayed, exported and backed up. */
+export const listRuns = () =>
+  safely(() => db.runs.orderBy('savedAt').reverse().toArray(), []);
 export function putRun(run: SavedRun): Promise<boolean> {
   const checked = savedRunSchema.parse(run);
-  return write(() => db.runs.put({ ...checked, id: crypto.randomUUID(), savedAt: Date.now() }));
+  return write(() =>
+    db.runs.put({ ...checked, id: crypto.randomUUID(), savedAt: Date.now() }),
+  );
 }
 export const deleteRun = (id: string) => write(() => db.runs.delete(id));
 
@@ -118,29 +134,47 @@ export async function exportBackup(files: FsImage): Promise<Backup> {
     files,
     experiments: await db.experiments.toArray(),
     progress: await db.progress.toArray(),
-    // One run that no longer fits the format must not make the backup of everything else impossible.
-    runs: (await db.runs.toArray()).flatMap((r) => savedRunSchema.safeParse(r).data ?? []).slice(-100),
+    // one broken run shouldn't block the whole backup
+    runs: (await db.runs.toArray())
+      .flatMap((r) => savedRunSchema.safeParse(r).data ?? [])
+      .slice(-100),
   };
 }
 
-/** Replace all stored data. One transaction: a failure leaves the old data intact. Reload afterwards. */
+// one transaction, reload the page afterwards
 export async function restoreBackup(input: Backup): Promise<void> {
   const b = backupSchema.parse(input);
   await replaceAll(async () => {
-    await Promise.all([db.kv.clear(), db.experiments.clear(), db.progress.clear(), db.runs.clear()]);
+    await Promise.all([
+      db.kv.clear(),
+      db.experiments.clear(),
+      db.progress.clear(),
+      db.runs.clear(),
+    ]);
     await db.kv.bulkPut([
       { key: 'prefs', value: b.prefs },
       { key: 'files', value: b.files },
     ]);
     await db.experiments.bulkPut(b.experiments);
     await db.progress.bulkPut(b.progress);
-    await db.runs.bulkPut(b.runs.map((r, i) => ({ ...r, id: crypto.randomUUID(), savedAt: Date.now() + i })));
+    await db.runs.bulkPut(
+      b.runs.map((r, i) => ({
+        ...r,
+        id: crypto.randomUUID(),
+        savedAt: Date.now() + i,
+      })),
+    );
   });
 }
 
-/** Delete all stored data. Reload afterwards. */
+// reload the page afterwards
 export async function clearAll(): Promise<void> {
   await replaceAll(() =>
-    Promise.all([db.kv.clear(), db.experiments.clear(), db.progress.clear(), db.runs.clear()]),
+    Promise.all([
+      db.kv.clear(),
+      db.experiments.clear(),
+      db.progress.clear(),
+      db.runs.clear(),
+    ]),
   );
 }

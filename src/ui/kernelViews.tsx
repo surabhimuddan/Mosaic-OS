@@ -15,10 +15,13 @@ const STATE_TONE: Partial<Record<ProcessState, string>> = {
   SUSPENDED_WAITING: 'warn',
 };
 
-export const stateText = (s: ProcessState): string => s.replace('_', ' ').toLowerCase();
+export const stateText = (s: ProcessState): string =>
+  s.replace('_', ' ').toLowerCase();
 
 export function StateTag({ state }: { state: ProcessState }) {
-  return <span className={`tag ${STATE_TONE[state] ?? ''}`}>{stateText(state)}</span>;
+  return (
+    <span className={`tag ${STATE_TONE[state] ?? ''}`}>{stateText(state)}</span>
+  );
 }
 
 export function ProcChip({
@@ -34,8 +37,8 @@ export function ProcChip({
   onClick?: () => void;
   dim?: boolean;
 }) {
-  // Chips move between queues many times a second. A click needs press and release on the same element,
-  // so many clicks were lost; the press alone already says which process is meant.
+  // chips move so often that press and release land on different elements, so
+  // react to the press
   const pick = onClick && {
     type: 'button' as const,
     onPointerDown: (e: PointerEvent) => e.button === 0 && onClick(),
@@ -59,7 +62,6 @@ export function ProcChip({
   );
 }
 
-/** Physical memory, one cell per frame. */
 export function FrameGrid({
   view,
   focusPid,
@@ -76,10 +78,13 @@ export function FrameGrid({
       className="frame-grid"
       role="img"
       aria-label={`Physical memory: ${view.frames.filter((f) => f.pid !== null).length} of ${view.frames.length} frames in use`}
-      style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${size}px, 1fr))` }}
+      style={{
+        gridTemplateColumns: `repeat(auto-fill, minmax(${size}px, 1fr))`,
+      }}
     >
       {view.frames.map((f) => {
-        const p = f.pid === null ? null : view.processes.find((x) => x.pid === f.pid);
+        const p =
+          f.pid === null ? null : view.processes.find((x) => x.pid === f.pid);
         const what = f.kernel
           ? 'kernel, never replaced'
           : f.pid === null
@@ -91,11 +96,14 @@ export function FrameGrid({
             className={`frame ${f.kernel ? 'kernel' : f.pid === null ? 'free' : ''} ${f.busy ? 'busy' : ''} ${f.dirty ? 'dirty' : ''}`}
             style={{
               ['--proc' as string]: procColor(f.pid),
-              opacity: focusPid && f.pid !== null && f.pid !== focusPid ? 0.4 : 1,
+              opacity:
+                focusPid && f.pid !== null && f.pid !== focusPid ? 0.4 : 1,
               height: size,
             }}
             title={`Frame ${f.id}: ${what}`}
-            onPointerDown={(e) => e.button === 0 && f.pid !== null && onPick?.(f.pid)}
+            onPointerDown={(e) =>
+              e.button === 0 && f.pid !== null && onPick?.(f.pid)
+            }
           >
             {f.kernel ? 'K' : f.pid === null ? '' : `${f.pid}·${f.page}`}
           </span>
@@ -105,7 +113,6 @@ export function FrameGrid({
   );
 }
 
-/** The disk as a line of cylinders, with the head and everything it still has to visit. */
 export function DiskTrack({ view }: { view: KernelView }) {
   const { disk, config } = view;
   const at = (c: number) => `${(100 * c) / Math.max(1, config.cylinders - 1)}%`;
@@ -127,18 +134,30 @@ export function DiskTrack({ view }: { view: KernelView }) {
       {disk.current && (
         <i
           className="req now"
-          style={{ left: at(disk.current.cylinder), background: procColor(disk.current.pid) }}
+          style={{
+            left: at(disk.current.cylinder),
+            background: procColor(disk.current.pid),
+          }}
           title={`Serving cylinder ${disk.current.cylinder}: ${disk.current.label}`}
         />
       )}
-      <i className="head" style={{ left: at(disk.current?.cylinder ?? disk.head) }} />
+      <i
+        className="head"
+        style={{ left: at(disk.current?.cylinder ?? disk.head) }}
+      />
       <span className="mono small">0</span>
       <span className="mono small end">{config.cylinders - 1}</span>
     </div>
   );
 }
 
-export function Why({ event, config }: { event: LogEvent; config: SystemConfig }) {
+export function Why({
+  event,
+  config,
+}: {
+  event: LogEvent;
+  config: SystemConfig;
+}) {
   const x = useMemo(() => explain(event, config), [event, config]);
   return (
     <article className="why">
@@ -173,7 +192,8 @@ export function Why({ event, config }: { event: LogEvent; config: SystemConfig }
   );
 }
 
-export const typeText = (t: string): string => t.replaceAll('_', ' ').toLowerCase();
+export const typeText = (t: string): string =>
+  t.replaceAll('_', ' ').toLowerCase();
 
 export function EventList({
   events,
@@ -203,7 +223,9 @@ export function EventList({
           >
             <span className="mono when">+{e.time - origin}</span>
             <span className="grow">{e.message}</span>
-            {EXPLAINABLE.has(e.type) && <HelpCircle size={14} aria-label="Explain" />}
+            {EXPLAINABLE.has(e.type) && (
+              <HelpCircle size={14} aria-label="Explain" />
+            )}
           </button>
           {open === e.seq && <Why event={e} config={config} />}
         </li>
@@ -212,16 +234,30 @@ export function EventList({
   );
 }
 
-export function PageTable({ view, proc }: { view: KernelView; proc: ProcessView }) {
+export function PageTable({
+  view,
+  proc,
+}: {
+  view: KernelView;
+  proc: ProcessView;
+}) {
   const t = view.tables.find((x) => x.pid === proc.pid);
-  if (!t?.entries.length) return <p className="muted small">This process has no pages.</p>;
+  if (!t?.entries.length)
+    return <p className="muted small">This process has no pages.</p>;
   return (
     <div className="table-wrap">
       <table>
         <caption className="sr-only">Page table of P{proc.pid}</caption>
         <thead>
           <tr>
-            {['Page', 'Present', 'Frame', 'Dirty', 'Referenced', 'Backing slot'].map((h) => (
+            {[
+              'Page',
+              'Present',
+              'Frame',
+              'Dirty',
+              'Referenced',
+              'Backing slot',
+            ].map((h) => (
               <th key={h} scope="col">
                 {h}
               </th>
@@ -232,7 +268,13 @@ export function PageTable({ view, proc }: { view: KernelView; proc: ProcessView 
           {t.entries.map((e, i) => (
             <tr key={i}>
               <td className="mono">{i}</td>
-              <td>{e.present ? <span className="tag good">1</span> : <span className="tag">0</span>}</td>
+              <td>
+                {e.present ? (
+                  <span className="tag good">1</span>
+                ) : (
+                  <span className="tag">0</span>
+                )}
+              </td>
               <td className="mono">{e.frame ?? '–'}</td>
               <td className="mono">{e.dirty ? 1 : 0}</td>
               <td className="mono">{e.referenced ? 1 : 0}</td>

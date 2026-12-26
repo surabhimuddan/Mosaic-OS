@@ -2,9 +2,9 @@ import { plural } from '../core/text';
 import type { DiskAlgorithmId } from '../core/SystemConfig';
 
 export interface DiskPick {
-  /** Index into the pending list. */
+  // position in the pending list
   index: number;
-  /** Cylinders the head visits after its current position, ending at the request. */
+  // cylinders the head visits, the last one is the request
   path: number[];
   direction: 1 | -1;
   distance: number;
@@ -35,15 +35,12 @@ const travel = (head: number, path: number[]) => {
   return d;
 };
 
-/**
- * Choose the next request for a moving-head disk. `pending` is in arrival order.
- *
- * Conventions (also in docs/DISK_SCHEDULING.md):
- *  - SCAN and C-SCAN travel to the physical end before reversing or returning, and that travel counts.
- *  - The circular return sweep of C-SCAN (end to end) and C-LOOK (extreme to extreme request) counts.
- *  - A request at the head's own cylinder is served at once, whatever the direction.
- *  - SSTF ties go to the request in the current direction of travel, then to the earlier arrival.
- *  - The head stops at the last request; it never sweeps an empty queue.
+/*
+ * Conventions (textbooks differ, see docs/DISK_SCHEDULING.md):
+ * - SCAN and C-SCAN go to the end of the disk before turning, and that counts as movement
+ * - the return sweep of C-SCAN and C-LOOK counts too
+ * - SSTF ties: current direction first, then the earlier request
+ * - the head stops at the last request
  */
 export function pickNext(
   algorithm: DiskAlgorithmId,
@@ -53,7 +50,12 @@ export function pickNext(
   geo: DiskGeometry,
 ): DiskPick {
   if (pending.length === 0) throw new Error('No pending disk requests');
-  const at = (index: number, path: number[], dir: 1 | -1, reason: string): DiskPick => ({
+  const at = (
+    index: number,
+    path: number[],
+    dir: 1 | -1,
+    reason: string,
+  ): DiskPick => ({
     index,
     path,
     direction: dir,
@@ -61,9 +63,12 @@ export function pickNext(
     reason,
   });
   const nearest = (indices: number[]) =>
-    indices.reduce((b, i) => (Math.abs(pending[i] - head) < Math.abs(pending[b] - head) ? i : b));
+    indices.reduce((b, i) =>
+      Math.abs(pending[i] - head) < Math.abs(pending[b] - head) ? i : b,
+    );
   const all = pending.map((_, i) => i);
-  const towards = (dir: 1 | -1) => (c: number) => (dir === 1 ? c >= head : c <= head);
+  const towards = (dir: 1 | -1) => (c: number) =>
+    dir === 1 ? c >= head : c <= head;
 
   if (algorithm === 'fcfs') {
     const c = pending[0];
@@ -114,12 +119,16 @@ export function pickNext(
           `nothing is left towards ${word} cylinders, so the head reverses immediately`,
         );
   }
-  // Circular variants: jump back and keep serving in the same direction.
+  // jump back and keep going in the same direction
   const i = all.reduce((b, k) =>
-    (direction === 1 ? pending[k] < pending[b] : pending[k] > pending[b]) ? k : b,
+    (direction === 1 ? pending[k] < pending[b] : pending[k] > pending[b])
+      ? k
+      : b,
   );
   if (algorithm === 'cscan') {
-    const path = [end, start, pending[i]].filter((c, k, a) => c !== (k === 0 ? head : a[k - 1]));
+    const path = [end, start, pending[i]].filter(
+      (c, k, a) => c !== (k === 0 ? head : a[k - 1]),
+    );
     return at(
       i,
       path,
@@ -154,7 +163,7 @@ export interface DiskRunInput {
   direction: 1 | -1;
   min: number;
   max: number;
-  /** Seek model: time = perCylinder * distance (+ startup when the head moves) + service. */
+  // time = distance * msPerCylinder + startup (if the head moves) + service
   msPerCylinder?: number;
   startupMs?: number;
   serviceMs?: number;
@@ -164,7 +173,7 @@ export interface DiskRunResult {
   algorithm: DiskAlgorithmId;
   steps: DiskStep[];
   order: number[];
-  /** Every cylinder the head visits, including endpoints: the polyline of the movement chart. */
+  // every cylinder visited, for the chart
   track: number[];
   totalMovement: number;
   averageMovement: number;
@@ -173,11 +182,15 @@ export interface DiskRunResult {
   maxWaitMs: number;
 }
 
-/** Serve a whole request list with one algorithm. The live kernel's disk uses the same pickNext. */
-export function simulateDisk(algorithm: DiskAlgorithmId, input: DiskRunInput): DiskRunResult {
+export function simulateDisk(
+  algorithm: DiskAlgorithmId,
+  input: DiskRunInput,
+): DiskRunResult {
   const { min, max } = input;
-  if (min >= max) throw new Error('The maximum cylinder must exceed the minimum');
-  if (input.head < min || input.head > max) throw new Error(`The head must start between ${min} and ${max}`);
+  if (min >= max)
+    throw new Error('The maximum cylinder must exceed the minimum');
+  if (input.head < min || input.head > max)
+    throw new Error(`The head must start between ${min} and ${max}`);
   for (const r of input.requests)
     if (!Number.isInteger(r.cylinder) || r.cylinder < min || r.cylinder > max)
       throw new Error(`Cylinder ${r.cylinder} is outside ${min}–${max}`);
@@ -185,8 +198,11 @@ export function simulateDisk(algorithm: DiskAlgorithmId, input: DiskRunInput): D
   const startup = input.startupMs ?? 0;
   const service = input.serviceMs ?? 0;
 
-  const future = input.requests.map((r) => ({ cylinder: r.cylinder, arrival: r.arrival ?? 0 }));
-  future.sort((a, b) => a.arrival - b.arrival); // stable: simultaneous requests keep their input order
+  const future = input.requests.map((r) => ({
+    cylinder: r.cylinder,
+    arrival: r.arrival ?? 0,
+  }));
+  future.sort((a, b) => a.arrival - b.arrival); // stable sort, so simultaneous requests keep their order
   const pending: typeof future = [];
   let head = input.head;
   let direction = input.direction;
@@ -196,7 +212,8 @@ export function simulateDisk(algorithm: DiskAlgorithmId, input: DiskRunInput): D
   const steps: DiskStep[] = [];
   const track = [head];
   while (future.length || pending.length) {
-    while (future.length && future[0].arrival <= now) pending.push(future.shift()!);
+    while (future.length && future[0].arrival <= now)
+      pending.push(future.shift()!);
     if (!pending.length) {
       now = future[0].arrival;
       continue;
