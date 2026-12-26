@@ -116,22 +116,174 @@
   background: rgb(12 20 38 / 0.45);
   border-color: rgb(255 255 255 / 0.65);
 }
-.welcome {
+/* The welcome card is printed: it keeps its two colours in every theme. */
+.card-place {
   position: absolute;
-  right: 26px;
-  bottom: 26px;
-  width: min(430px, calc(100% - 52px));
-  background: var(--window);
-  border: 1px solid var(--border-strong);
-  border-radius: 5px;
-  box-shadow: 5px 5px 0 var(--shadow);
-  padding: 18px;
+  inset: 0 0 var(--bar);
+  z-index: 30;
   display: grid;
-  gap: 11px;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  padding: 12px;
+  pointer-events: none;
 }
-.welcome h2 {
-  font-size: 22px;
-  line-height: 1.2;
+.card {
+  --paper: #f8f5ec;
+  --ink: #1b2a45;
+  --text: #edf3fc;
+  --text-2: #b4c3da;
+  --border: #3b5072;
+  --border-strong: #6580a8;
+  --elevated: #202f46;
+  --accent: #f3c875;
+  --on-accent: #14203a;
+  position: relative;
+  pointer-events: auto;
+  width: min(800px, 100%);
+  max-height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  color: var(--text);
+  background: #14203a;
+  border: 1px solid #0b1426;
+  border-radius: 6px;
+  box-shadow: 9px 9px 0 rgb(5 9 18 / 0.5);
+  outline: none;
+  animation: card-in 0.34s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.card-sides {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  border-radius: 5px;
+  overflow: auto;
+}
+.card > .btn.icon {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  right: 8px;
+}
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) rotate(-1.2deg);
+  }
+}
+.card-maker {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 26px 24px 22px;
+  color: var(--ink);
+  background: var(--paper);
+}
+.card-ren {
+  width: 230px;
+  max-width: 100%;
+}
+.card-words {
+  display: grid;
+  gap: 12px;
+  margin: auto 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.card-words h2 {
+  font-size: 19px;
+  line-height: 1.3;
+}
+.card-maker footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 2px solid var(--ink);
+  line-height: 1.4;
+}
+.card-maker footer strong {
+  font-size: 16px;
+}
+.card-in {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.card-in svg {
+  display: block;
+  width: 100%;
+  transition: transform 0.15s;
+}
+.card-in:hover svg {
+  transform: scale(1.08);
+}
+.card-in:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.card-video {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 46px 24px 18px;
+}
+.card-video h2 {
+  margin-top: 4px;
+  font-size: 20px;
+}
+.card-video > p {
+  color: var(--text-2);
+}
+.card-video a.btn {
+  min-height: 38px;
+  padding: 0 16px;
+  text-decoration: none;
+}
+.card-poster {
+  position: relative;
+  display: block;
+  width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.card-poster img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.card-poster span {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 6px;
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow: 4px 4px 0 rgb(5 9 18 / 0.6);
+  transition: transform 0.15s;
+}
+a.card-poster:hover span {
+  transform: scale(1.07);
+}
+.card-soon {
+  font-weight: 700;
+}
+.card-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.card-video small {
+  color: var(--text-2);
 }
 
 .window {
@@ -554,7 +706,7 @@
   transform: scale(var(--lift));
   outline: 5px solid var(--border-strong);
 }
-.xray .welcome {
+.xray .card-place {
   display: none;
 }
 .xr-side,
@@ -873,10 +1025,25 @@
   justify-items: center;
   overflow: auto;
 }
-.compact .welcome {
-  right: 10px;
-  bottom: 10px;
-  width: calc(100% - 20px);
+.compact .card {
+  max-width: 460px;
+}
+.compact .card-sides {
+  grid-template-columns: minmax(0, 1fr);
+}
+.compact .card > .btn.icon {
+  color: var(--ink);
+  background: var(--paper);
+}
+.compact .card-maker {
+  gap: 14px;
+  padding: 18px;
+}
+.compact .card-ren {
+  width: 130px;
+}
+.compact .card-video {
+  padding: 18px;
 }
 .compact .xr-side,
 .compact .xr-room {

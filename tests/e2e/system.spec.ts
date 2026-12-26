@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, open, start, test, watchPolicy } from './desk';
+import { expect, open, skipBoot, start, test, watchPolicy } from './desk';
 
 test('a recorded run is saved, restored exactly and branched', async ({ page }) => {
   await start(page);
@@ -131,6 +131,43 @@ test('nothing overflows the screen at any supported size', async ({ page }) => {
       expect(wide, `${app} at ${width}`).toEqual([]);
     }
   }
+});
+
+test('the welcome card greets at every visit, fits every screen and is accessible', async ({ page }) => {
+  await page.goto('/');
+  await skipBoot(page);
+  const card = page.getByRole('complementary', { name: 'Welcome' });
+  const x = card.getByRole('button', { name: 'Close the welcome card' });
+  for (const [width, height] of [[320, 568], [844, 390], ...VIEWPORTS]) {
+    await page.setViewportSize({ width, height });
+    const outside = await card.evaluate((c) => {
+      const r = c.getBoundingClientRect();
+      const bar = document.querySelector('.taskbar')!.getBoundingClientRect().top;
+      const sides = c.querySelector('.card-sides')!;
+      return (
+        r.left < 0 ||
+        r.right > innerWidth ||
+        r.top < 0 ||
+        r.bottom > bar ||
+        sides.scrollWidth > sides.clientWidth
+      );
+    });
+    expect(outside, `at ${width} × ${height}`).toBe(false);
+    await expect(x).toBeInViewport({ ratio: 1 });
+    // The last thing on the card can be reached, by scrolling inside it if need be.
+    await card.getByText('Nothing touches your real computer').scrollIntoViewIfNeeded();
+    await expect(card.getByText('Nothing touches your real computer')).toBeInViewport({ ratio: 1 });
+  }
+  const { violations } = await new AxeBuilder({ page }).include('.card').analyze();
+  expect(violations).toEqual([]);
+  await x.click();
+  await expect(card).toHaveCount(0);
+  await page.reload();
+  await skipBoot(page);
+  await expect(card).toBeVisible();
+  await card.getByRole('button', { name: 'Start the guided labs' }).click();
+  await expect(page.getByRole('dialog', { name: /Guided Labs$/ })).toBeVisible();
+  await expect(card).toHaveCount(0);
 });
 
 test('reduced motion is respected', async ({ page }) => {
