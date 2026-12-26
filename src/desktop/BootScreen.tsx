@@ -5,6 +5,8 @@ export interface BootStep {
   label: string;
   detail?: string;
   ms: number;
+  /** Until the line appears, in ms. */
+  delay: number;
 }
 
 export function BootScreen({ steps, onSkip }: { steps: BootStep[]; onSkip: () => void }) {
@@ -18,7 +20,7 @@ export function BootScreen({ steps, onSkip }: { steps: BootStep[]; onSkip: () =>
         <p className="muted">See what happens beneath the desktop.</p>
         <ol className="boot-log mono" aria-live="polite">
           {steps.map((s) => (
-            <li key={s.label}>
+            <li key={s.label} style={{ animationDelay: `${s.delay}ms` }}>
               <span className="ok">ok</span> {s.label}
               {s.detail && <span className="muted">: {s.detail}</span>}
               <span className="muted"> ({s.ms.toFixed(0)} ms)</span>

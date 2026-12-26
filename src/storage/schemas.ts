@@ -130,8 +130,6 @@ export const prefsSchema = z.object({
   motion: z.enum(['system', 'full', 'reduced']).default('system'),
   hints: z.boolean().default(true),
   speed: z.number().min(0).max(100).default(1),
-  /** Boot animation already seen once. */
-  booted: z.boolean().default(false),
   config: systemConfigSchema.nullable().default(null),
 });
 export type Prefs = z.infer<typeof prefsSchema>;

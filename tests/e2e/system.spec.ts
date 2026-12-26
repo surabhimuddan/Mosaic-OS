@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, open, skipBoot, start, test, watchPolicy } from './desk';
+import { close, expect, open, skipBoot, start, test, watchPolicy } from './desk';
 
 test('a recorded run is saved, restored exactly and branched', async ({ page }) => {
   await start(page);
@@ -136,7 +136,7 @@ test('nothing overflows the screen at any supported size', async ({ page }) => {
 test('the welcome card greets at every visit, fits every screen and is accessible', async ({ page }) => {
   await page.goto('/');
   await skipBoot(page);
-  const card = page.getByRole('complementary', { name: 'Welcome' });
+  const card = page.getByRole('region', { name: 'Welcome' });
   const x = card.getByRole('button', { name: 'Close the welcome card' });
   for (const [width, height] of [[320, 568], [844, 390], ...VIEWPORTS]) {
     await page.setViewportSize({ width, height });
@@ -170,14 +170,24 @@ test('the welcome card greets at every visit, fits every screen and is accessibl
   }
   const { violations } = await new AxeBuilder({ page }).include('.card').analyze();
   expect(violations).toEqual([]);
+  // Nothing but the cross closes it: not a key, not a click beside it, not an app or X-Ray.
+  await page.keyboard.press('Escape');
+  await page.mouse.click(1900, 20);
+  await card.getByRole('button', { name: 'Start the guided labs' }).click();
+  await close(page, 'Guided Labs');
+  await card.getByRole('button', { name: 'Look beneath' }).click();
+  await expect(page.getByRole('region', { name: 'X-Ray: machine room' })).toBeVisible();
+  await page.keyboard.press('Alt+x');
+  await close(page, 'Text Editor');
+  await card.getByRole('button', { name: 'Explore on my own' }).click();
+  await expect(page.getByRole('dialog', { name: 'Launcher' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(card).toBeVisible();
   await x.click();
   await expect(card).toHaveCount(0);
   await page.reload();
   await skipBoot(page);
   await expect(card).toBeVisible();
-  await card.getByRole('button', { name: 'Start the guided labs' }).click();
-  await expect(page.getByRole('dialog', { name: /Guided Labs$/ })).toBeVisible();
-  await expect(card).toHaveCount(0);
 });
 
 test('reduced motion is respected', async ({ page }) => {
@@ -236,6 +246,33 @@ for (const half of [0, 1])
     expect(found).toEqual([]);
     // Nothing the app itself does may run into its security policy.
     expect(await page.evaluate(() => window.blocked)).toEqual([]);
+  });
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const)
+  test(`the start screen can be read at every visit, motion: ${reducedMotion}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    // Measured inside the page, where a busy test computer cannot disturb it.
+    await page.addInitScript(() => {
+      const seen = { from: 0, to: 0 };
+      Object.assign(window, { seen });
+      const look = () => {
+        if (document.querySelector('.boot')) seen.from ||= performance.now();
+        if (document.querySelector('.os')) seen.to = performance.now();
+        else requestAnimationFrame(look);
+      };
+      look();
+    });
+    for (let visit = 1; visit <= 2; visit++) {
+      await page.goto('/');
+      await expect(page.locator('.boot-log li').last()).toBeVisible();
+      await expect(page.getByRole('main', { name: 'Desktop' })).toBeVisible();
+      const ms = await page.evaluate(() => {
+        const { seen } = window as unknown as { seen: { from: number; to: number } };
+        return seen.to - seen.from;
+      });
+      expect(ms, `visit ${visit}`).toBeGreaterThan(2500);
+      expect(ms, `visit ${visit}`).toBeLessThan(6000);
+    }
   });
 
 test('an early click on Skip is remembered', async ({ page }) => {
