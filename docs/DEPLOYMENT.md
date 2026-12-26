@@ -99,3 +99,7 @@ jobs:
 - **Two tabs** each run their own machine but share the stored files; the last one to save wins.
 - **Browsers:** a current Chromium was tested. The code needs module workers, `structuredClone` and IndexedDB, which current Firefox and Safari have, but they were not tested.
 - After a new release, a tab opened long ago may fail to load an app it has not opened yet, because old asset names are gone. Reloading fixes it.
+
+## The welcome card
+
+A card with the tutorial, a message and a LinkedIn link greets at every visit. Its links are the two constants at the top of `src/desktop/WelcomeCard.tsx`. While `TUTORIAL` is empty, the card says that the video is on its way. The picture is `src/desktop/tutorial.webp`; it is part of the site, so nothing is requested from YouTube or LinkedIn until someone clicks.

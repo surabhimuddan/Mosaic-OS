@@ -4,7 +4,7 @@ import type { SavedRun } from '../kernel/debugging/Session';
 import { loadFiles, putRun, saveFiles, setAside } from '../storage/db';
 import { call, command, returnToLive, sendInput, useKernel } from '../stores/kernel';
 import { bootConfig, setPrefs, usePrefs } from '../stores/prefs';
-import { confirm, notify } from '../stores/ui';
+import { confirm, notify, useUi } from '../stores/ui';
 import {
   addWindow,
   dropWindow,
@@ -50,6 +50,7 @@ async function spawnFor(win: Win): Promise<void> {
 }
 
 export function openApp(id: string, params: Record<string, string> = {}): void {
+  useUi.setState({ welcome: false });
   const app = appById(id);
   const existing = useWindows.getState().windows.filter((w) => w.app === id);
   const same = app.multiple

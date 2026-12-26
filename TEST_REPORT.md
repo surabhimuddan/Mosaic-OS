@@ -8,9 +8,9 @@ Run on 2026-12-26 in a Linux container: Node 22.24, Chromium through Playwright 
 | --- | --- |
 | `npm run lint` | No errors, no warnings |
 | `npm run typecheck` | No errors |
-| `npm test` | 19 files, **378 tests passed**, 0 failed, 0 skipped |
+| `npm test` | 19 files, **380 tests passed**, 0 failed, 0 skipped |
 | `npm run build` | Passes. Main script 619 KB (197 KB compressed), kernel worker 177 KB; apps load on demand |
-| `npm run test:e2e` | **17 of 17 passed** against the production build, under the security headers of the deployed site |
+| `npm run test:e2e` | **18 of 18 passed**, twice in a row, against the production build, under the security headers of the deployed site |
 | `npm run experiments:smoke` | All 15 experiments completed. The full run (34,975 measurements) is from 2026-12-25 and was not repeated |
 | `npm run benchmark`, `npm run benchmark:browser` | See [EXPERIMENT_LOG.md](EXPERIMENT_LOG.md) |
 
