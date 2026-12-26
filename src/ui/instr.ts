@@ -1,3 +1,4 @@
+import { plural } from '../kernel/core/text';
 import type { Instr } from '../kernel/core/types';
 
 /** An instruction as a line of assembly-like text. */
@@ -29,9 +30,9 @@ export function instrText(i: Instr | undefined): string {
     case 'SIGNAL':
       return `signal(${i.name})`;
     case 'ALLOCATE':
-      return `allocate(${i.pages} pages)`;
+      return `allocate(${plural(i.pages, 'page')})`;
     case 'FREE':
-      return `free(${i.pages} pages)`;
+      return `free(${plural(i.pages, 'page')})`;
     case 'FORK':
       return 'fork()';
     case 'EXEC':
@@ -47,7 +48,7 @@ export function instrText(i: Instr | undefined): string {
     case 'READ':
       return 'read(fd)';
     case 'WRITE':
-      return `write(fd, ${i.content.length} characters)`;
+      return `write(fd, ${plural(i.content.length, 'character')})`;
     case 'CLOSE':
       return 'close(fd)';
     case 'YIELD':

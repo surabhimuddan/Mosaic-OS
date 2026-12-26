@@ -102,7 +102,7 @@ export function Segments() {
                 }}
                 title={`${s.name}: ${s.base} to ${s.base + s.limit - 1}`}
               >
-                {s.name}
+                <b>{s.name}</b>
               </span>
             ))}
             {t.physical !== null && (

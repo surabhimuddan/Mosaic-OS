@@ -29,6 +29,28 @@ export function IconButton({ label, className = '', ...rest }: BtnProps & { labe
   return <Button aria-label={label} title={label} className={`icon ${className}`} {...rest} />;
 }
 
+/** Browsers may refuse access to the clipboard, so the button says how it went. */
+export function CopyButton({ text, children }: { text: string; children: ReactNode }) {
+  const [state, setState] = useState<'idle' | 'copied' | 'refused'>('idle');
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setState('copied');
+    } catch {
+      setState('refused');
+    }
+  };
+  return (
+    <Button small onClick={() => void copy()}>
+      {state === 'copied'
+        ? 'Copied'
+        : state === 'refused'
+          ? 'Copying was refused: select the text instead'
+          : children}
+    </Button>
+  );
+}
+
 export function Field({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
     <label className="field">
@@ -69,48 +91,48 @@ export function Select<T extends string>({
   );
 }
 
-/** Whole numbers only. Reports a value when it is valid and marks the field when it is not. */
-export function NumberField({
-  label,
-  value,
-  min,
-  max,
-  onChange,
-  disabled,
-}: {
+interface NumberProps {
   label: string;
   value: number;
   min: number;
   max: number;
   onChange: (v: number) => void;
   disabled?: boolean;
-}) {
+}
+
+/** Whole numbers only. Reports a value when it is valid and marks the field when it is not. */
+export function NumberInput({ label, value, min, max, onChange, disabled }: NumberProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const text = draft ?? String(value);
   const n = Number(text);
   const valid = text.trim() !== '' && Number.isInteger(n) && n >= min && n <= max;
   return (
-    <Field label={label}>
-      <input
-        className="input num"
-        type="number"
-        min={min}
-        max={max}
-        step={1}
-        value={text}
-        disabled={disabled}
-        aria-invalid={!valid}
-        title={`${min} to ${max}`}
-        onChange={(e) => {
-          setDraft(e.target.value);
-          const v = Number(e.target.value);
-          if (e.target.value.trim() !== '' && Number.isInteger(v) && v >= min && v <= max) onChange(v);
-        }}
-        onBlur={() => setDraft(null)}
-      />
-    </Field>
+    <input
+      className="input num"
+      type="number"
+      min={min}
+      max={max}
+      step={1}
+      value={text}
+      disabled={disabled}
+      aria-label={label}
+      aria-invalid={!valid}
+      title={`${min} to ${max}`}
+      onChange={(e) => {
+        setDraft(e.target.value);
+        const v = Number(e.target.value);
+        if (e.target.value.trim() !== '' && Number.isInteger(v) && v >= min && v <= max) onChange(v);
+      }}
+      onBlur={() => setDraft(null)}
+    />
   );
 }
+
+export const NumberField = (p: NumberProps) => (
+  <Field label={p.label}>
+    <NumberInput {...p} />
+  </Field>
+);
 
 export function TextField({
   label,
@@ -159,6 +181,8 @@ export function Check({
 }
 
 function arrowKeys(e: KeyboardEvent, count: number, index: number, go: (i: number) => void) {
+  // Alt+Left is the browser's own "back".
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
   const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
   const next = e.key === 'Home' ? 0 : e.key === 'End' ? count - 1 : d ? (index + d + count) % count : null;
   if (next === null) return;
@@ -321,7 +345,7 @@ export function DataTable<T>({
   empty?: string;
 }) {
   return (
-    <div className="table-wrap" tabIndex={0} role="region" aria-label={caption ?? 'Table'}>
+    <div className="table-wrap" tabIndex={0} role="group" aria-label={caption ?? 'Table'}>
       <table>
         {caption && <caption className="sr-only">{caption}</caption>}
         <thead>

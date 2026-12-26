@@ -139,6 +139,26 @@ describe('the kernel host', () => {
     expect(h.call('invariants', {}).every((i) => i.violations.length === 0)).toBe(true);
   });
 
+  it('a terminal that stays open tells the current date, not the one it was opened on', () => {
+    const date = (d: string) =>
+      h.call('shell', { term: 't', pid: 0, line: 'date', date: d }).output.join('\n');
+    expect(date('Monday')).toContain('Monday');
+    expect(date('Tuesday')).toContain('Tuesday');
+  });
+
+  it('boot names the files that did not fit', () => {
+    const image = {
+      dirs: [],
+      files: [
+        { path: '/big', content: 'x'.repeat(1100) },
+        { path: '/small', content: 'ok' },
+      ],
+    };
+    const { lost } = h.call('boot', { config: { fsBlocks: 16, fsBlockSize: 64 }, image });
+    expect(lost).toEqual([expect.stringContaining('/big')]);
+    expect(h.call('readFile', { path: '/small' })).toBe('ok');
+  });
+
   it('a failed boot leaves the running machine alone', () => {
     const epoch = h.last().epoch;
     expect(() => h.call('boot', { config: { frames: -5 } })).toThrow();

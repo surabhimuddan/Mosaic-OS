@@ -69,6 +69,8 @@
   grid-row: 1;
   grid-column: 1;
   overflow: hidden;
+  /* Every focus raises a window's z-index. Contained here, no window can ever cover the launcher or a notice. */
+  isolation: isolate;
   transform-origin: 0 0;
   transition: transform 0.38s cubic-bezier(0.3, 0.9, 0.3, 1);
   min-height: 0;
@@ -636,6 +638,11 @@
   gap: 5px;
   align-items: center;
 }
+/* Room for two lines of chips, so that the queues below do not jump with every context switch. */
+.queue.ready {
+  min-height: 76px;
+  align-content: flex-start;
+}
 .queue > .muted:first-child {
   flex-basis: 100%;
 }
@@ -653,12 +660,20 @@
   overflow: hidden;
 }
 .proc-chip i {
+  flex: none;
   width: 6px;
   align-self: stretch;
   margin: -1px 0;
   background: var(--proc);
 }
+.proc-chip b,
 .proc-chip small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.proc-chip small {
+  flex: 0 1 auto;
   color: var(--text-2);
   font-family: var(--mono);
   font-size: 11px;

@@ -155,7 +155,10 @@ describe('virtual file system', () => {
   });
   it('counts UTF-8 bytes, honours read-only, and treats odd names as data', () => {
     const { v } = make();
-    const f = v.create('/__proto__', 'file', 0, 'linked');
+    // Assigning this key would change the prototype of the directory instead of adding an entry.
+    expect(() => v.create('/__proto__', 'file', 0, 'linked')).toThrow(/not a valid name/);
+    const f = v.create('/toString', 'file', 0, 'linked');
+    expect(v.get('/toString').id).toBe(f.id);
     v.write(f.id, 'नमस्ते', 0, 'linked');
     expect(f.size).toBe(18);
     expect(v.lookup('/constructor')).toBeNull();
@@ -173,7 +176,10 @@ describe('virtual file system', () => {
 });
 
 it('tokenises quotes and flags', () => {
-  expect(tokenize('write a.txt "two words" \'x y\' ""')).toEqual(['write', 'a.txt', 'two words', 'x y', '']);
+  expect(tokenize('write a.txt "two words" \'x y\' ""')).toEqual({
+    words: ['write', 'a.txt', 'two words', 'x y', ''],
+    redirect: null,
+  });
   expect(() => tokenize('echo "oops')).toThrow(/closing/);
   expect(parseArgs(['ed', '--burst', '12', '--io', '--disk', 'x'], ['disk'])).toEqual({
     positional: ['ed', 'x'],

@@ -221,6 +221,72 @@ test('the desktop listens to the keyboard from its first moment on screen', asyn
   await expect(page.getByRole('textbox', { name: 'Search apps' })).toBeFocused({ timeout: 5000 });
 });
 
+test('the launcher stays above the windows, however often they were used', async ({ page }) => {
+  await start(page);
+  await open(page, 'Calculator');
+  await open(page, 'Task Manager');
+  const dock = page.getByRole('navigation', { name: 'Apps' });
+  for (let i = 0; i < 25; i++)
+    for (const name of ['Calculator', 'Task Manager'])
+      await dock.getByRole('button', { name, exact: true }).click();
+  await page.keyboard.press('Control+Space');
+  const hidden = await page.getByRole('dialog', { name: 'Launcher' }).evaluate((panel) => {
+    const r = panel.getBoundingClientRect();
+    let n = 0;
+    for (let x = r.left + 10; x < r.right; x += 40)
+      for (let y = r.top + 10; y < r.bottom; y += 40)
+        if (!panel.contains(document.elementFromPoint(x, y))) n++;
+    return n;
+  });
+  expect(hidden).toBe(0);
+});
+
+test('a slow click in X-Ray selects the process although the picture keeps changing', async ({ page }) => {
+  await start(page);
+  await open(page, 'Text Editor');
+  const line = (await open(page, 'Terminal')).getByRole('textbox', { name: 'Command' });
+  for (const name of ['music', 'backup']) {
+    await line.fill(`spawn ${name} --burst 900`);
+    await line.press('Enter');
+  }
+  await page.getByRole('button', { name: 'X-Ray' }).click();
+  const room = page.getByRole('region', { name: 'X-Ray: machine room' });
+  const side = page.getByRole('complementary', { name: 'X-Ray: selected process' });
+  for (const name of ['editor', 'terminal', 'editor', 'terminal']) {
+    await room
+      .getByRole('button', { name: new RegExp(name) })
+      .last()
+      .click({ delay: 120 });
+    await expect(side).toContainText(new RegExp(`P\\d+ ${name}`));
+  }
+});
+
+test('unreadable stored files and settings do not stop the desktop', async ({ page }) => {
+  await start(page);
+  await open(page, 'Settings');
+  await page.evaluate(
+    () =>
+      new Promise<void>((done, fail) => {
+        const opened = indexedDB.open('mosaic-os');
+        opened.onerror = () => fail(opened.error);
+        opened.onsuccess = () => {
+          const t = opened.result.transaction('kv', 'readwrite');
+          t.objectStore('kv').put({ key: 'files', value: { dirs: 'nope' } });
+          t.objectStore('kv').put({ key: 'prefs', value: 7 });
+          t.oncomplete = () => done(opened.result.close());
+          t.onerror = () => fail(t.error);
+        };
+      }),
+  );
+  await page.reload();
+  await start(page);
+  await expect(page.getByRole('status').filter({ hasText: /copy/ }).first()).toBeVisible();
+  const line = (await open(page, 'Terminal')).getByRole('textbox', { name: 'Command' });
+  await line.fill('cat /home/welcome.txt');
+  await line.press('Enter');
+  await expect(page.getByRole('log')).toContainText('MOSAIC OS');
+});
+
 test('a demanding app opens on a slow computer while the machine runs', async ({ page }) => {
   await start(page);
   const cdp = await page.context().newCDPSession(page);

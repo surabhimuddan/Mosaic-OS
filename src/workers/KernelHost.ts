@@ -23,7 +23,7 @@ const KEEP_FINISHED = 40;
  */
 export class KernelHost {
   private session = new Session({});
-  private shells = new Map<string, { shell: Shell; pid: number }>();
+  private shells = new Map<string, { shell: Shell; pid: number; date: string }>();
   private playing = false;
   private speed = 1;
   private epoch = 0;
@@ -155,13 +155,18 @@ export class KernelHost {
   private readonly methods: { [M in HostMethod]: (a: HostApi[M]['args']) => HostApi[M]['result'] } = {
     boot: ({ config, image, setup }) => {
       const s = new Session(config);
-      if (image) s.dispatch({ type: 'loadFs', image });
+      let lost: string[] = [];
+      if (image) {
+        const r = s.dispatch({ type: 'loadFs', image });
+        if (!r.ok) throw new Error(r.error);
+        lost = r.value ? r.value.split('\n') : [];
+      }
       for (const c of setup ?? []) {
         const r = s.dispatch(c);
         if (!r.ok) throw new Error(r.error);
       }
       this.replace(s);
-      return null;
+      return { lost };
     },
     command: ({ command }) => {
       this.dirty = true;
@@ -170,15 +175,16 @@ export class KernelHost {
     shell: ({ term, pid, line, date }) => {
       let t = this.shells.get(term);
       if (!t) {
-        const created: { shell: Shell; pid: number } = { pid, shell: undefined as never };
+        const created: { shell: Shell; pid: number; date: string } = { pid, date, shell: undefined as never };
         created.shell = new Shell(
           this.session,
           () => created.pid,
-          () => date,
+          () => created.date,
         );
         this.shells.set(term, (t = created));
       }
       t.pid = pid;
+      t.date = date;
       this.dirty = true;
       return t.shell.exec(line);
     },

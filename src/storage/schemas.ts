@@ -1,16 +1,17 @@
 import { z } from 'zod';
-import type { Command } from '../kernel/core/Commands';
+import { MAX_NAME, MAX_PATH, MAX_TEXT, type Command } from '../kernel/core/Commands';
 import { systemConfigSchema } from '../kernel/core/SystemConfig';
 import type { Instr } from '../kernel/core/types';
-import type { SavedRun } from '../kernel/debugging/Session';
+import { MAX_JOURNAL, MAX_RUN_STEPS, type SavedRun } from '../kernel/debugging/Session';
+import { MAX_NODES } from '../kernel/filesystem/VirtualFileSystem';
 
 /**
  * Imported files are data from outside. Everything is parsed against these schemas before use, unknown
  * keys are dropped, sizes are bounded, and nothing in them is ever executed as code.
  */
 const n = (min: number, max: number) => z.number().int().min(min).max(max);
-const name = z.string().max(120);
-const text = z.string().max(100_000);
+const name = z.string().max(MAX_NAME);
+const text = z.string().max(MAX_TEXT);
 const ms = n(0, 1_000_000);
 
 export const instrSchema: z.ZodType<Instr> = z.lazy(() =>
@@ -50,9 +51,14 @@ export const instrSchema: z.ZodType<Instr> = z.lazy(() =>
 
 const program = z.array(instrSchema).max(5000);
 
+const path = z.string().max(MAX_PATH);
 export const fsImageSchema = z.object({
-  dirs: z.array(z.string().max(500)).max(500),
-  files: z.array(z.object({ path: z.string().max(500), content: text })).max(500),
+  dirs: z.array(path).max(MAX_NODES),
+  files: z.array(z.object({ path, content: text })).max(MAX_NODES),
+  readonly: z
+    .array(path)
+    .max(2 * MAX_NODES)
+    .optional(),
 });
 
 const fsOpSchema = z.discriminatedUnion('kind', [
@@ -113,8 +119,8 @@ export const savedRunSchema: z.ZodType<SavedRun> = z.object({
   version: z.literal(1),
   name,
   config: systemConfigSchema,
-  journal: z.array(z.object({ step: n(0, 1e9), time: n(0, 1e12), command: commandSchema })).max(50_000),
-  step: n(0, 5_000_000),
+  journal: z.array(z.object({ step: n(0, 1e9), time: n(0, 1e12), command: commandSchema })).max(MAX_JOURNAL),
+  step: n(0, MAX_RUN_STEPS),
   time: n(0, 1e12),
   fingerprint: z.string().max(16),
 });

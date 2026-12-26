@@ -44,18 +44,27 @@ beforeEach(async () => {
 describe('browser storage', () => {
   it('starts from defaults and remembers what is saved', async () => {
     expect(await loadPrefs()).toEqual(prefsSchema.parse({}));
-    expect(await loadFiles()).toBeNull();
+    expect((await loadFiles()).image).toBeNull();
     await savePrefs({ ...prefsSchema.parse({}), theme: 'meadow' });
     await saveFiles(files);
     expect((await loadPrefs()).theme).toBe('meadow');
-    expect(await loadFiles()).toEqual(files);
+    expect((await loadFiles()).image).toEqual(files);
   });
 
   it('ignores damaged records instead of failing to boot', async () => {
     await db.kv.put({ key: 'prefs', value: { theme: 'chartreuse' } });
     await db.kv.put({ key: 'files', value: 42 });
     expect(await loadPrefs()).toEqual(prefsSchema.parse({}));
-    expect(await loadFiles()).toBeNull();
+    expect(await loadFiles()).toEqual({ image: null, damaged: true });
+    expect((await db.kv.get('files-set-aside'))?.value, 'a copy is kept').toBe(42);
+  });
+
+  it('stores no run that could not be read again, and one such run does not block the backup', async () => {
+    const bad = { ...run(), step: -1 };
+    expect(() => putRun(bad)).toThrow();
+    await db.runs.put({ ...bad, id: 'old', savedAt: 1 });
+    await putRun(run());
+    expect((await exportBackup(files)).runs).toHaveLength(1);
   });
 
   it('lists experiments of one kind, newest first', async () => {
@@ -85,7 +94,7 @@ describe('browser storage', () => {
     expect(await listRuns()).toEqual([]);
     await restoreBackup(parseJson(backupSchema, json));
     expect((await loadPrefs()).theme).toBe('paper-terminal');
-    expect(await loadFiles()).toEqual(files);
+    expect((await loadFiles()).image).toEqual(files);
     expect(await listProgress()).toHaveLength(1);
     expect(await listExperiments('pages')).toHaveLength(1);
     const [stored] = await listRuns();
@@ -98,11 +107,11 @@ describe('browser storage', () => {
     const late = () => saveFiles({ dirs: [], files: [{ path: '/late.txt', content: 'old page' }] });
     await restoreBackup(backup);
     expect(await late()).toBe(false);
-    expect(await loadFiles()).toEqual(files);
+    expect((await loadFiles()).image).toEqual(files);
     thaw();
     await clearAll();
     await late();
-    expect(await loadFiles()).toBeNull();
+    expect((await loadFiles()).image).toBeNull();
     thaw();
     expect(await late()).toBe(true);
   });
@@ -110,7 +119,7 @@ describe('browser storage', () => {
   it('a rejected backup leaves existing data intact', async () => {
     await saveFiles(files);
     await expect(restoreBackup({ format: 'mosaic-backup', version: 2 } as never)).rejects.toThrow();
-    expect(await loadFiles()).toEqual(files);
+    expect((await loadFiles()).image).toEqual(files);
     expect(await saveFiles(files), 'and saving goes on').toBe(true);
   });
 });
