@@ -36,7 +36,7 @@ const travel = (head: number, path: number[]) => {
 };
 
 /*
- * Conventions (textbooks differ, see docs/DISK_SCHEDULING.md):
+ * Conventions (textbooks differ):
  * - SCAN and C-SCAN go to the end of the disk before turning, and that counts as movement
  * - the return sweep of C-SCAN and C-LOOK counts too
  * - SSTF ties: current direction first, then the earlier request

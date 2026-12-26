@@ -1,4 +1,4 @@
-// npm run experiments writes experiments/ and docs/EXPERIMENT_RESULTS.md,
+// npm run experiments writes its results to experiments/ (not in git),
 // experiments:smoke only checks that everything runs
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -114,10 +114,8 @@ if (smoke || only) {
           ].join(','),
         );
   writeFileSync(join(root, 'experiments/results.csv'), `${csv.join('\n')}\n`);
-  writeFileSync(join(root, 'docs/EXPERIMENT_RESULTS.md'), report());
-  console.log(
-    `\nWrote ${csv.length - 1} measurements to experiments/ and docs/EXPERIMENT_RESULTS.md`,
-  );
+  writeFileSync(join(root, 'experiments/results.md'), report());
+  console.log(`\nWrote ${csv.length - 1} measurements to experiments/`);
 }
 
 function report(): string {
@@ -128,7 +126,7 @@ function report(): string {
     '',
     'All times are virtual milliseconds. The tables show the mean over all seeds, with the standard deviation in brackets if there is one. Seeds are always 1001, 1002, ..., so running it again gives the same numbers.',
     '',
-    'The observations are computed from the same data (`src/features/experiments/experiments.ts`). Raw data is in `experiments/results.csv` and `experiments/results.json`.',
+    'The observations are computed from the same data (`src/features/experiments/experiments.ts`). Raw data is in `results.csv` and `results.json`.',
     '',
   ];
   let group = '';

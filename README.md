@@ -18,6 +18,7 @@ Most of us learn them one chapter at a time and never get to see that part. Here
 
 It's completely free. No login, no API key, no server, everything runs in your browser.
 
+It's also a simulator, not a real kernel or a virtual machine. It never touches the actual processes, memory or files on your computer, so go ahead and break things.
 
 Not sure where to begin? [This video](https://youtu.be/moZnEx3_chA) walks you through everything. Check the description for the timestamps.
 
@@ -57,6 +58,7 @@ Open the link it prints (usually `http://localhost:5173`) and you're in.
 - **Deadlock:** resource graphs, Banker's algorithm, detection, recovery, prevention
 - **Storage:** a virtual file system on a simulated disk, 3 allocation methods, 6 disk scheduling algorithms
 - **IPC:** message channels and shared memory
+- **For studying:** 20 guided labs, 14 scenarios, 14 puzzles and an exam generator with worked solutions
 
 None of the charts or explanations are pre-drawn. They all come from what the engine actually did. And if you use the same seed and the same commands, you get exactly the same run every time.
 
@@ -71,7 +73,7 @@ None of the charts or explanations are pre-drawn. They all come from what the en
 | `npm run test:e2e` | browser tests (run `npx playwright install chromium` once before) |
 | `npm run lint`, `npm run typecheck` | static checks |
 | `npm run format` | prettier |
-| `npm run experiments` | rerun all experiments and rewrite the results |
+| `npm run experiments` | run all experiments, results go to `experiments/` |
 | `npm run benchmark`, `npm run benchmark:browser` | speed on your machine |
 
 ## How it works
@@ -86,9 +88,7 @@ The kernel (`src/kernel`) is plain TypeScript with no React or browser code in i
 
 Its whole state is one single object, and it only changes through commands and events that get recorded. That's the trick behind replay and time travel.
 
-
-## Want to go deeper?
-
+I used TypeScript, React, Vite, Zustand and Dexie. The charts are plain SVG and even the wallpapers are drawn by code.
 
 ## Shortcuts
 
