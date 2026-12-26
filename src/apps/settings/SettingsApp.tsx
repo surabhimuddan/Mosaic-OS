@@ -18,7 +18,7 @@ import { clearAll, exportBackup, restoreBackup } from '../../storage/db';
 import { backupSchema, parseJson, type Prefs } from '../../storage/schemas';
 import { call, command, useKernel } from '../../stores/kernel';
 import { bootConfig, setPrefs, usePrefs } from '../../stores/prefs';
-import { confirm, notify } from '../../stores/ui';
+import { confirm, notify, useUi } from '../../stores/ui';
 import { REPORT_FORM } from '../report/form';
 import { Button, Check, NumberField, Panel, Segmented, Select, Tabs } from '../../ui/controls';
 import { download } from '../../ui/format';
@@ -441,6 +441,9 @@ function About() {
             </div>
           ))}
         </dl>
+      </Panel>
+      <Panel title="Tutorial and maker">
+        <Button onClick={() => useUi.setState({ welcome: true })}>Show the welcome card</Button>
       </Panel>
       {REPORT_FORM && (
         <Panel title="Found a bug, or have an idea?">
