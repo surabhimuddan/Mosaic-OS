@@ -1,15 +1,29 @@
 # MOSAIC OS
 
-An operating system simulator that runs in your browser. It looks like a small desktop, but every window is a simulated process, and pressing **Alt + X** lifts the desktop so you can watch the CPU, the queues, the memory and the disk working underneath.
+Namaste! This is an operating system simulator that runs right in your browser.
 
-I made it for visual, hands-on learners who need to see something and play with it before it clicks (myself included).
+It looks like a small desktop, but every window you open is a simulated process. Press **Alt + X** and the whole desktop lifts up, so you can actually see the CPU, the queues, the memory and the disk working underneath it.
+
+I made this for all the visual, hands-on learners out there, the ones who need to see it and build it to truly get it. (Myself included. That's why this exists.)
 
 ![X-Ray mode](docs/images/xray.png)
 
+## Why "MOSAIC"?
+
+Because that's what an operating system really is. Scheduling, memory, storage, synchronization and IPC are all separate tiles, and on its own each one doesn't tell you much. It's only when they lock together that you see the full picture.
+
+Most of us learn them one chapter at a time and never get to see that part. Here you can lift the desktop and watch every tile working together.
+
+## Before you start
+
+It's completely free. No login, no API key, no server, everything runs in your browser.
+
+
+Not sure where to begin? [This video](https://youtu.be/moZnEx3_chA) walks you through everything. Check the description for the timestamps.
 
 ## Running it
 
-You need [Node.js](https://nodejs.org) 20.19 or newer.
+You'll need [Node.js](https://nodejs.org) 20.19 or newer. Then it's just two commands:
 
 ```bash
 npm install
@@ -19,22 +33,22 @@ npm install
 npm run dev
 ```
 
-Then open the URL it prints (usually `http://localhost:5173`).
+Open the link it prints (usually `http://localhost:5173`) and you're in.
 
-## Things to try first
+## Try these first
 
 1. Open **Terminal**, run `spawn job --burst 400 --memory 6 --count 3` and then `ps`.
-2. Press **Alt + X** and click the terminal window to see what the kernel just did for it.
-3. Open **Sync Lab → Dining philosophers** and press *Run round robin*. Everyone grabs one fork and nobody ever eats.
-4. In **Scheduler Lab**, change the quantum from 3 to 1, then to 20.
-5. In **Kernel Inspector → Time travel**, drag the slider back and press *Branch from here*.
+2. Press **Alt + X** and click the terminal window to see everything the kernel just did for it.
+3. Open **Sync Lab → Dining philosophers** and press *Run round robin*. Everyone grabs one fork, and nobody ever gets to eat.
+4. Open **Scheduler Lab** and change the quantum from 3 to 1, then to 20. See what happens to the waiting time.
+5. Open **Kernel Inspector → Time travel**, drag the slider back and press *Branch from here*. Yes, you can go back in time.
 
 | | |
 | --- | --- |
 | ![Scheduler Lab](docs/images/scheduler.png) Scheduler Lab | ![Dining philosophers in deadlock](docs/images/sync.png) Dining philosophers, deadlocked |
 | ![Time travel](docs/images/time.png) Time travel | ![Desktop with terminal](docs/images/desktop.png) Terminal |
 
-## What's in it
+## What's inside
 
 - **CPU scheduling:** FCFS, SJF, SRTF, Round Robin, priority (preemptive, non-preemptive, aging), HRRN, multilevel queue and MLFQ, on 1 to 4 cores
 - **Processes:** threads, fork/exec/wait, zombies, orphans, suspend and resume
@@ -44,7 +58,7 @@ Then open the URL it prints (usually `http://localhost:5173`).
 - **Storage:** a virtual file system on a simulated disk, 3 allocation methods, 6 disk scheduling algorithms
 - **IPC:** message channels and shared memory
 
-The charts and explanations come from the events the engine recorded, nothing is pre-drawn. Same seed + same commands = exactly the same run.
+None of the charts or explanations are pre-drawn. They all come from what the engine actually did. And if you use the same seed and the same commands, you get exactly the same run every time.
 
 ## Scripts
 
@@ -68,11 +82,12 @@ React windows ── commands ──▶ Web Worker: Session ▶ Kernel ▶ event
       └────────── views, 11 per second ──┘
 ```
 
-The kernel in `src/kernel` is plain TypeScript with no React or browser code, so the desktop, the labs, the tests and the experiments all use the same engine. Its whole state is one object that only changes through recorded commands and events, and that's what makes replay and time travel work.
+The kernel (`src/kernel`) is plain TypeScript with no React or browser code in it. That way the desktop, the labs, the tests and the experiments can all use the same engine.
 
-Built with TypeScript, React, Vite, Zustand and Dexie. Charts are plain SVG, and the wallpapers are drawn by code.
+Its whole state is one single object, and it only changes through commands and events that get recorded. That's the trick behind replay and time travel.
 
-## Docs
+
+## Want to go deeper?
 
 
 ## Shortcuts
@@ -90,4 +105,4 @@ Built with TypeScript, React, Vite, Zustand and Dexie. Charts are plain SVG, and
 
 ## Licence
 
-All rights reserved, see [LICENSE](LICENSE). The libraries and fonts keep their own licences, every build lists them in `third-party-licenses.md`.
+The app is free to use and learn from, but please don't copy or republish the code. All rights reserved, see [LICENSE](LICENSE). The libraries and fonts keep their own licences, every build lists them in `third-party-licenses.md`.
