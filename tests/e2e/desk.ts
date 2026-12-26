@@ -41,7 +41,7 @@ export async function skipBoot(page: Page): Promise<void> {
 export async function start(page: Page): Promise<void> {
   await page.goto('/');
   await skipBoot(page);
-  await page.getByRole('button', { name: 'Explore on my own' }).click();
+  await page.getByRole('button', { name: 'Close the welcome card' }).click();
 }
 
 export async function open(page: Page, title: string): Promise<Locator> {

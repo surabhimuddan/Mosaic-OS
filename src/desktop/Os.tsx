@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { loadPrefs } from '../storage/db';
 import { startKernelClient, useKernel } from '../stores/kernel';
-import { prefersReducedMotion, setPrefs, usePrefs } from '../stores/prefs';
+import { prefersReducedMotion, usePrefs } from '../stores/prefs';
 import { loadProgress } from '../stores/progress';
 import { Button } from '../ui/controls';
 import { BootScreen, type BootStep } from './BootScreen';
@@ -9,6 +9,11 @@ import { Desktop } from './Desktop';
 import { bootMachine, startDesktop } from './controller';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Starting takes a tenth of a second. Shown for only that long, this screen looks like a fault, so it stays readable. */
+const BOOT_MS = 3000;
+/** One line after the other, although most are ready at once. */
+const LINE_MS = 380;
 
 /** Module-level so that React's development double mount cannot boot two machines. */
 let booting: Promise<void> | null = null;
@@ -39,13 +44,21 @@ export function Os() {
       const step = async (label: string, work: () => Promise<string | void> | string | void) => {
         const t = performance.now();
         const detail = await work();
-        setSteps((s) => [...s, { label, detail: detail || undefined, ms: performance.now() - t }]);
+        const now = performance.now();
+        setSteps((s) => [
+          ...s,
+          {
+            label,
+            detail: detail || undefined,
+            ms: now - t,
+            delay: Math.max(0, started + (s.length + 1) * LINE_MS - now),
+          },
+        ]);
       };
       await step('Open local storage', async () => {
         usePrefs.setState(await loadPrefs());
         await loadProgress();
       });
-      const first = !usePrefs.getState().booted;
       await step('Start the kernel worker', () => startKernelClient());
       await step('Boot the simulated machine', async () => {
         await bootMachine();
@@ -60,9 +73,7 @@ export function Os() {
       });
       setUsable(true);
       await step('Load fonts', async () => void (await Promise.race([document.fonts?.ready, wait(1500)])));
-      const hold = prefersReducedMotion(usePrefs.getState().motion) ? 0 : first ? 2100 : 600;
-      await wait(Math.max(0, hold - (performance.now() - started)));
-      if (first) setPrefs({ booted: true });
+      await wait(Math.max(700, BOOT_MS - (performance.now() - started)));
     };
     booting ??= run();
     booting.then(() => alive && setFinished(true)).catch((e: Error) => alive && setError(e.message));
