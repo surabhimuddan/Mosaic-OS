@@ -1,18 +1,18 @@
 # Codebase tour
 
-About 9,000 lines of kernel, and an interface around it. Read it in this order.
+Roughly in the order I'd read it.
 
-## The first five files
+## Start with these five files
 
-1. **`src/kernel/core/types.ts`**: every noun in the system. `Instr`, `Thread`, `Process`, `Cpu`, `Frame`, `KernelState`. Read it slowly; the rest is verbs.
-2. **`src/kernel/core/EventQueue.ts`**: a heap with cancellation. Small and self-contained.
-3. **`src/kernel/core/Kernel.ts`**: `step()` is the whole simulation in one method. `applyCommand()` is the only door from outside.
-4. **`src/kernel/scheduling/CpuManager.ts`**, next to `src/kernel/scheduling/RoundRobin.ts`: mechanism and policy side by side.
-5. **`src/kernel/debugging/Session.ts`**: replay, snapshots and branching in about 200 lines, possible only because of file 1.
+1. `src/kernel/core/types.ts` has all the data types: `Instr`, `Thread`, `Process`, `Cpu`, `Frame`, `KernelState`. Take your time with this one, the rest builds on it.
+2. `src/kernel/core/EventQueue.ts` is a heap with cancellation. Small, no dependencies.
+3. `src/kernel/core/Kernel.ts`: `step()` is the whole simulation in one method, and `applyCommand()` is the only way in from outside.
+4. `src/kernel/scheduling/CpuManager.ts` next to `src/kernel/scheduling/RoundRobin.ts`, so you see the mechanism and the policy side by side.
+5. `src/kernel/debugging/Session.ts` does replay, snapshots and branching.
 
-**Exercise while reading:** set a breakpoint in `Kernel.step`, run one test (`npx vitest run tests/algorithms/scheduling.test.ts`), and write down the first ten events of the Round Robin case before you look at them.
+A good exercise: set a breakpoint in `Kernel.step`, run `npx vitest run tests/algorithms/scheduling.test.ts`, and try to write down the first ten events of the Round Robin case before looking at them.
 
-## Map
+## Folders
 
 ```text
 src/
@@ -37,7 +37,7 @@ src/
 tests/  benchmarks/  scripts/  experiments/  docs/
 ```
 
-## Follow one thing all the way
+## Following one thing through the code
 
 **A key press in the Calculator**
 
@@ -51,16 +51,16 @@ tests/  benchmarks/  scripts/  experiments/  docs/
 
 `Interpreter.apply('MEM')` → `MemoryManager.access` → `fault` → `resolve` → `chooseVictim` → `IOManager.pageOut` / `pageIn` → `onDispatch` → `onDiskComplete` → `MemoryManager.onPageIn` → `wake` → the same instruction again.
 
-## Rules that keep it working
+## Rules
 
-- The kernel never reads the host clock or `Math.random`.
-- State changes only through `Kernel.dispatch` or an event handler.
-- Programs (`Thread.program`) are replaced, never edited in place, because snapshots share them.
-- When an event's cause disappears, cancel the event.
-- An explanation may only use data attached to the event.
-- Every number on screen comes from `KernelView` or a lab result. If you type a constant into a chart, something is wrong.
+- The kernel never reads the real clock or `Math.random`.
+- State only changes through `Kernel.dispatch` or an event handler.
+- `Thread.program` gets replaced, never edited, because snapshots share it.
+- If the reason for an event goes away, cancel the event.
+- Explanations only use data that's attached to the event.
+- Numbers on screen come from `KernelView` or a lab result. If you're typing a constant into a chart, something's wrong.
 
-## Recipes
+## Adding things
 
 | I want to add… | Touch |
 | --- | --- |
@@ -72,4 +72,4 @@ tests/  benchmarks/  scripts/  experiments/  docs/
 | an instruction | `Instr`, `cost` and `apply` in the interpreter, a text in `src/ui/instr.ts`, `fuzzProgram` |
 | a scenario | `src/features/scenarios/scenarios.ts` |
 
-TypeScript points out most forgotten places, because the option lists are typed as `Record<…Id, …>`.
+TypeScript finds most of the places you forget, since the option lists are typed as `Record<…Id, …>`.

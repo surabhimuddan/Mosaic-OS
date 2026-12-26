@@ -1,26 +1,24 @@
-# X-Ray Mode
+# X-Ray mode
 
-**Alt+X**, or the X-Ray button in the taskbar, lifts the desktop and shows the machine room beneath it. The windows keep working.
+Press **Alt+X** (or the X-Ray button in the taskbar) and the desktop lifts up so you can see the machine under it. The windows still work.
 
-| | |
-| --- | --- |
-| Interface | `src/features/xray/XRay.tsx` |
-| Choosing the events | `src/features/xray/story.ts` |
-| Explanations | `src/kernel/debugging/Explain.ts` |
-| Tests | `tests/unit/story.test.ts`, `tests/integration/kernel.test.ts` (explanations), `tests/ui/desktop.test.tsx`, `tests/e2e/journey.spec.ts` |
+- UI: `src/features/xray/XRay.tsx`
+- Which events are shown: `src/features/xray/story.ts`
+- The explanations: `src/kernel/debugging/Explain.ts`
+- Tests: `tests/unit/story.test.ts`, `tests/integration/kernel.test.ts`, `tests/ui/desktop.test.tsx`, `tests/e2e/journey.spec.ts`
 
 ## What you see
 
-- **The desktop**, lifted and smaller, with a cable from the selected window to its process.
-- **CPU:** the running thread, its current instruction, user or kernel mode, and CPU time left in its burst.
-- **Ready queue and waiting threads,** in the order the *current policy* would serve them, with the reason each one waits.
-- **Memory:** every frame with its owner.
-- **Disk and locks:** head position, requests waiting, file blocks in use, every held lock and who waits for it.
-- **On the side:** the selected process and what the kernel did for it since your last action.
+- the desktop, smaller, with a cable from the selected window to its process
+- **CPU:** the running thread, its instruction, user or kernel mode, and how much of the burst is left
+- **Ready and waiting threads,** in the order the current policy would pick them, and why each one waits
+- **Memory:** every frame and who owns it
+- **Disk and locks:** the head, waiting requests, used blocks, held locks and who waits for them
+- on the side, the selected process and what the kernel did for it since your last click
 
 ## Where the events come from
 
-Nothing is staged. A window belongs to a simulated process. Clicking a calculator key sends an `input` command; the kernel delivers it as a keyboard interrupt, wakes the process, schedules it, translates its memory references. Each step is a log entry, and `storyFor` picks those of the selected process from its last keyboard interrupt (or its creation) onwards. It hides a few noisy event types; the Kernel Inspector shows all of them.
+Nothing is staged. Every window belongs to a simulated process. When you press a calculator key, an `input` command goes to the kernel. It arrives as a keyboard interrupt, the process wakes up, gets scheduled and does its memory references. Every step ends up in the log, and `storyFor` picks the ones for the selected process since its last interrupt. A few noisy event types are hidden here, Kernel Inspector shows all of them.
 
 ```mermaid
 flowchart LR
@@ -31,21 +29,21 @@ flowchart LR
 
 ## "Why?"
 
-Click any event to see *what happened*, *why*, *which data was compared* and *what it means*. `explain` builds that text only from values the kernel attached at the moment of the decision. For a dispatch these are the eligible threads with the number the policy compared; for an eviction, the candidate frames with their timestamps. The text cannot contradict the engine, because it has no other source.
+Click an event to see what happened, why, and what was compared. `explain` only uses values the kernel attached when it made the decision: the eligible threads for a dispatch, or the candidate frames for an eviction. It has no other source, so it can't contradict the engine.
 
-## Things to try
+## Try this
 
-1. Open the Text Editor with X-Ray on. Watch the start-up page faults, then type and save.
+1. Open the Text Editor with X-Ray on. Watch the page faults at the start, then type something and save.
 2. Slow the clock down in the taskbar, or pause with Alt+P and step with Alt+S.
-3. In the terminal type `frames 10`, then switch between windows. Apps that were quick now fault again.
-4. Type `scheduler priority` and watch how the ready queue is reordered.
+3. Type `frames 10` in the terminal and switch between windows. Apps that were quick now fault again.
+4. Type `scheduler priority` and watch the ready queue change its order.
 
-## What is and is not real
+## What's real and what isn't
 
 | Real | Simulated |
 | --- | --- |
-| The window, its pixels and its text | The process, its PID and memory |
-| Your click | The CPU time charged for it |
-| The file contents you typed | The disk blocks they occupy |
+| the window and its contents | the process, its PID and its memory |
+| your click | the CPU time it costs |
+| the text you typed | the disk blocks it's stored in |
 
-The interface never waits for the simulated machine. A calculation appears at once even when the simulated CPU is busy, because a simulated scheduler that froze your real window would only be annoying. Animation is decorative: with reduced motion everything is shown without it.
+The UI never waits for the simulated machine. A calculation shows up right away even if the simulated CPU is busy, since freezing your actual window would just be annoying.

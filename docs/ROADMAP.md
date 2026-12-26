@@ -1,28 +1,27 @@
 # Roadmap
 
-Ideas only. Nothing on this page exists yet, unless it says so.
+Ideas, none of this exists yet.
 
-## Next, by value for learning
+## Simulator
 
-1. **EDF and Rate Monotonic scheduling** with deadlines and a miss counter. Needs periodic arrivals and one new field per process.
-2. **Per-CPU ready queues** with work stealing, to show the cost of migration.
-3. **Multilevel page tables** in the live machine; the access-time formula for k levels already exists.
-4. **Copy-on-write fork**: shared frames with reference counts.
-5. **Journaled file system** with a "pull the plug" button and recovery.
-6. **Local replacement and working-set admission control**, to cure thrashing instead of only showing it.
-7. **Priority inversion** demonstration with and without inheritance.
-8. **Semaphore and channel cycles** in deadlock detection.
+- EDF and Rate Monotonic scheduling with deadlines and a miss counter (needs periodic arrivals and a deadline field)
+- one ready queue per CPU with work stealing
+- multilevel page tables in the live machine (the lab already has the access time formula)
+- copy-on-write fork
+- a journaling file system with a "pull the plug" button
+- local replacement, to fix thrashing instead of only showing it
+- priority inversion with and without inheritance
+- semaphores and channels in deadlock detection
 
-## Application
+## App
 
-- Offline support through a service worker.
-- Import of a workload from CSV in the Scheduler Lab.
-- Tests in Firefox and WebKit.
-- A comparison of two recorded runs side by side.
-- Translations.
+- offline support with a service worker
+- CSV import in the Scheduler Lab
+- tests in Firefox and WebKit
+- comparing two recorded runs side by side
+- translations
 
-## Deliberately not planned
+## Not planned
 
-- Executing user-written JavaScript, C or shell code. The terminal is a fixed command table for safety.
-- Accounts or a cloud back end. The project should stay free to run.
-- Pretending to be a real kernel.
+- Running JavaScript, C or shell code typed by users. The terminal stays a fixed list of commands.
+- Accounts or a cloud backend. It should stay free to run.

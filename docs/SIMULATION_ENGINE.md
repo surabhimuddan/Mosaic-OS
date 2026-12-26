@@ -1,17 +1,15 @@
 # Simulation engine
 
-**In one sentence:** the engine keeps a priority queue of future events, removes the earliest one, applies its effect, and jumps the clock to that moment.
+The engine keeps a queue of future events. It takes the earliest one, applies it, and jumps the clock to that time.
 
-| | |
-| --- | --- |
-| Implementation | `src/kernel/core/Kernel.ts`, `src/kernel/core/EventQueue.ts`, `src/kernel/core/Interpreter.ts` |
-| Event types and tie order | `src/kernel/core/EventTypes.ts` |
-| Replay and snapshots | `src/kernel/debugging/Session.ts` |
-| Try it | Kernel Inspector → *Events and reasons*, then *Time travel* |
+- Code: `src/kernel/core/Kernel.ts`, `src/kernel/core/EventQueue.ts`, `src/kernel/core/Interpreter.ts`
+- Event types and their order: `src/kernel/core/EventTypes.ts`
+- Replay and snapshots: `src/kernel/debugging/Session.ts`
+- To see it: Kernel Inspector → *Events and reasons*, then *Time travel*
 
-## Why discrete events instead of a tick per millisecond
+## Why not a tick per millisecond?
 
-Between two events nothing interesting changes: a process with 40 ms of work left simply runs. A tick loop would visit all 40 of those milliseconds; an event engine visits the end once. More important than speed, there is no question of "how fine is the tick", so 5 ms bursts end at exactly 5 ms.
+Nothing interesting happens between two events. A process with 40 ms left just runs, so a tick loop would do 40 rounds for nothing. It's also exact: a 5 ms burst ends at 5 ms, and you never have to decide how small a tick should be.
 
 ## The loop
 
@@ -22,7 +20,7 @@ while the queue holds work:
     handler[e.type](e)          # may push new events, may cancel old ones
 ```
 
-This is `Kernel.step`. Time is an integer number of virtual milliseconds. It is never read from the host clock.
+That's `Kernel.step`. Time is a whole number of virtual milliseconds and never comes from the real clock.
 
 ```mermaid
 flowchart LR
@@ -35,9 +33,9 @@ flowchart LR
   D -->|page fault or file| H[DISK_DISPATCH] --> I[DISK_COMPLETED] --> B
 ```
 
-## Ties are decided, never left to luck
+## Ties
 
-Several things often happen at the same millisecond. `EVENT_PRIORITY` fixes the order:
+Several things often happen in the same millisecond. `EVENT_PRIORITY` fixes the order:
 
 | Order | Event | Consequence |
 | ---: | --- | --- |
@@ -51,54 +49,54 @@ Several things often happen at the same millisecond. `EVENT_PRIORITY` fixes the 
 | 8 | Scheduler | It runs once per instant, after everything that could change the ready queue |
 | 9 | Metrics sample | It observes a settled state |
 
-Remaining ties use the insertion sequence number. Textbooks differ on some of these, so state the convention when you compare answers.
+If it's still a tie, the event that was added first wins. Textbooks differ on some of these, so check the convention before you compare answers.
 
 ## The event queue
 
-A binary min-heap: `push` and `pop` are O(log n). `cancel` is O(1), because it only marks the event; a cancelled event is dropped when it reaches the top, and the heap is compacted when too many accumulate. Cancelling matters: when a thread is preempted, its "burst complete" event must not fire.
+A binary min-heap, so `push` and `pop` are O(log n). `cancel` is O(1) because it only marks the event. It gets dropped when it reaches the top, or when the heap is compacted because too many piled up. Cancelling matters: when a thread is preempted, its "burst complete" event must not fire.
 
-Events marked *background* (metric samples, aging ticks, boosts) do not keep a run alive, otherwise a finished machine would sample itself forever.
+*Background* events (samples, aging ticks, boosts) don't keep a run alive. Otherwise a finished machine would sample itself forever.
 
 ## Programs
 
-A simulated program is a finite list of instructions (`Instr` in `src/kernel/core/types.ts`): `COMPUTE`, `MEM`, `IO`, `DISK`, `SLEEP`, `READ_SHARED`, `WRITE_SHARED`, `ADD`, `ACQUIRE`, `RELEASE`, `WAIT`, `SIGNAL`, `ALLOCATE`, `FREE`, `FORK`, `EXEC`, `WAIT_CHILD`, `SEND`, `RECV`, `OPEN`, `READ`, `WRITE`, `CLOSE`, `YIELD`, `WAIT_INPUT`, `EXIT`. There are no jumps, so every program ends. The interpreter also stops a thread that executes 20,000 instructions without any time passing.
+A simulated program is a finite list of instructions (`Instr` in `src/kernel/core/types.ts`): `COMPUTE`, `MEM`, `IO`, `DISK`, `SLEEP`, `READ_SHARED`, `WRITE_SHARED`, `ADD`, `ACQUIRE`, `RELEASE`, `WAIT`, `SIGNAL`, `ALLOCATE`, `FREE`, `FORK`, `EXEC`, `WAIT_CHILD`, `SEND`, `RECV`, `OPEN`, `READ`, `WRITE`, `CLOSE`, `YIELD`, `WAIT_INPUT`, `EXIT`. There are no jumps, so every program ends. A thread that runs 20,000 instructions without any time passing gets stopped too.
 
-User text is never executed. The terminal looks commands up in a fixed table (`src/kernel/shell/Shell.ts`), and the calculator has its own small parser.
+Text typed by the user is never executed. The terminal looks commands up in a table (`src/kernel/shell/Shell.ts`) and the calculator has its own small parser.
 
 ## Randomness
 
-`src/kernel/core/RandomGenerator.ts` is a seeded generator whose state lives inside `KernelState`. The same seed and the same commands give the same run, and a snapshot also restores the position in the random sequence. `Math.random` is not used in the kernel.
+`src/kernel/core/RandomGenerator.ts` is a seeded generator, and its state is part of `KernelState`. Same seed + same commands = same run, and a snapshot also restores the position in the random sequence. `Math.random` isn't used in the kernel.
 
-## Commands, journal, snapshots
+## Journal and snapshots
 
-Everything from outside (open an app, kill, change the quantum, write a file) is a `Command` record (`src/kernel/core/Commands.ts`). `Session` writes each one to a journal with the step at which it was applied.
+Everything that comes from outside (open an app, kill, change the quantum, write a file) is a `Command` (`src/kernel/core/Commands.ts`). `Session` writes each one to a journal, together with the step it was applied at.
 
 ```text
 state at step n = replay(nearest snapshot before n, journal entries after it, until step n)
 ```
 
-- A snapshot is taken every 250 events. When 24 are exceeded, every second one is dropped and the interval doubles, so memory stays bounded.
-- Snapshots share the threads' program arrays. Programs are replaced, never edited in place, so sharing is safe, and it cut the cost of one snapshot from about 35 ms to 0.2–0.4 ms in our benchmark.
-- **Branching** restores a past step into a new session, which then goes its own way.
-- **Verification**: a saved run carries the fingerprint of its final state. After replay the fingerprints are compared, and the Kernel Inspector tells you whether they match.
+- There's a snapshot every 250 events. After 24 of them, every second one is dropped and the interval doubles, so memory stays bounded.
+- Snapshots share the program arrays of the threads. That's safe because programs get replaced, never edited, and it cut a snapshot from about 35 ms to 0.2–0.4 ms.
+- *Branching* loads a past step into a new session that goes its own way.
+- A saved run contains the fingerprint of its final state. After a replay the two are compared, and Kernel Inspector shows whether they match.
 
-## Virtual time and real time
+## Virtual and real time
 
-At 1× the live machine advances 20 virtual ms per real second, slow enough to watch. *Max* processes events as fast as a 14 ms budget per turn allows. Speed changes only when events are processed, never their virtual times, so no metric depends on it.
+At 1× the machine does 20 virtual ms per real second, slow enough to watch. *Max* goes as fast as a budget of 14 ms per turn allows. Speed only changes when events are processed, not their virtual times, so it doesn't affect any metric.
 
 ## Assumptions
 
-- One virtual millisecond is the smallest unit. Memory references cost 0 ms of virtual time; their nanosecond costs appear only in the TLB and access-time calculations.
-- Kernel code itself takes no time except the configured system call and context switch costs. Interrupt handlers are free.
-- Cores are identical and share one ready queue.
+- 1 virtual ms is the smallest unit. Memory references take 0 ms, their nanosecond costs only show up in the TLB and access time numbers.
+- Kernel code is free except for the configured system call and context switch costs. Interrupt handlers are free too.
+- All cores are the same and share one ready queue.
 
-## Measured
+## Speed
 
-Measured in a Linux container with Node 22; the full table is in [EXPERIMENT_LOG.md](../EXPERIMENT_LOG.md). The bare engine processes roughly 250,000–410,000 events per second depending on trace level, and seeking to any point of a long run takes 6–9 ms.
+Roughly 250,000–410,000 events per second in Node 22 depending on the trace level, and 6–9 ms to jump anywhere in a long run. More in [BENCHMARKS.md](BENCHMARKS.md).
 
-## Common mistakes when extending it
+## Easy ways to break it
 
-- Reading `Date.now()` or `Math.random()` in the kernel: replay breaks.
-- Changing state from the interface instead of dispatching a command: the change is not in the journal, so it disappears on replay.
-- Forgetting to cancel an event when its cause goes away.
-- Pushing an event in the past. The invariant checker reports it.
+- `Date.now()` or `Math.random()` in the kernel. Replay breaks.
+- Changing state from the UI instead of sending a command. It's not in the journal, so it's gone after a replay.
+- Not cancelling an event when its reason goes away.
+- Adding an event in the past. The invariant checks catch this one.

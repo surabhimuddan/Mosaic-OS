@@ -1,42 +1,35 @@
-# Limitations and simulation assumptions
+# Limitations
 
-MOSAIC OS is a teaching model. This page lists where it differs from a real operating system, so that you can answer honestly when somebody asks.
+This is a model for learning. Here's where it differs from a real OS.
 
-## What it is not
+It's not a bootable kernel, a VM or an emulator, and no machine code runs. System calls, interrupts, processes and disks are data structures in a browser tab. "CPU use" always means the simulated CPU.
 
-- It is not a bootable kernel, a virtual machine or an emulator. No machine code runs.
-- System calls, interrupts, processes and disks are data structures in a browser tab.
-- It does not measure or influence your computer. "CPU use" is the *simulated* CPU's.
+## Simplifications
 
-## Assumptions by subsystem
-
-| Area | Assumption |
+| Area | |
 | --- | --- |
-| Time | Integer virtual milliseconds. Interrupt handlers and scheduler decisions take no time; only the configured switch and system call costs do |
-| CPU | Identical cores, one shared ready queue, no affinity, caches or pipelines |
-| Programs | Finite instruction lists without branches. Bursts are known exactly, which SJF, SRTF and HRRN exploit |
-| Processes | `fork` copies registers and page count, `exec` keeps the page count; no users, groups or sessions |
-| Memory | One-level page tables, no page contents, global replacement, no prefetching, copy-on-write or memory-mapped files. A reference costs 0 ms unless it faults |
-| Synchronization | Sequential consistency; atomic pseudocode lines; no priority inheritance |
-| Deadlock | Live detection covers mutexes only |
-| IPC | One channel type for pipes and queues; no end-of-file; no signal handlers; no network |
-| Files | 64 KB virtual disk; whole-file reads and writes; metadata occupies no blocks; no journal or cache |
+| Time | Whole virtual milliseconds. Interrupt handlers and scheduler decisions are free, only context switches and system calls can cost something |
+| CPU | Identical cores with one shared ready queue. No affinity, caches or pipelines |
+| Programs | Finite lists of instructions without branches. Burst lengths are known exactly, which SJF, SRTF and HRRN take advantage of |
+| Processes | `fork` copies registers and the page count, `exec` keeps the page count. No users, groups or sessions |
+| Memory | One-level page tables, pages have no contents, global replacement. No prefetching, copy-on-write or mapped files. A reference costs 0 ms unless it faults |
+| Sync | Sequentially consistent, every pseudocode line is atomic, no priority inheritance |
+| Deadlock | Live detection only looks at mutexes |
+| IPC | One channel type for pipes and queues, no end-of-file, no signal handlers, no network |
+| Files | 64 KB disk, files are read and written as a whole, metadata uses no blocks, no journal or cache |
 | Disk | Linear seeks, constant rotation, one request at a time |
 
-## Known limitations of the application
+## In the app
 
-- Block positions of files may change after a reboot, because the stored image contains paths, contents and the read-only flag, but no blocks.
-- Storing a file takes a fraction of a second. Reloading the page within that moment can lose the last change.
-- The event log keeps the most recent entries. Older ones are dropped, and X-Ray then says so. Time travel still works, because it recomputes from snapshots.
-- Two browser tabs share one storage; the last save wins. The app says so when it notices a second tab.
-- On narrow phones apps are full-screen and some wide tables scroll sideways inside their panel.
-- In X-Ray the cables from windows to processes are hidden on small screens.
-- The first load downloads about 250 KB (compressed) of JavaScript and the fonts. There is no service worker, so the app needs the network for its first visit to each lab.
+- Files can move to other blocks after a reboot, because only paths, contents and the read-only flag are saved.
+- Saving takes a fraction of a second. If you reload right after a change, you can lose it.
+- The event log only keeps the latest entries, and X-Ray tells you when something is missing. Time travel still works since it recomputes from snapshots.
+- Two tabs share the same storage and the last save wins. The app warns you about it.
+- On phones, apps are full-screen, some wide tables scroll sideways, and X-Ray hides the cables.
+- There's no service worker, so each lab needs the network the first time you open it.
 
 ## Not implemented
 
-Real-time scheduling, multilevel page tables in the live machine, sockets, a journaling file system, process groups, load balancing across per-CPU queues. They are listed in [ROADMAP.md](ROADMAP.md), and several are exercises in [CHALLENGES.md](CHALLENGES.md).
+Real-time scheduling, multilevel page tables in the live machine, sockets, journaling, process groups, load balancing between CPUs. See the [roadmap](ROADMAP.md), some of them are also in [CHALLENGES.md](CHALLENGES.md).
 
-## Claims about exams
-
-Exam Mode generates original problems in the style of university and GATE questions. None is an official past question.
+The exam questions are generated in the style of university and GATE papers. They are not official past questions.

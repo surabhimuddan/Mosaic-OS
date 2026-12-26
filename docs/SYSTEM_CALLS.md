@@ -1,18 +1,12 @@
 # System calls
 
-| | |
-| --- | --- |
-| Table of calls | `SYSCALLS` in `src/kernel/core/Interpreter.ts` |
-| Tests | `tests/integration/kernel.test.ts` |
-| Try it | X-Ray on any app; Kernel Inspector filtered by `SYSTEM_CALL`; terminal: `trace <pid>` |
+- The list: `SYSCALLS` in `src/kernel/core/Interpreter.ts`
+- Tests: `tests/integration/kernel.test.ts`
+- Try it: X-Ray on any app, Kernel Inspector filtered by `SYSTEM_CALL`, or `trace <pid>` in the terminal
 
-> These calls are **simulated**. They follow the shape of POSIX calls and never reach your computer's kernel.
+These calls look like POSIX calls but they're simulated and never reach your computer's kernel.
 
-## Definition and intuition
-
-User programs cannot touch devices, page tables or other processes. They ask the kernel through a controlled door: a *trap* that switches the CPU to kernel mode, does one job, and returns. You do not walk into a bank's vault; you fill in a form at the counter.
-
-## Life of a call
+A program can't touch devices, page tables or other processes by itself. It has to ask the kernel with a *trap*, which switches the CPU to kernel mode, does one job and returns. Like at a bank: you don't walk into the vault, you fill in a form at the counter.
 
 ```mermaid
 sequenceDiagram
@@ -42,7 +36,7 @@ sequenceDiagram
 | Synchronization | ACQUIRE → `lock`, RELEASE → `unlock`, WAIT → `sem_wait`, SIGNAL → `sem_post` |
 | Communication | SEND → `send`, RECV → `recv` |
 
-**Not system calls:** `COMPUTE`, `MEM`, `READ_SHARED`, `WRITE_SHARED`, `ADD`. A memory access may still enter the kernel through a page fault. That is an *exception*: the program did not ask for it.
+`COMPUTE`, `MEM`, `READ_SHARED`, `WRITE_SHARED` and `ADD` are **not** system calls. A memory access can still end up in the kernel through a page fault, but that's an exception, the program didn't ask for it.
 
 | Way into the kernel | Cause | Synchronous? |
 | --- | --- | --- |
@@ -52,15 +46,14 @@ sequenceDiagram
 
 ## Cost
 
-Each call costs `syscallCost` virtual ms, 1 ms on the desktop machine so that you can see it. Real calls take well under a microsecond. Textbook problems and the labs use 0.
+Each call costs `syscallCost` virtual ms. On the desktop that's 1 ms so you can see it, real ones take well under a microsecond. Labs and textbook problems use 0.
 
-- **Complexity:** entering is O(1); the work depends on the call.
-- **Common mistakes:** "a system call is a context switch". It is a *mode* switch: same process, same address space. A context switch follows only if the caller blocks or is preempted.
+A system call isn't a context switch, it's a *mode* switch: same process, same address space. A context switch only follows if the caller blocks or gets preempted.
 
 ## Errors
 
-As in POSIX, a failed call returns −1 with a reason, for example `-1 (/x: no such file or directory)`. Two errors end the process: an address outside its space, and releasing a lock it does not own.
+Like in POSIX, a failed call returns −1 with a reason, e.g. `-1 (/x: no such file or directory)`. Two things kill the process: an address outside its space, and releasing a lock it doesn't own.
 
-## Assumptions and limits
+## Limits
 
-There are no user IDs, so nothing is refused for lack of privilege, apart from read-only files and system processes that cannot be killed. Real lock libraries avoid the kernel when a lock is free (futex); here every lock operation is a call.
+There are no users, so apart from read-only files and system processes nothing is refused for lack of permission. Real lock libraries skip the kernel when a lock is free (futex). Here every lock operation is a call.

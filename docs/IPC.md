@@ -1,18 +1,15 @@
 # Inter-process communication
 
-| | |
-| --- | --- |
-| Implementation | `src/kernel/ipc/IpcManager.ts`; shared variables in `src/kernel/core/Interpreter.ts` |
-| Scenarios | `src/features/scenarios/scenarios.ts` |
-| Tests | `tests/integration/kernel.test.ts`, `tests/unit/education.test.ts` |
-| Try it | IPC & Threads Lab; Guided Labs → *Inter-process communication*; terminal: `resources` |
+- Code: `src/kernel/ipc/IpcManager.ts`, shared variables in `src/kernel/core/Interpreter.ts`
+- Scenarios: `src/features/scenarios/scenarios.ts`
+- Tests: `tests/integration/kernel.test.ts`, `tests/unit/education.test.ts`
+- Try it: IPC & Threads Lab, Guided Labs → *Inter-process communication*, or `resources` in the terminal
 
-Processes have separate address spaces, so they need the kernel, or memory the kernel arranged, to talk.
+Processes have separate address spaces, so to talk to each other they need the kernel, or memory the kernel set up for them.
 
 ## Message passing
 
-- **Definition:** a named, bounded FIFO channel in the kernel. One structure models both pipes and message queues.
-- **Intuition:** a conveyor belt with room for a few boxes.
+A named FIFO channel with limited room, like a conveyor belt that fits a few boxes. Pipes and message queues both use it.
 
 ```text
 send(channel, data):
@@ -26,32 +23,29 @@ receive(channel):
     if there is none: sleep, or return empty when non-blocking
 ```
 
-Capacity 0 is a **rendezvous**: sender and receiver must meet.
+With capacity 0 it's a *rendezvous*: sender and receiver have to meet.
 
-- **Complexity:** O(1) amortised per message; O(capacity) space per channel.
-- **Advantages:** synchronisation is built in, and it would work across machines. **Disadvantages:** a system call and a copy per message on each side.
-- **Common mistake:** a non-blocking send whose result nobody checks. Messages vanish: scenario *Non-blocking send*.
+The nice part is that synchronisation is built in. It costs a system call and a copy on each side. If you use a non-blocking send, check the result, or messages just disappear (see the scenario *Non-blocking send*).
 
 ## Shared memory
 
-- **Definition:** variables visible to several processes, read and written with ordinary instructions.
-- `READ_SHARED` and `WRITE_SHARED` cost 1 ms like any instruction and are **not** system calls.
-- **Advantages:** no copying through the kernel. **Disadvantages:** no ordering either; you must add semaphores.
-- **Common mistake:** assuming that a write is seen in the right order without synchronisation.
+Variables several processes can read and write with normal instructions. `READ_SHARED` and `WRITE_SHARED` cost 1 ms like any other instruction and are **not** system calls.
 
-## Worked comparison: four small values
+Nothing gets copied through the kernel, but nothing is ordered either, so you have to add semaphores yourself.
+
+## Comparison: four small values
 
 | | Message passing | Shared memory with two semaphores |
 | --- | ---: | ---: |
 | System calls | 8 | 16 |
 | Data copied through the kernel | yes | no |
 
-Four values cost four sends and four receives. The shared version needs wait and signal on `empty` and `full` for each value: 4 × 4 = 16. So for tiny messages, shared memory is *not* cheaper. Its advantage appears when each transfer is large.
+Four values are four sends and four receives. The shared version needs wait and signal on both `empty` and `full` for each value, so 4 × 4 = 16. For tiny messages shared memory is *not* cheaper. It wins when each transfer is big.
 
 ## Signals and sockets
 
-`kill`, `suspend` and `resume` act like SIGKILL, SIGSTOP and SIGCONT. Handlers cannot be installed. Sockets appear only in the comparison table; there is no simulated network.
+`kill`, `suspend` and `resume` work like SIGKILL, SIGSTOP and SIGCONT. You can't install handlers. There's no simulated network, sockets only show up in the comparison table.
 
-## Assumptions and limits
+## Limits
 
-Channel names are global. Message contents are short strings, and copying cost does not depend on their length. A channel does not know its readers, so a receiver whose senders have all exited waits forever, where a real pipe would return end-of-file.
+Channel names are global. Messages are short strings and copying them costs the same whatever the length. A channel doesn't know who reads from it, so a receiver whose senders are all gone waits forever. A real pipe would return end-of-file.

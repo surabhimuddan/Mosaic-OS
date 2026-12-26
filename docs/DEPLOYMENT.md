@@ -1,8 +1,6 @@
 # Deployment
 
-The build is a folder of static files. It needs no server code, database, account, key or environment variable. **Nothing has been deployed**: publishing is your decision, and these are the steps.
-
-## Build and check locally
+The build is just static files. No server, database, account, key or environment variable needed.
 
 ```bash
 npm ci
@@ -16,39 +14,43 @@ npm run build
 npm run preview
 ```
 
-The output is in `dist`. Opening `dist/index.html` directly from the file system does not work, because browsers refuse module workers from `file://`. Use a server such as `npm run preview`.
+The output is in `dist`. Opening `dist/index.html` directly doesn't work because browsers block module workers on `file://`, so use `npm run preview`.
 
-## Vercel (free Hobby plan)
+## Vercel (free)
 
-1. Push the repository to GitHub.
-2. In Vercel choose *Add New → Project* and import the repository.
+1. Push the repo to GitHub.
+2. In Vercel, *Add New → Project* and import it.
 3. Keep the detected settings and deploy.
 
-`vercel.json` sets the build command, the output folder and long caching for hashed assets.
+After that every push to `main` goes live by itself. `vercel.json` has the build command, the output folder, caching and the headers.
 
-## Security
+## Security headers
 
-`vercel.json` sends these headers, and `npm run preview` sends the same ones, so the browser tests run under them:
+`vercel.json` sends these, and `npm run preview` sends the same ones so the browser tests run with them:
 
-- **Content-Security-Policy** allows scripts, styles and connections from the site itself only. An injected script would not run and could not send data elsewhere.
-- **frame-ancestors** and **X-Frame-Options** stop other sites from showing the app in a frame.
-- **nosniff**, **Referrer-Policy**, **Permissions-Policy** and the cross-origin headers switch off what the app does not use.
+- **Content-Security-Policy:** scripts, styles and connections only from the site itself. An injected script wouldn't run and couldn't send anything out.
+- **frame-ancestors, X-Frame-Options:** other sites can't put the app in a frame.
+- **nosniff, Referrer-Policy, Permissions-Policy** and the cross-origin headers turn off what the app doesn't use.
 
-What this cannot do: every browser that runs the app has a copy of its built code, so that code can be read and copied. The build is minified and has no source maps. Keep the repository private to keep the readable source private, and never put a secret in this code. If you add a service such as Supabase later, its access rules must hold on the server.
+This doesn't hide the code. Everyone who opens the site downloads the built JavaScript and can read it. It's minified and there are no source maps, but that's all you can do. Keep the repo private if the source should stay private, and never put a secret in here. If you add something like Supabase later, the access rules have to be on the server.
 
 ## Bug reports
 
-The *Report a Bug* app sends people to a Google Form. It stays hidden until `REPORT_FORM` in `src/apps/report/form.ts` holds the address of a form:
+The *Report a Bug* app opens a Google Form. It's hidden until `REPORT_FORM` in `src/apps/report/form.ts` has a link:
 
-1. Create a form with a paragraph question for technical details. Allow answers without signing in.
-2. In the form's menu choose *Pre-fill form*, type `DETAILS` into that question and copy the link.
+1. Make a form with a paragraph question for the technical details, and allow answers without signing in.
+2. In the form's menu pick *Pre-fill form*, type `DETAILS` into that question and copy the link.
 3. Put the link into `REPORT_FORM`. The app replaces `DETAILS` with its version, the browser and the names of the open apps.
 
-## GitHub Pages (free for public repositories)
+## Welcome card
 
-A public repository shows the whole source to everybody, and Pages cannot send the headers above. Prefer Vercel if either matters.
+The links are the two constants at the top of `src/desktop/WelcomeCard.tsx`, the picture is `src/desktop/tutorial.webp`. Nothing is loaded from YouTube or LinkedIn until someone clicks.
 
-Pages serves a project under `/<repository>/`, so the build must know that prefix.
+## GitHub Pages
+
+Works too, but only for public repos on the free plan (so everyone sees the source), and Pages can't send the headers above. I'd use Vercel.
+
+Pages serves the site under `/<repository>/`, so the build needs that prefix.
 
 PowerShell:
 
@@ -62,7 +64,7 @@ bash:
 BASE_PATH=/Mosaic-OS/ npm run build
 ```
 
-Then publish `dist`. To let GitHub do it, choose *Settings → Pages → Source: GitHub Actions* and add a workflow such as this one as `.github/workflows/pages.yml`. It is not in the repository, because adding it would start deploying on the next push.
+Then publish `dist`. To let GitHub do it, choose *Settings → Pages → Source: GitHub Actions* and add this as `.github/workflows/pages.yml`:
 
 ```yaml
 name: Pages
@@ -89,17 +91,9 @@ jobs:
       - uses: actions/deploy-pages@v4
 ```
 
-## Continuous integration
+## Good to know
 
-`.github/workflows/ci.yml` runs lint, types, tests, a short experiment run, the build and the browser tests on every push. It deploys nothing.
-
-## Things to know
-
-- **Storage belongs to the address.** Files and progress saved on `localhost` do not appear on the deployed site. Use Settings → *Your data* → export and import.
-- **Two tabs** each run their own machine but share the stored files; the last one to save wins.
-- **Browsers:** a current Chromium was tested. The code needs module workers, `structuredClone` and IndexedDB, which current Firefox and Safari have, but they were not tested.
-- After a new release, a tab opened long ago may fail to load an app it has not opened yet, because old asset names are gone. Reloading fixes it.
-
-## The welcome card
-
-A card with the tutorial, a message and a LinkedIn link greets at every visit. It lies under the windows until its cross is pressed. Its links are the two constants at the top of `src/desktop/WelcomeCard.tsx`. The picture is `src/desktop/tutorial.webp`; it is part of the site, so nothing is requested from YouTube or LinkedIn until someone clicks.
+- Files and progress belong to the address. What you saved on `localhost` isn't on the deployed site. Use Settings → *Your data* to export and import.
+- Two tabs each run their own machine but share the saved files. The last one to save wins.
+- Only tested in Chromium. Current Firefox and Safari have everything it needs (module workers, `structuredClone`, IndexedDB), but nobody has checked.
+- After a new release, a tab that's been open for a long time may fail to load an app it hasn't opened yet. Reloading fixes it.

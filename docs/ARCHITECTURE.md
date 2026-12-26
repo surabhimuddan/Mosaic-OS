@@ -1,8 +1,8 @@
 # Architecture
 
-MOSAIC OS is a browser application with no server. A discrete-event simulation of an operating system runs in a Web Worker; a React desktop in the main thread sends it commands and draws what it reports. Nothing here is a real operating system: no host process, memory, disk or scheduler is touched.
+There's no server. The simulated OS runs in a Web Worker, and a React desktop on the main thread sends it commands and draws what comes back.
 
-## The big picture
+## Overview
 
 ```mermaid
 flowchart TB
@@ -33,38 +33,36 @@ flowchart TB
   apps -->|"pure functions"| labs
 ```
 
-There are two ways to use the same engine:
+The engine is used in two ways:
 
-| Path | Used by | Where it runs |
-| --- | --- | --- |
-| **Live machine** | Task Manager, System Monitor, Terminal, Files, X-Ray, Kernel Inspector and every window | Worker, one shared `Session` |
-| **Isolated engines** | Scheduler Lab, Memory Lab, Sync Lab, Deadlock Lab, Disk Lab, Algorithm Battle, Exam Mode, Challenges, experiments | Wherever they are called; no shared state |
+- **Live machine:** Task Manager, System Monitor, Terminal, Files, X-Ray, Kernel Inspector and every window share one `Session` in the worker.
+- **Isolated runs:** the labs, Algorithm Battle, exams, challenges and experiments each start their own and share nothing.
 
-The isolated labs are not a second implementation. The Scheduler Lab runs a headless `Kernel` (`src/kernel/scheduling/CpuLab.ts`). The disk lab and the live disk call the same `pickNext` (`src/kernel/io/DiskScheduler.ts`), and the replacement lab and the live memory manager call the same `chooseVictim` (`src/kernel/memory/ReplacementPolicy.ts`).
+The labs aren't a second implementation. Scheduler Lab runs a normal `Kernel` without the UI (`src/kernel/scheduling/CpuLab.ts`). The disk lab and the live disk both call `pickNext` (`src/kernel/io/DiskScheduler.ts`), and the replacement lab and the live memory manager both call `chooseVictim` (`src/kernel/memory/ReplacementPolicy.ts`).
 
-## Layers and the rule between them
+## Layers
 
-1. **Kernel** (`src/kernel`): TypeScript with no React, DOM or browser API. It can run in Node, which is how the tests, benchmarks and experiments use it.
-2. **Host** (`src/workers`): turns real time into virtual time, answers requests, and posts a view about every 90 ms.
-3. **Stores** (`src/stores`): the last view, recent log, windows, preferences, progress.
-4. **Interface** (`src/desktop`, `src/apps`, `src/ui`, `src/features`).
+1. **Kernel** (`src/kernel`): plain TypeScript, no React, no DOM. Runs in Node too, which is how the tests, benchmarks and experiments use it.
+2. **Host** (`src/workers`): turns real time into virtual time, answers requests, posts a view about every 90 ms.
+3. **Stores** (`src/stores`): the last view, recent log, windows, settings, progress.
+4. **UI** (`src/desktop`, `src/apps`, `src/ui`, `src/features`).
 
-Imports only point downwards. If you find the kernel importing from `src/apps`, that is a bug.
+Imports only go downwards. If the kernel ever imports something from `src/apps`, that's a bug.
 
-## All state is one value
+## One state object
 
-Every mutable fact about the simulated machine is in `KernelState` (`src/kernel/core/types.ts`): processes, threads, CPUs, page tables, frames, TLB, locks, channels, files, disk queue, random generator, counters and the event queue itself. The managers (`CpuManager`, `MemoryManager`, `ProcessManager`, …) are stateless classes that hold only a reference to the kernel.
+Everything about the simulated machine is in `KernelState` (`src/kernel/core/types.ts`): processes, threads, CPUs, page tables, frames, TLB, locks, channels, files, the disk queue, the random generator, counters, even the event queue. The managers (`CpuManager`, `MemoryManager`, `ProcessManager`, ...) are classes without any state of their own.
 
-That one decision buys several features cheaply:
+That makes a lot of things easy:
 
-- a checkpoint is a copy of one value;
-- replay, time travel and branching need no per-subsystem code;
-- two runs can be compared with a single hash (`fingerprint` in `src/kernel/debugging/Session.ts`);
-- the invariant checker (`src/kernel/debugging/Invariants.ts`) can see everything at once.
+- a checkpoint is just a copy of the object
+- replay, time travel and branching need no extra code per subsystem
+- two runs can be compared with one hash (`fingerprint` in `src/kernel/debugging/Session.ts`)
+- the invariant checks (`src/kernel/debugging/Invariants.ts`) can look at everything at once
 
-What is deliberately *outside* the state is the `Recorder` (`src/kernel/metrics/Timeline.ts`): log, Gantt segments and metric samples. They describe the run, they never influence it, and they are kept in bounded ring buffers.
+The log, Gantt segments and samples are *not* part of it. They live in the `Recorder` (`src/kernel/metrics/Timeline.ts`) in fixed-size buffers, because they describe the run but never influence it.
 
-## What happens when you double-click an app
+## What happens when you open an app
 
 ```mermaid
 sequenceDiagram
@@ -86,9 +84,9 @@ sequenceDiagram
   C->>K: input command (keyboard interrupt)
 ```
 
-The window is real interface and appears immediately; the process behind it is simulated and pays for its start-up in virtual time. Closing the window kills the process, and killing the process (Task Manager, `kill`) closes the window. The binding is in `src/desktop/controller.ts`.
+The window is real and shows up immediately. The process behind it is simulated and pays for its start-up in virtual time. Closing the window kills the process, and killing the process (Task Manager, `kill`) closes the window. That's all in `src/desktop/controller.ts`.
 
-## Component view of the kernel
+## Inside the kernel
 
 ```mermaid
 flowchart LR
@@ -106,11 +104,11 @@ flowchart LR
   CPU --> PM
 ```
 
-## Interface choices
+## UI
 
-- React 19 renders windows and panels. Charts, Gantt bars and diagrams are hand-written SVG in `src/ui`, so each shape can link to the kernel event that caused it. The wallpaper is a canvas generated by `src/desktop/scene.ts`.
-- Four themes are sets of CSS custom properties in `src/styles`.
-- Apps are loaded on demand (`src/desktop/registry.tsx`), so opening the desktop does not download every lab.
-- Everything you make is stored in IndexedDB through Dexie (`src/storage/db.ts`), and every value read back is validated with Zod (`src/storage/schemas.ts`).
+- React 19 for windows and panels. Charts and diagrams are plain SVG in `src/ui`, so every shape can link to the kernel event behind it. The wallpaper is a canvas (`src/desktop/scene.ts`).
+- The four themes are sets of CSS variables in `src/styles`.
+- Apps load on demand (`src/desktop/registry.tsx`).
+- Everything you make is saved in IndexedDB with Dexie (`src/storage/db.ts`) and checked with Zod when it's read back (`src/storage/schemas.ts`).
 
-The reasons and the rejected alternatives are in [DECISIONS.md](../DECISIONS.md). A guided reading order is in [CODEBASE_TOUR.md](CODEBASE_TOUR.md).
+For the reasons see [DECISIONS.md](DECISIONS.md). If you want to read the code, start with [CODEBASE_TOUR.md](CODEBASE_TOUR.md).

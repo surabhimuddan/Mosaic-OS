@@ -1,17 +1,13 @@
 # File system
 
-| | |
-| --- | --- |
-| Tree and inodes | `src/kernel/filesystem/VirtualFileSystem.ts` |
-| Block allocation | `src/kernel/filesystem/BlockAllocator.ts` |
-| Descriptors and disk traffic | `src/kernel/filesystem/FileManager.ts` |
-| Isolated lab | `src/kernel/filesystem/AllocationLab.ts` |
-| Tests | `tests/algorithms/deadlock-disk-files.test.ts`, `tests/integration/storage.test.ts` |
-| Try it | Files; Text Editor; Disk Lab → *File allocation*; terminal: `ls -l`, `write`, `cat` |
+- Tree and inodes: `src/kernel/filesystem/VirtualFileSystem.ts`
+- Block allocation: `src/kernel/filesystem/BlockAllocator.ts`
+- Descriptors and disk traffic: `src/kernel/filesystem/FileManager.ts`
+- Lab: `src/kernel/filesystem/AllocationLab.ts`
+- Tests: `tests/algorithms/deadlock-disk-files.test.ts`, `tests/integration/storage.test.ts`
+- Try it: Files, Text Editor, Disk Lab → *File allocation*, or `ls -l`, `write` and `cat` in the terminal
 
-No file on your computer is read or written. The virtual disk has 256 blocks of 256 bytes.
-
-## Structure
+The virtual disk has 256 blocks of 256 bytes. It never reads or writes real files on your computer.
 
 ```mermaid
 flowchart LR
@@ -21,18 +17,16 @@ flowchart LR
   BM["bitmap: one bit per block"] -.-> X
 ```
 
-A directory maps names to inode numbers. An inode knows everything about a file except its name. The free-space **bitmap** has one entry per block.
+A directory maps names to inode numbers. The inode knows everything about a file except its name. The *bitmap* has one entry per block and says which ones are free.
 
-## What saving a file does
+## Saving a file
 
-1. `open` resolves the path from the root and creates a descriptor.
-2. `write` calculates the blocks needed, plans an allocation on a *copy* of the bitmap, and commits it only if everything fits. A failed write leaves the old file untouched.
-3. The blocks become disk requests on the modelled disk, and the process sleeps until all are done.
+1. `open` follows the path from the root and creates a descriptor.
+2. `write` works out how many blocks it needs and plans them on a *copy* of the bitmap. Only if everything fits does it become real, so a failed write leaves the old file alone.
+3. The blocks turn into disk requests, and the process sleeps until they're all done.
 4. `close` drops the descriptor.
 
-X-Ray shows this chain when you save in the Text Editor.
-
----
+Save something in the Text Editor with X-Ray open to watch this happen.
 
 ## Allocation methods
 
@@ -46,7 +40,7 @@ X-Ray shows this chain when you save in the Text Editor.
 | Growing a file | may need a move | easy | easy until the index is full |
 | Losing one block | loses that block | loses the rest of the file | losing the index loses everything |
 
-**Pseudocode** (`planAllocation`):
+How `planAllocation` does it:
 
 ```text
 contiguous: scan the bitmap for the first run of n free blocks
@@ -54,28 +48,27 @@ linked:     take the first n free blocks anywhere
 indexed:    take n + 1; the first becomes the index
 ```
 
-**Worked example.** A four-block file, read block 3 (the fourth): contiguous reads 1 block, linked 4, indexed 2.
+Example: to read the fourth block of a file (block 3), contiguous reads 1 block, linked 4 and indexed 2.
 
-- **Complexity:** O(blocks) to allocate by scanning the bitmap, O(blocks) space for the bitmap.
-- **Common mistakes:** forgetting the index block when counting used blocks; charging the linked method one read for direct access; forgetting that a one-byte file occupies a whole block.
+When you count used blocks, don't forget the index block, and remember that a file with one byte still takes a whole block. Allocating is O(blocks) because it scans the bitmap.
 
-## Mathematics of indexed files
+## How big can an indexed file get?
 
-With block size B and pointer size P, one index block holds B / P pointers. With d direct, one single, one double and one triple indirect pointer, the largest file is (d + p + p² + p³) × B where p = B / P. Exam Mode generates these. The live file system uses a single index block.
+With block size B and pointer size P, an index block holds p = B / P pointers. With d direct pointers plus one single, one double and one triple indirect pointer the limit is (d + p + p² + p³) × B. Exam Mode has questions like this. The live file system only uses a single index block.
 
-## Interactive experiments
+## Experiments
 
-1. Disk Lab → *File allocation*: create and delete files until contiguous allocation fails with free blocks left. Switch to linked and repeat.
-2. Compare the head travel for reading the same file under each method.
+1. Disk Lab → *File allocation*: create and delete files until contiguous allocation fails even though blocks are free. Switch to linked and repeat.
+2. Compare the head movement for reading the same file with each method.
 3. Save a file in the Text Editor with X-Ray open.
 
-## Persistence
+## Saving between visits
 
-The live file system is exported as paths, contents and read-only flags, stored in IndexedDB (`src/storage/db.ts`), and rebuilt on the next boot. Rebuilding runs allocation again, so a damaged image cannot corrupt the bitmap, but block positions may differ after a restart.
+Paths, contents and read-only flags go into IndexedDB (`src/storage/db.ts`) and the disk is rebuilt from them on the next boot. Allocation runs again, so a broken image can't mess up the bitmap, but files may end up on other blocks.
 
-## Assumptions and limits
+## Limits
 
-- Permissions are one read-only flag; there are no users. A folder that contains a read-only file cannot be deleted.
-- Directory entries and inodes occupy no blocks, and pointers inside linked blocks are not charged.
-- There is no journal, no buffer cache and no hard or symbolic links. A journal is an exercise in [CHALLENGES.md](CHALLENGES.md).
-- `read` and `write` work on the whole file; there is no seek position.
+- The only permission is a read-only flag, there are no users. A folder with a read-only file in it can't be deleted.
+- Directory entries and inodes use no blocks, and pointers inside linked blocks aren't counted.
+- No journal, no buffer cache, no links. A journal is an exercise in [CHALLENGES.md](CHALLENGES.md).
+- `read` and `write` always handle the whole file.

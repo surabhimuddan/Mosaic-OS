@@ -1,34 +1,30 @@
 # Disk scheduling and I/O
 
-| | |
-| --- | --- |
-| Algorithms | `src/kernel/io/DiskScheduler.ts`; the lab and the live disk share `pickNext` |
-| Devices and interrupts | `src/kernel/io/IOManager.ts` |
-| Polling model | `src/kernel/io/PollingModel.ts` |
-| Tests | `tests/algorithms/deadlock-disk-files.test.ts` |
-| Try it | Disk Lab; Algorithm Battle → *Disk scheduling*; terminal: `disk`, `disk sstf` |
+- Algorithms: `src/kernel/io/DiskScheduler.ts`, the lab and the live disk share `pickNext`
+- Devices and interrupts: `src/kernel/io/IOManager.ts`
+- Polling: `src/kernel/io/PollingModel.ts`
+- Tests: `tests/algorithms/deadlock-disk-files.test.ts`
+- Try it: Disk Lab, Algorithm Battle → *Disk scheduling*, or `disk` and `disk sstf` in the terminal
 
-## Why order matters
-
-On a moving-head disk, travelling to the right cylinder dominates. Serving requests in a clever order is an elevator problem. For SSDs seek order hardly matters; there, scheduling is about fairness and merging requests.
+On a disk with a moving head, most of the time goes into getting to the right cylinder. So the order of the requests matters, a bit like with an elevator. On SSDs it hardly does.
 
 time per request = seek (cylinders ÷ speed) + rotation + transfer
 
-In the live machine the head travels 20 cylinders per ms, rounded up, plus a fixed 4 ms service time.
+In the live machine the head moves 20 cylinders per ms, rounded up, plus a fixed 4 ms.
 
-## Conventions used here
+## Conventions
 
-Books disagree, so state yours in an exam.
+Books disagree on these, so say which ones you use in an exam.
 
-- SCAN and C-SCAN travel to the **physical end** before turning, and that distance counts.
-- The return sweep of C-SCAN and C-LOOK **counts**.
-- A request at the head's own cylinder is served at once.
-- SSTF ties go to the current direction, then to the earlier arrival.
+- SCAN and C-SCAN go to the **physical end** before turning, and that distance counts.
+- The way back in C-SCAN and C-LOOK **counts**.
+- A request at the head's own cylinder is served right away.
+- SSTF ties: current direction first, then the earlier request.
 - The head stops at the last request.
 
-## Worked example
+## Example
 
-Requests 98, 183, 37, 122, 14, 124, 65, 67; head at 53, moving up; cylinders 0–199.
+Requests 98, 183, 37, 122, 14, 124, 65, 67. Head at 53 moving up, cylinders 0–199.
 
 | Algorithm | Path | Total |
 | --- | --- | ---: |
@@ -39,23 +35,21 @@ Requests 98, 183, 37, 122, 14, 124, 65, 67; head at 53, moving up; cylinders 0�
 | LOOK | 53 65 67 98 122 124 183 37 14 | 299 |
 | C-LOOK | 53 65 67 98 122 124 183 14 37 | 322 |
 
-Moving *down* first, SCAN needs 236 and LOOK 208. The starting direction is part of the question.
-
----
+If the head moves *down* first, SCAN needs 236 and LOOK 208, so the direction is part of the question.
 
 ## The algorithms
 
-**FCFS**: serve in arrival order. *Intuition:* a taxi that takes passengers strictly in order of booking. *Pseudocode:* `next = pending[0]`. O(1) with a queue. Fair, never starves; the head swings wildly. *Mistake:* sorting first.
+**FCFS** serves requests in the order they came in. Fair, nobody starves, and the head jumps all over the place.
 
-**SSTF** (shortest seek time first): the closest request next. *Pseudocode:* `next = argmin(|c − head|)`. O(n) per choice. Little travel, but far requests can **starve** while near ones keep arriving. *Mistake:* measuring from the original head position instead of the current one.
+**SSTF** always goes to the closest request, measured from where the head is *now*. Little movement, but far away requests can starve while close ones keep coming.
 
-**SCAN**: sweep to one end, then back, like a lift that always rides to the top floor. O(n) per choice. No starvation; the middle is visited more regularly than the edges. *Mistake:* turning at the last request, which is LOOK.
+**SCAN** goes all the way to one end and then back, like a lift that always rides to the top floor. Nobody starves, but the middle gets visited more regularly than the edges. If you turn at the last request, that's LOOK.
 
-**C-SCAN**: sweep one way only, then return to the start. More uniform waiting. *Mistake:* serving requests during the return.
+**C-SCAN** only serves requests in one direction and then goes back to the start. Waiting times are more even. Nothing is served on the way back.
 
-**LOOK / C-LOOK**: as above, but turn at the last request. This is what "elevator" schedulers really do. *Mistake:* adding the distance to the edge.
+**LOOK and C-LOOK** turn at the last request instead of the edge. This is what real "elevator" schedulers do.
 
-All use O(n) space for the pending list. The interactive comparison is in Algorithm Battle.
+FCFS is O(1), the others O(n) per pick.
 
 ## Measured
 
@@ -69,20 +63,20 @@ Experiment E1 with random requests:
 | SCAN | 628.3 | |
 | C-LOOK | | 465.6 |
 
-SSTF travels least and still keeps somebody waiting longer than LOOK does. Average and worst case are different goals. When requests already arrive in order, all algorithms are equal.
+SSTF moves the least and still makes someone wait longer than LOOK does. If the requests already arrive in order, all of them are equal.
 
-## I/O devices, interrupts and polling
+## Devices, interrupts and polling
 
-The kernel has three kinds of device:
+There are three kinds of device:
 
-- `io`: no contention, for textbook "I/O burst" problems;
-- `printer`: one FIFO server. Jobs queue, like in a spooler;
-- `disk`: one server with a head and a scheduler. Files, paging and `DISK` instructions share it.
+- `io`: requests overlap freely, for textbook "I/O burst" problems
+- `printer`: one FIFO server, jobs queue up like in a spooler
+- `disk`: one head with a scheduler, shared by files, paging and `DISK` instructions
 
-A finished request raises an interrupt, and the handler wakes the thread. It becomes READY, not RUNNING.
+A finished request raises an interrupt and the handler wakes the thread. It becomes READY, not RUNNING.
 
-*Polling and interrupts* compares the two ways to notice completion. With a device that needs 100 µs per unit, a 1 µs status check and a 5 µs interrupt, busy polling uses 100% of the CPU and interrupts 4.8%. If the device delivered every 2 µs, interrupts would cost more than polling, which is why fast network drivers switch to polling under load.
+*Polling and interrupts* compares two ways to notice that a device is done. With 100 µs per unit, 1 µs per status check and 5 µs per interrupt, busy polling uses 100% of the CPU and interrupts 4.8%. If the device delivered every 2 µs, interrupts would cost more, which is why fast network drivers switch to polling under load.
 
-## Assumptions and limits
+## Limits
 
-Linear seek time; one platter side; constant rotational latency; no caching, merging or command queueing. Requests submitted in the same instant are all seen by the scheduler before it chooses.
+Linear seek time, one platter side, constant rotational latency, no caching, merging or command queueing. Requests from the same instant are all visible to the scheduler before it picks.

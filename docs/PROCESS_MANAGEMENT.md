@@ -1,16 +1,12 @@
 # Processes and threads
 
-| | |
-| --- | --- |
-| Implementation | `src/kernel/process/ProcessManager.ts`, types in `src/kernel/core/types.ts` |
-| Tests | `tests/integration/kernel.test.ts`, `tests/scenarios/fuzz.test.ts` |
-| Try it | Task Manager → select a process; Guided Labs → *Process creation and states* |
+- Code: `src/kernel/process/ProcessManager.ts`, types in `src/kernel/core/types.ts`
+- Tests: `tests/integration/kernel.test.ts`, `tests/scenarios/fuzz.test.ts`
+- Try it: Task Manager → select a process, or Guided Labs → *Process creation and states*
 
-## Definitions
+A program is a list of instructions. A process is that program running, plus everything the kernel has to remember about it: identity, address space, open files. A thread is the part that gets scheduled: a program counter, registers and a state. Every process here has at least one thread, and the scheduler only deals with threads.
 
-A **program** is a list of instructions. A **process** is that program in execution, plus everything the kernel must remember about it: identity, address space, open files. A **thread** is the part that can be scheduled: a program counter, registers and a state. In MOSAIC every process has at least one thread, and the scheduler only ever handles threads.
-
-## The process control block
+## The PCB
 
 | Textbook field | Here |
 | --- | --- |
@@ -42,33 +38,33 @@ stateDiagram-v2
   TERMINATED --> [*]: reaped by parent
 ```
 
-The table `TRANSITIONS` contains exactly the legal moves. Any other transition throws, so an impossible state change cannot pass silently. Every state may also move to TERMINATED when the process is killed.
+`TRANSITIONS` has exactly the legal moves and anything else throws, so a wrong state change can't go unnoticed. When a process is killed, any state can go to TERMINATED.
 
-There is no direct WAITING → RUNNING. A woken thread always joins the ready queue, even if the CPU is idle.
+There's no direct WAITING → RUNNING. A thread that wakes up always joins the ready queue first, even if the CPU is idle.
 
-## Creation, `fork`, `exec`, `wait`
+## spawn, fork, exec, wait
 
-- **Spawn** allocates the PCB, reserves backing store for every page, creates the page table and schedules a `PROCESS_ARRIVAL` event. It fails cleanly if the backing store cannot hold the process or 256 processes are alive.
-- **`FORK`** creates a child with a copy of the parent's registers and page *count*. Both continue after the call: the parent finds the child's PID in register `fork`, the child finds 0. An instruction may instead name a separate child program. Page contents are not modelled, and pages are not shared copy-on-write.
-- **`EXEC`** replaces the program and the name, and keeps PID, parent, open files and the page count. (A real `exec` also builds a new address space.)
-- **`WAIT_CHILD`** blocks until a child has exited, and collects its exit status.
+- **Spawn** creates the PCB and the page table, reserves backing store for every page and schedules a `PROCESS_ARRIVAL`. It fails cleanly if there's no room or 256 processes are already alive.
+- **`FORK`** makes a child with a copy of the registers and the page *count*. Both continue after the call. The parent finds the child's PID in register `fork`, the child finds 0. The instruction can also name a separate program for the child. Pages have no contents, so there's no copy-on-write.
+- **`EXEC`** replaces the program and the name. PID, parent, open files and page count stay. (A real `exec` also builds a new address space.)
+- **`WAIT_CHILD`** blocks until a child exits and collects its exit status.
 
-A finished process whose status nobody has collected is a **zombie**: it owns no memory, no locks and no CPU time, only a table entry. If the parent exits first, the children are adopted by `init` (PID 1), which the desktop machine always starts.
+A finished process nobody waited for is a *zombie*. It has no memory, locks or CPU time, just a table entry. If the parent exits first, `init` (PID 1) adopts the children.
 
 ## Context switch
 
-1. Settle the running thread's accounting, cancel its burst and quantum events.
+1. Finish the accounting of the running thread and cancel its burst and quantum events.
 2. Put it in READY (preempted) or WAITING (blocked).
-3. Pick the next thread. If it differs from the last one on this CPU, charge `contextSwitchCost` ms in which no user work is done.
-4. When the *process* changes and the TLB has no address-space identifiers, flush the TLB.
+3. Pick the next thread. If it's a different one than last time on this CPU, charge `contextSwitchCost` ms.
+4. If the *process* changed and the TLB has no ASIDs, flush the TLB.
 
-Redispatching the same thread costs nothing. The very first dispatch on a CPU is not a switch either. Both rules are in `CpuManager.dispatch`.
+Continuing the same thread is free, and so is the very first dispatch on a CPU. Both rules are in `CpuManager.dispatch`.
 
-**Cost:** the direct cost is the switch time; the indirect cost is the cold TLB. Experiment A3 shows the first, and System Monitor's TLB counters show the second.
+The switch itself is only the direct cost (experiment A3). The cold TLB afterwards is the indirect one, and you can see it in System Monitor's TLB counters.
 
-## Worked example
+## Example: fork three times
 
-`fork-tree`: a process calls fork three times in a row, and so does every child from that point on.
+A process calls fork three times in a row, and so does every child from that point on.
 
 | After fork | Processes |
 | ---: | ---: |
@@ -77,13 +73,13 @@ Redispatching the same thread costs nothing. The very first dispatch on a CPU is
 | 2 | 4 |
 | 3 | 8 |
 
-n unconditional forks give 2ⁿ processes, 2ⁿ − 1 of them new. Run it in IPC & Threads Lab or type `fork 3` in the terminal, then look at the process tree.
+n forks give 2ⁿ processes, 2ⁿ − 1 of them new. Run it in IPC & Threads Lab or type `fork 3` in the terminal, then look at the process tree.
 
 ## Complexity
 
-Admission and state changes are O(1). Picking the next thread is O(r) in the ready threads, because `selectNext` scans the queue. A production kernel would use a heap or per-priority lists; a scan is easier to read, and every candidate has to be recorded for the explanation anyway.
+Admission and state changes are O(1). Picking the next thread is O(r) because `selectNext` goes through the ready queue. A real kernel would use a heap or a list per priority. A plain loop is easier to read, and the explanations need every candidate anyway.
 
-## Threads compared with processes
+## Threads vs. processes
 
 | | Threads of one process | Separate processes |
 | --- | --- | --- |
@@ -92,14 +88,14 @@ Admission and state changes are O(1). Picking the next thread is O(r) in the rea
 | TLB on switch | kept | flushed (without ASIDs) |
 | A crash | ends the whole process | ends one process |
 
-These are *simulated* threads. The Web Worker that runs the engine is unrelated to them.
+These are simulated threads. They have nothing to do with the Web Worker the engine runs in.
 
-## Common mistakes
+## Common mix-ups
 
-- "A process that waits for I/O is still on the CPU." It is in WAITING; the CPU is given away.
-- "Zombies use memory." They use one table entry.
-- "Waiting time includes I/O." It does not: waiting is time in READY only.
+- A process waiting for I/O is *not* on the CPU. It's in WAITING and someone else can run.
+- Zombies don't use memory, only a table entry.
+- Waiting time doesn't include I/O, only time in READY.
 
-## Limitations
+## Limits
 
-Programs have no branches, so a child cannot act on `fork() == 0`; when parent and child should do different work, the child's program is given in the instruction. Signals are represented by kill, suspend and resume. There are no process groups, sessions or users.
+Programs have no branches, so a child can't check for `fork() == 0`. If the child should do something else, its program is part of the instruction. Kill, suspend and resume stand in for signals. There are no process groups, sessions or users.

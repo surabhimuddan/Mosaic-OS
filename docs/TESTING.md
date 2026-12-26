@@ -1,9 +1,5 @@
 # Testing
 
-Actual results with dates and counts are in [TEST_REPORT.md](../TEST_REPORT.md). This page explains what is tested and why you may trust it.
-
-## Commands
-
 ```bash
 npm test
 ```
@@ -16,7 +12,7 @@ npm run lint
 npm run typecheck
 ```
 
-The browser tests need a production build and, once, a Chromium for Playwright:
+The browser tests run against the production build and need Chromium once:
 
 ```bash
 npx playwright install chromium
@@ -30,49 +26,55 @@ npm run build
 npm run test:e2e
 ```
 
-If Chromium is already installed elsewhere, set the variable `PLAYWRIGHT_CHROMIUM` to its path instead.
+If you already have Chrome or Chromium somewhere, set `PLAYWRIGHT_CHROMIUM` to its path instead.
 
-## The layers
+That's about 370 tests with Vitest and 20 in the browser. CI runs all of them on every push.
 
-| Layer | Folder | What it proves |
-| --- | --- | --- |
-| Golden cases | `tests/algorithms` | Results equal hand-solved textbook problems |
-| Differential | `tests/algorithms/reference-scheduler.ts` | Two independent tick-by-tick schedulers agree with the kernel on 300 random workloads per policy: seven policies on CPU-only work, and FCFS, RR, SRTF, MLQ and MLFQ with I/O. Aging relies on golden cases and properties |
-| Independent | `tests/algorithms/independent.test.ts` | List-based FIFO, LRU, Optimal, LFU and Clock give the same faults on 500 strings each; closed formulas give the same head movement on 500 request sets for five disk algorithms |
-| Properties | `tests/algorithms`, `tests/unit` | Laws hold on random input: Optimal is never beaten, memory blocks always tile memory, every disk request is served once |
-| Exhaustive | `tests/algorithms/concurrency.test.ts` | Every interleaving of the small concurrency programs was visited |
-| Fuzzing | `tests/scenarios/fuzz.test.ts` | Random machines, programs and user interference never break an invariant, and replays match |
-| Integration | `tests/integration` | Subsystems work together; the worker protocol; storage; 3,600 random actions on the kernel host (run, step, peek, branch, save, restore) with all invariants checked after each |
-| Education | `tests/unit/education.test.ts`, `tests/unit/labs.test.ts` | Generated exam answers are right, every challenge can be solved, every lab is complete |
-| Components | `tests/ui` | The React desktop with a real kernel in the same thread |
-| Browser | `tests/e2e` | A complete user journey, layouts at eight sizes, accessibility of every app |
-| Documentation | `tests/unit/docs.test.ts` | Source paths and links in these documents exist |
+## What's where
+
+- `tests/algorithms`: problems solved by hand, plus rules that hold for any input (Optimal is never beaten, memory blocks always cover all of memory, every disk request is served once).
+- `tests/algorithms/reference-scheduler.ts`: two simple schedulers that go millisecond by millisecond. They have to agree with the kernel on 300 random workloads per policy: seven policies with CPU only, and FCFS, RR, SRTF, MLQ and MLFQ with I/O. Aging isn't covered here, only by the hand-solved cases.
+- `tests/algorithms/independent.test.ts`: simple versions of FIFO, LRU, Optimal, LFU and Clock on 500 random strings each, and formulas for the head movement of five disk algorithms.
+- `tests/algorithms/concurrency.test.ts`: tries every interleaving of the small sync programs.
+- `tests/scenarios/fuzz.test.ts`: random machines, programs and user actions. No invariant may break and replays have to match.
+- `tests/integration`: the subsystems together, the worker protocol, storage, and 3,600 random actions on the kernel host.
+- `tests/unit`: the exam generator, labs and challenges (every challenge has to be solvable), fixed bugs, and whether paths and links in these docs exist.
+- `tests/ui`: the React desktop in jsdom with a real kernel.
+- `tests/e2e`: a full session in the browser, layouts at eight sizes, accessibility of every app, the security headers.
 
 ## Invariants
 
-`src/kernel/debugging/Invariants.ts` states 17 laws that must hold between any two events, for example:
+`src/kernel/debugging/Invariants.ts` has 17 rules that must hold between any two events. For example:
 
-- a thread is on at most one CPU;
-- busy + idle + switching time equals elapsed time;
-- turnaround = CPU + ready + blocked + suspended;
-- page tables and frames agree about who owns what;
-- no TLB entry refers to an absent page;
-- each disk block is allocated once.
+- a thread is on at most one CPU
+- busy + idle + switching time = elapsed time
+- turnaround = CPU + ready + blocked + suspended
+- page tables and frames agree on who owns what
+- no TLB entry points to a page that isn't in memory
+- a disk block is only allocated once
 
-The fuzz tests check them after every event. You can check the live machine yourself in Kernel Inspector → *Invariants*.
+The fuzz tests check them after every event. You can also run them on the live machine in Kernel Inspector → *Invariants*.
 
-## Why a differential test
+## Why a second scheduler?
 
-Golden cases check the examples somebody thought of. Two programs written differently that agree on thousands of random inputs are much stronger evidence, because they would have to contain the *same* mistake. The reference is a plain loop over milliseconds with no event queue and shares no code with the engine.
+Hand-solved cases only cover what I thought of. If two programs written in different ways agree on thousands of random inputs, they'd need to have the same bug to both be wrong. The reference is a plain loop over milliseconds and shares no code with the engine.
 
-It paid off: extending the reference to MLFQ with I/O revealed that a burst ending *exactly* on its allotment was not demoted. The golden cases had no such example.
+It paid off: it found that MLFQ didn't demote a burst that ended *exactly* on its time slice. None of the hand-solved cases had that.
 
-## Writing a new test
+## Bugs worth remembering
 
-1. An algorithm: add one hand-solved case, one property and the edge cases to `tests/algorithms`.
-2. A bug: reproduce it first in `tests/unit/regressions.test.ts`, watch it fail, then fix it.
-3. A kernel feature: extend `fuzzProgram` in `src/kernel/core/Workloads.ts`, so that the fuzz tests use it, and add an invariant if there is a law.
+- Continuing a branch from the past could stop the machine ("time ran backwards"), because it started with the clock of the live run. Every test had stopped right after branching.
+- Big apps never opened on slow computers. `React.lazy` renders at low priority, and every update of the machine restarted it. See `src/desktop/deferred.tsx`.
+- After restoring a backup, the old page could still save over it before the reload. Writes are blocked in between now (`src/storage/db.ts`).
+- Keys pressed right after the desktop appeared got lost, because the shortcuts were attached 150–390 ms too late.
+- After a lot of clicking, windows covered the launcher, because every focus raises the z-index.
 
-## What is not tested
+## Adding a test
 
-Firefox, Safari and real phones; screen readers, beyond automated accessibility rules; Windows. The end-to-end tests run Chromium on Linux.
+- New algorithm: one hand-solved case, one rule and the edge cases in `tests/algorithms`.
+- Bug: reproduce it in `tests/unit/regressions.test.ts`, see it fail, then fix it.
+- Kernel feature: add it to `fuzzProgram` in `src/kernel/core/Workloads.ts` so the fuzz tests use it.
+
+## Not tested
+
+Firefox, Safari, Windows, real phones and screen readers (only the automatic accessibility rules). The browser tests use Chromium on Linux.
