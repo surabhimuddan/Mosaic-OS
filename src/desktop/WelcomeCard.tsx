@@ -98,9 +98,7 @@ function Card() {
               <h2>Namaste, and welcome to this OS simulator.</h2>
               <p>
                 This is dedicated to all the visual, hands-on learners out
-                there—
-              </p>
-              <p>the ones who need to see it and build it to truly get it.</p>
+                there ,the ones who need to see it and build it to truly get it.</p>
               <p>(Myself included. That’s why this exists.)</p>
             </div>
             <footer>
