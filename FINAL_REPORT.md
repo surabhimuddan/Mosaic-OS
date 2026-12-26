@@ -95,11 +95,11 @@ Integer virtual milliseconds; decisions and interrupt handlers cost nothing; bur
 
 ## 15. Known limitations
 
-No real-time scheduling, copy-on-write, multilevel tables in the live machine, sockets, journaling or offline mode. The read-only flag of files is lost at reboot. Two tabs overwrite each other's saved state.
+No real-time scheduling, copy-on-write, multilevel tables in the live machine, sockets, journaling or offline mode. Files may lie on other disk blocks after a reboot. Two tabs overwrite each other's saved state.
 
 ## 16. Unverified
 
-Windows, Firefox, Safari, real phones, screen readers, and an actual deployment.
+Windows, Firefox, Safari, real phones and screen readers. The site is deployed on Vercel, but the tests ran against a local copy of the same build.
 
 ## 17. First five files to study
 
