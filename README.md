@@ -1,6 +1,6 @@
 # MOSAIC OS
 
-Namaste! This is an operating system simulator that runs right in your browser.
+Namaste peeps! This is basically an operating system simulator that runs right in your browser.
 
 It looks like a small desktop, but every window you open is a simulated process. Press **Alt + X** and the whole desktop lifts up, so you can actually see the CPU, the queues, the memory and the disk working underneath it.
 
