@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { XRay } from '../features/xray/XRay';
 import { call, returnToLive, useKernel } from '../stores/kernel';
-import { prefersReducedMotion, setPrefs, usePrefs } from '../stores/prefs';
+import { prefersReducedMotion, usePrefs } from '../stores/prefs';
 import { useUi } from '../stores/ui';
 import { cycleFocus, focused, minimizeWindow, setArea, useWindows } from '../stores/windows';
 import { Button } from '../ui/controls';
@@ -10,6 +10,7 @@ import { Dialog, NoticeCentre, Toasts } from './Notices';
 import { PixelIcon } from './PixelIcon';
 import { Taskbar } from './Taskbar';
 import { Wallpaper } from './Wallpaper';
+import { WelcomeCard } from './WelcomeCard';
 import { WindowFrame } from './WindowFrame';
 import { branchFrom, closeWindow, openApp, reboot } from './controller';
 import { APPS } from './registry';
@@ -59,7 +60,7 @@ function useShortcuts() {
 }
 
 export function Desktop() {
-  const { theme, motion, welcomed } = usePrefs();
+  const { theme, motion } = usePrefs();
   const xray = useUi((s) => s.xray);
   const windows = useWindows((s) => s.windows);
   const past = useKernel((s) => s.past);
@@ -110,7 +111,6 @@ export function Desktop() {
             </button>
           ))}
         </nav>
-        {!welcomed && <Welcome />}
         {windows.map((w) => (
           <WindowFrame
             key={w.id}
@@ -146,44 +146,12 @@ export function Desktop() {
           </Button>
         </div>
       )}
+      <WelcomeCard />
       <Taskbar compact={compact} />
       <Launcher />
       <NoticeCentre />
       <Toasts />
       <Dialog />
     </div>
-  );
-}
-
-function Welcome() {
-  const done = (then?: () => void) => {
-    setPrefs({ welcomed: true });
-    then?.();
-  };
-  return (
-    <aside className="welcome" aria-label="Welcome">
-      <h2 className="brand">Hello. This desktop has a glass floor.</h2>
-      <p>
-        Every window here is a process on a simulated machine, with its own memory, system calls and place in
-        the scheduler’s queue. Nothing touches your real computer.
-      </p>
-      <div className="row">
-        <Button
-          kind="primary"
-          onClick={() =>
-            done(() => {
-              openApp('editor', { path: '/home/welcome.txt' });
-              useUi.setState({ xray: true });
-            })
-          }
-        >
-          Look beneath
-        </Button>
-        <Button onClick={() => done(() => openApp('guide'))}>Start the guided labs</Button>
-        <Button kind="quiet" onClick={() => done()}>
-          Explore on my own
-        </Button>
-      </div>
-    </aside>
   );
 }

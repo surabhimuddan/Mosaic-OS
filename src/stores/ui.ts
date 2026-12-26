@@ -12,6 +12,8 @@ interface UiStore {
   xray: boolean;
   launcher: boolean;
   notices: boolean;
+  /** Not stored: the card greets at every visit. */
+  welcome: boolean;
   /** Kept for the notification centre; the newest few also appear briefly on screen. */
   history: Notice[];
   toasts: Notice[];
@@ -22,6 +24,7 @@ export const useUi = create<UiStore>(() => ({
   xray: false,
   launcher: false,
   notices: false,
+  welcome: true,
   history: [],
   toasts: [],
   dialog: null,
