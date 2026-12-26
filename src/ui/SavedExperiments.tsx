@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { deleteExperiment, listExperiments, putExperiment } from '../storage/db';
 import type { Experiment } from '../storage/schemas';
-import { notify } from '../stores/ui';
+import { confirm, notify } from '../stores/ui';
 import { Button } from './controls';
 
 /** Save the current lab input under a name, and load it again. `onLoad` must validate what it gets. */
@@ -36,7 +36,13 @@ export function SavedExperiments({
       onLoad(e.data);
       notify(`Loaded “${e.name}”`, undefined, 'good');
     } catch (err) {
-      notify('This experiment cannot be loaded', (err as Error).message, 'bad');
+      // A schema error is a list for programmers; the sentences the labs write themselves are for people.
+      const technical = (err as Error).name === 'ZodError' || (err as Error).message.startsWith('[');
+      notify(
+        'This experiment cannot be loaded',
+        technical ? 'What it holds does not fit this lab.' : (err as Error).message,
+        'bad',
+      );
     }
   };
   return (
@@ -71,7 +77,15 @@ export function SavedExperiments({
               small
               kind="danger"
               aria-label={`Delete ${e.name}`}
-              onClick={() => void deleteExperiment(e.id).then(refresh)}
+              onClick={() =>
+                confirm({
+                  title: `Delete “${e.name}”?`,
+                  body: 'The saved input cannot be recovered.',
+                  confirm: 'Delete',
+                  danger: true,
+                  onConfirm: () => void deleteExperiment(e.id).then(refresh),
+                })
+              }
             >
               Delete
             </Button>

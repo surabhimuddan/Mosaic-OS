@@ -17,6 +17,7 @@ import { simulateReplacement } from '../../kernel/memory/PageReplacement';
 import { runCpuLab, type JobSpec } from '../../kernel/scheduling/CpuLab';
 import { POLICIES } from '../../kernel/scheduling';
 import { createSemaphore, semSignal, semWait } from '../../kernel/synchronization/Semaphore';
+import { plural } from '../../kernel/core/text';
 
 export const TOPICS = {
   cpu: 'CPU scheduling',
@@ -881,7 +882,7 @@ function files(r: RngState): Omit<ExamProblem, 'topic' | 'seed'> {
       `⌈${size} / ${blockSize}⌉ = ${blocks} blocks`,
       `⌊${byte} / ${blockSize}⌋ = ${logical}`,
       `Reads: ${slow}`,
-      `Waste: ${blocks} × ${blockSize} − ${size} = ${waste} bytes`,
+      `Waste: ${blocks} × ${blockSize} − ${size} = ${plural(waste, 'byte')}`,
     ],
     mistakes: ['Expecting fast random access from linked allocation.', 'Forgetting the index block.'],
   };

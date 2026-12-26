@@ -3,8 +3,9 @@ import { cleanup, configure, render, screen, waitFor, within } from '@testing-li
 import userEvent from '@testing-library/user-event';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Os } from '../../src/desktop/Os';
+import { openApp, reboot } from '../../src/desktop/controller';
 import { listExperiments, loadPrefs } from '../../src/storage/db';
-import { stopKernelClient, useKernel } from '../../src/stores/kernel';
+import { call, stopKernelClient, useKernel } from '../../src/stores/kernel';
 import { setPrefs } from '../../src/stores/prefs';
 import { useWindows } from '../../src/stores/windows';
 
@@ -135,6 +136,74 @@ describe('the desktop', { timeout: 20_000 }, () => {
     await user.click(b.getByRole('tab', { name: 'Page replacement' }));
     expect(await b.findByText(/^Optimal/, { selector: 'strong' })).toBeInTheDocument();
     await close('Algorithm Battle');
+  });
+
+  it('the calculator starts a new number after a result, and goes on with an operator', async () => {
+    const c = await open('Calculator');
+    const input = await c.findByRole('textbox', { name: 'Expression' });
+    await user.type(input, '2+3{Enter}7');
+    expect(input).toHaveValue('7');
+    await user.type(input, '{Enter}+1{Enter}');
+    expect(input).toHaveValue('8');
+    await close('Calculator');
+  });
+
+  it('files renames what was selected, and refuses names that are taken or not names', async () => {
+    const f = await open('Files');
+    await user.click(await f.findByRole('button', { name: /shell\.txt/ }));
+    await user.click(f.getByRole('button', { name: 'Rename' }));
+    const name = f.getByRole('textbox', { name: /New name for shell\.txt/ });
+    // Another file is selected while the form is open: the form still means the first one.
+    await user.click(f.getByRole('button', { name: /welcome\.txt/ }));
+    for (const bad of ['a/b', '..', 'welcome.txt']) {
+      await user.clear(name);
+      await user.type(name, `${bad}{Enter}`);
+      expect(name).toBeInTheDocument();
+    }
+    await user.clear(name);
+    await user.type(name, 'renamed.txt{Enter}');
+    const paths = () => useKernel.getState().fs.map((n) => n.path);
+    await waitFor(() => expect(paths()).toContain('/home/renamed.txt'));
+    expect(paths()).toContain('/home/welcome.txt');
+    expect(paths()).not.toContain('/home/shell.txt');
+    await close('Files');
+  });
+
+  it('a reboot leaves the text in an open editor alone', async () => {
+    openApp('editor', { path: '/home/renamed.txt' });
+    const area = await screen.findByRole('textbox', { name: 'Document text' });
+    await waitFor(() => expect(area).toHaveValue('from-the-shell'));
+    await user.type(area, ' and more');
+    const epoch = useKernel.getState().epoch;
+    reboot();
+    await waitFor(() => expect(useKernel.getState().epoch).toBeGreaterThan(epoch));
+    const pid = () => useWindows.getState().windows.find((w) => w.app === 'editor')?.pid;
+    await waitFor(() => expect(view().processes.find((p) => p.pid === pid())?.state).toBe('WAITING'));
+    expect(area).toHaveValue('from-the-shell and more');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.getByText(/^Saved/)).toBeInTheDocument());
+    expect(await call('readFile', { path: '/home/renamed.txt' })).toBe('from-the-shell and more');
+    await close('renamed.txt – Text Editor');
+  });
+
+  it('the banker gets back what a removed process held, and reads sequences in any notation', async () => {
+    const d = await open('Deadlock Lab');
+    await user.click(await d.findByRole('tab', { name: /Banker/ }));
+    const count = await d.findByRole('spinbutton', { name: 'Processes' });
+    const available = () =>
+      ['R0', 'R1', 'R2'].map(
+        (r) => (d.getByRole('textbox', { name: `Available ${r}` }) as HTMLInputElement).value,
+      );
+    expect(available()).toEqual(['3', '3', '2']);
+    const own = d.getByRole('textbox', { name: 'Check your own sequence' });
+    await user.type(own, '<P1, P3, P4, P0, P2>');
+    expect(d.getByText(/^Valid\./)).toBeInTheDocument();
+    await user.type(own, ' x');
+    expect(d.getByText('"x" is not a process.')).toBeInTheDocument();
+    await user.clear(count);
+    await user.type(count, '4');
+    expect(available()).toEqual(['3', '3', '4']);
+    await close('Deadlock Lab');
   });
 
   it('exam mode checks answers and explains the solution', async () => {

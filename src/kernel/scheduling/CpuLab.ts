@@ -46,11 +46,19 @@ export function validateJobs(jobs: JobSpec[]): void {
   }
 }
 
+/** Enough for thousands of context switches, and still computed and drawn without a pause. */
+export const INTERACTIVE_EVENTS = 20_000;
+
 /**
  * Solve a scheduling problem by running it on the real kernel, headless. Overheads default to zero so
  * results match hand calculations.
  */
-export function runCpuLab(jobs: JobSpec[], config: Partial<SystemConfig> = {}): CpuRunResult {
+export function runCpuLab(
+  jobs: JobSpec[],
+  config: Partial<SystemConfig> = {},
+  /** The interface runs this while someone types, so it asks for far less than an experiment may need. */
+  maxEvents = 1_000_000,
+): CpuRunResult {
   validateJobs(jobs);
   const k = new Kernel(
     { syscallCost: 0, contextSwitchCost: 0, ...config },
@@ -69,7 +77,13 @@ export function runCpuLab(jobs: JobSpec[], config: Partial<SystemConfig> = {}): 
     });
     if (!r.ok) throw new Error(r.error);
   }
-  k.run({ maxEvents: 1_000_000 });
+  try {
+    k.run({ maxEvents });
+  } catch {
+    throw new Error(
+      `This schedule has more than ${maxEvents.toLocaleString('en')} events. Use shorter bursts or a longer quantum`,
+    );
+  }
   const processes = processMetrics(k.s);
   const gantt = k.rec.gantt.items.filter((g) => g.kind !== 'idle' || g.start < k.s.now);
   return {

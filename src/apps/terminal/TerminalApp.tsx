@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { closeWindow } from '../../desktop/controller';
 import type { AppProps } from '../../desktop/registry';
-import { call } from '../../stores/kernel';
+import { call, useKernel } from '../../stores/kernel';
 
 interface Line {
   id: number;
@@ -21,6 +21,15 @@ export default function TerminalApp({ windowId, pid, act }: AppProps) {
   const [past, setPast] = useState<string[]>([]);
   const [at, setAt] = useState<number | null>(null);
   const [names, setNames] = useState<string[]>([]);
+  // A reboot starts a new shell in its home directory, so the prompt must say so.
+  const epoch = useKernel((s) => s.epoch);
+  const [shellOf, setShellOf] = useState(epoch);
+  if (shellOf !== epoch) {
+    setShellOf(epoch);
+    setCwd('/home');
+    if (lines.length > 1)
+      setLines((l) => [...l, line('out', 'The machine restarted. This is a new shell.')].slice(-1000));
+  }
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
 

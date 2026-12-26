@@ -33,19 +33,21 @@ const EXAMPLES: Record<string, { label: string; g: ResourceGraph }> = {
     g: { processes: 3, instances: [1, 2, 1], edges: [a(0, 0), r(1, 0), a(1, 1), a(2, 1), r(2, 2)] },
   },
 };
-const graphSchema = z.object({
-  processes: z.number().int().min(1).max(6),
-  instances: z.array(z.number().int().min(1).max(4)).min(1).max(5),
-  edges: z
-    .array(
-      z.object({
-        kind: z.enum(['assignment', 'request']),
-        process: z.number().int().min(0).max(5),
-        resource: z.number().int().min(0).max(4),
-      }),
-    )
-    .max(80),
-});
+const graphSchema = z
+  .object({
+    processes: z.number().int().min(1).max(6),
+    instances: z.array(z.number().int().min(1).max(4)).min(1).max(5),
+    edges: z
+      .array(
+        z.object({
+          kind: z.enum(['assignment', 'request']),
+          process: z.number().int().min(0).max(5),
+          resource: z.number().int().min(0).max(4),
+        }),
+      )
+      .max(80),
+  })
+  .refine((g) => g.edges.every((e) => e.process < g.processes && e.resource < g.instances.length));
 
 export function GraphLab() {
   const [g, setG] = useState<ResourceGraph>(EXAMPLES.deadlock.g);

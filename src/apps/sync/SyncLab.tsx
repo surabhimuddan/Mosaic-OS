@@ -133,8 +133,9 @@ function Producer() {
   const [producers, setProducers] = useState(1);
   const [consumers, setConsumers] = useState(1);
   const [items, setItems] = useState(3);
-  // Items must divide evenly among consumers, so round the work up to a multiple.
-  const each = (producers * items) % consumers === 0 ? items : items * consumers;
+  // Items must divide evenly among consumers, so round the work up until they do, and say so.
+  let each = items;
+  while ((producers * each) % consumers) each++;
   const problem = useMemo(
     () => producerConsumerProblem({ variant, capacity, producers, consumers, items: each }),
     [variant, capacity, producers, consumers, each],
@@ -159,6 +160,11 @@ function Producer() {
           <NumberField label="Producers" value={producers} min={1} max={3} onChange={setProducers} />
           <NumberField label="Consumers" value={consumers} min={1} max={3} onChange={setConsumers} />
           <NumberField label="Items each" value={items} min={1} max={4} onChange={setItems} />
+          {each !== items && (
+            <p className="small muted" role="status">
+              Each producer makes {each}, so that {consumers} consumers can share them equally.
+            </p>
+          )}
         </>
       }
       visual={(s) => <BufferBelt p={problem} s={s} />}

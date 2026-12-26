@@ -6,7 +6,7 @@ import type { Instr } from '../core/types';
 import { makeProgram } from '../core/Workloads';
 import type { Session } from '../debugging/Session';
 import { buildView } from '../debugging/View';
-import { VirtualFileSystem, normalizePath } from '../filesystem/VirtualFileSystem';
+import { VirtualFileSystem, baseName, normalizePath } from '../filesystem/VirtualFileSystem';
 import { DISK_NAMES } from '../io/DiskScheduler';
 import { runCpuLab } from '../scheduling/CpuLab';
 import { POLICIES } from '../scheduling';
@@ -65,7 +65,12 @@ export class Shell {
     this.history.push(text);
     if (this.history.length > 200) this.history.shift();
     try {
-      const [name, ...words] = tokenize(text);
+      const {
+        words: [name = '', ...words],
+        redirect,
+      } = tokenize(text);
+      if (redirect && (redirect.length !== 1 || !name)) throw new Error('usage: <command> > <path>');
+      if (!name) throw new Error('type a command; "help" lists them');
       if (!Object.hasOwn(this.commands, name)) {
         const near = this.commandNames.find(
           (c) => c.startsWith(name) || (name.length > 2 && name.startsWith(c)) || distance(c, name) === 1,
@@ -81,7 +86,8 @@ export class Shell {
       const def = this.commands[name];
       const r = def.run(parseArgs(words, def.booleans), words);
       if (typeof r === 'object' && 'action' in r) return { output: [], cwd: this.cwd, action: r.action };
-      return { output: Array.isArray(r) ? r : [r], cwd: this.cwd };
+      const output = Array.isArray(r) ? r : [r];
+      return { output: redirect ? [this.writeFile(redirect[0], output.join('\n'))] : output, cwd: this.cwd };
     } catch (e) {
       return { output: [`error: ${(e as Error).message}`], cwd: this.cwd, error: true };
     }
@@ -117,6 +123,13 @@ export class Shell {
   private path(a: ParsedArgs, i = 0): string {
     if (!a.positional[i]) throw new Error('missing path');
     return normalizePath(a.positional[i], this.cwd);
+  }
+
+  private writeFile(to: string, content: string): string {
+    const path = normalizePath(to, this.cwd);
+    this.do({ type: 'fs', pid: this.pid(), op: { kind: 'write', path, content } });
+    const n = new VirtualFileSystem(this.k.s.fs).get(path);
+    return `${plural(n.size, 'byte')} in ${n.extent.blocks.length === 1 ? 'block' : 'blocks'} ${n.extent.blocks.join(', ') || '(none)'}`;
   }
 
   private spawnSpec(name: string, a: ParsedArgs): SpawnSpec {
@@ -168,7 +181,12 @@ export class Shell {
           for (const [n, c] of Object.entries(this.commands))
             if (c.group === g) out.push(`  ${n.padEnd(12)} ${c.help}`);
         }
-        return [...out, '', 'Try: spawn compiler --burst 24 --priority 2 --memory 8 --io'];
+        return [
+          ...out,
+          '',
+          'Any output can go to a file: ls > list.txt',
+          'Try: spawn compiler --burst 24 --priority 2 --memory 8 --io',
+        ];
       },
     },
     clear: { usage: 'clear', help: 'Clear the screen', group: 'System', run: () => ({ action: 'clear' }) },
@@ -177,12 +195,7 @@ export class Shell {
       usage: 'echo <text> [> path]',
       help: 'Print text, or put it in a file with >',
       group: 'System',
-      run: (a, words) => {
-        const at = words.lastIndexOf('>');
-        if (at < 0) return words.join(' ');
-        if (at !== words.length - 2) throw new Error('usage: echo <text> > <path>');
-        return this.commands.write.run(a, [words[at + 1], words.slice(0, at).join(' ')]);
-      },
+      run: (_a, words) => words.join(' '),
     },
     date: {
       usage: 'date',
@@ -208,7 +221,7 @@ export class Shell {
           `CPU       ${plural(c.cores, 'core')}, ${POLICIES[c.scheduler].name}${POLICIES[c.scheduler].usesQuantum ? `, quantum ${c.quantum} ms` : ''}`,
           `Switch    ${c.contextSwitchCost} ms per context switch, ${c.syscallCost} ms per system call`,
           `Memory    ${c.frames} frames × ${c.pageSize} B = ${(c.frames * c.pageSize) / 1024} KB, ${c.replacement} replacement`,
-          `TLB       ${c.tlbEntries} entries, ${c.tlbPolicy}, ${c.tlbAsid ? 'tagged' : 'flushed on switch'}`,
+          `TLB       ${plural(c.tlbEntries, 'entry', 'entries')}, ${c.tlbPolicy}, ${c.tlbAsid ? 'tagged' : 'flushed on switch'}`,
           `Disk      ${c.cylinders} cylinders, ${DISK_NAMES[c.diskAlgorithm]}`,
           `Files     ${c.fsBlocks} blocks × ${c.fsBlockSize} B, ${c.fileAllocation} allocation`,
           `Seed      ${c.seed}`,
@@ -351,7 +364,7 @@ export class Shell {
       usage: 'reap',
       help: 'Remove finished processes from the table',
       group: 'Processes',
-      run: () => `${this.do({ type: 'reap' }).value} process(es) removed`,
+      run: () => `${plural(Number(this.do({ type: 'reap' }).value), 'process', 'processes')} removed`,
     },
 
     scheduler: {
@@ -462,7 +475,7 @@ export class Shell {
       group: 'Memory',
       run: (a) => {
         if (!a.positional[0])
-          return `${this.k.s.config.frames} frames, ${this.k.s.config.kernelFrames} reserved by the kernel`;
+          return `${plural(this.k.s.config.frames, 'frame')}, ${this.k.s.config.kernelFrames} reserved by the kernel`;
         const frames = this.int(a.positional[0], 'frames', 2, 256);
         this.do({ type: 'resizeFrames', frames });
         return `physical memory is now ${frames} frames`;
@@ -566,14 +579,7 @@ export class Shell {
       group: 'Files',
       run: (_a, words) => {
         if (words.length < 2) throw new Error('usage: write <path> <text>');
-        const path = normalizePath(words[0], this.cwd);
-        this.do({
-          type: 'fs',
-          pid: this.pid(),
-          op: { kind: 'write', path, content: words.slice(1).join(' ') },
-        });
-        const n = new VirtualFileSystem(this.k.s.fs).get(path);
-        return `${plural(n.size, 'byte')} in ${n.extent.blocks.length === 1 ? 'block' : 'blocks'} ${n.extent.blocks.join(', ') || '(none)'}`;
+        return this.writeFile(words[0], words.slice(1).join(' '));
       },
     },
     rm: {
@@ -594,14 +600,18 @@ export class Shell {
       usage: 'mv <from> <to>',
       help: 'Rename or move',
       group: 'Files',
-      run: (a) => (
+      run: (a) => {
+        const from = this.path(a);
+        const to = this.path(a, 1);
+        // Onto a directory means into it.
+        const into = from !== to && new VirtualFileSystem(this.k.s.fs).lookup(to)?.type === 'dir';
         this.do({
           type: 'fs',
           pid: this.pid(),
-          op: { kind: 'rename', from: this.path(a), to: this.path(a, 1) },
-        }),
-        []
-      ),
+          op: { kind: 'rename', from, to: into ? normalizePath(baseName(from), to) : to },
+        });
+        return [];
+      },
     },
     chmod: {
       usage: 'chmod <+w|-w> <path>',

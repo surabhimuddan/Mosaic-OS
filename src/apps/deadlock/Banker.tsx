@@ -58,11 +58,11 @@ const EXAMPLES: Record<string, { label: string; s: BankerState }> = {
     },
   },
 };
-const row = z.array(z.number().int().min(0).max(99)).min(1).max(8);
+const row = z.array(z.number().int().min(0).max(99)).min(1).max(5);
 const bankerSchema = z.object({
   available: row,
-  allocation: z.array(row).min(1).max(12),
-  max: z.array(row).min(1).max(12),
+  allocation: z.array(row).min(1).max(8),
+  max: z.array(row).min(1).max(8),
 });
 const resize = <T,>(a: T[], n: number, fill: (i: number) => T) =>
   Array.from({ length: n }, (_, i) => a[i] ?? fill(i));
@@ -83,12 +83,15 @@ export function Banker() {
   const st = useStepper((run.safety?.steps.length ?? 0) + 1, run);
   const steps = run.safety?.steps.slice(0, st.index) ?? [];
   const cur = steps.at(-1);
-  const size = (np: number, nr: number) =>
+  const size = (np: number, nr: number) => {
+    // A process that leaves gives back what it holds.
+    const back = s.available.map((x, j) => x + s.allocation.slice(np).reduce((a, r) => a + r[j], 0));
     setS({
-      available: resize(s.available, nr, () => 1),
+      available: resize(back, nr, () => 1),
       allocation: resize(s.allocation, np, () => []).map((x) => resize(x, nr, () => 0)),
       max: resize(s.max, np, () => []).map((x) => resize(x, nr, () => 1)),
     });
+  };
   return (
     <>
       <div className="toolbar">
@@ -201,13 +204,17 @@ export function Banker() {
 
 function Sequences({ s, all }: { s: BankerState; all: number[][] }) {
   const [text, setText] = useState('');
-  const seq = text.trim()
-    ? text
-        .trim()
-        .split(/[\s,→>-]+/)
-        .map((x) => Number(x.replace(/^p/i, '')))
-    : null;
-  const check = seq && validateSequence(s, seq);
+  // Accepts P1 P3, 1,3, <P1, P3> and P1 → P3 alike.
+  const words = text.match(/[\p{L}\p{N}.]+/gu) ?? [];
+  const odd = words.find((w) => !/^p?\d{1,3}$/i.test(w));
+  const check = !words.length
+    ? null
+    : odd
+      ? { valid: false, reason: `"${odd}" is not a process` }
+      : validateSequence(
+          s,
+          words.map((w) => Number(w.replace(/^p/i, ''))),
+        );
   return (
     <div className="cols">
       <div className="stack tight">

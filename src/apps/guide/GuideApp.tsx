@@ -4,7 +4,7 @@ import type { AppProps } from '../../desktop/registry';
 import { GUIDED_LABS, type Lab, type LabTool } from '../../features/labs/labs';
 import { record, useProgress } from '../../stores/progress';
 import { ScenarioPlayer } from '../../ui/ScenarioPlayer';
-import { Button, Panel, Tabs } from '../../ui/controls';
+import { Button, CopyButton, Panel, Tabs } from '../../ui/controls';
 import { Banker } from '../deadlock/Banker';
 import { GraphLab } from '../deadlock/GraphLab';
 import { Prevention } from '../deadlock/LiveLocks';
@@ -151,11 +151,7 @@ function LabView({ lab, act }: { lab: Lab; act: AppProps['act'] }) {
             </Panel>
             <Panel
               title={`Reference code in ${lab.code.lang === 'c' ? 'C' : 'Python'}`}
-              actions={
-                <Button small onClick={() => void navigator.clipboard?.writeText(lab.code.text)}>
-                  Copy
-                </Button>
-              }
+              actions={<CopyButton text={lab.code.text}>Copy</CopyButton>}
             >
               <pre className="formula">{lab.code.text}</pre>
               <p className="small muted">

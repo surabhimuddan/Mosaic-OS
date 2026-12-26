@@ -49,4 +49,32 @@ export type FsOp =
   | { kind: 'read'; path: string }
   | { kind: 'chmod'; path: string; writable: boolean };
 
+/** Bounds on what a command may carry. Saved runs and backups are checked against the same numbers. */
+export const MAX_NAME = 600;
+export const MAX_PATH = 500;
+export const MAX_TEXT = 100_000;
+
+/**
+ * Why a command is too large to be recorded, or null. Every recorded command must fit in a saved run,
+ * or one oversized paste would make the whole run impossible to export.
+ */
+export function oversize(command: Command): string | null {
+  const walk = (v: unknown, key: string): string | null => {
+    if (typeof v === 'string') {
+      const long = key === 'content' || key === 'data';
+      if (v.length <= (long ? MAX_TEXT : MAX_NAME)) return null;
+      return long
+        ? `the text has ${v.length} characters; at most ${MAX_TEXT} fit in one operation`
+        : `${key} is too long (${v.length} characters, at most ${MAX_NAME})`;
+    }
+    if (typeof v !== 'object' || v === null) return null;
+    for (const [k, x] of Object.entries(v)) {
+      const problem = walk(x, Array.isArray(v) ? key : k);
+      if (problem) return problem;
+    }
+    return null;
+  };
+  return walk(command, 'command');
+}
+
 export type CommandResult = { ok: true; pid?: Pid; value?: string } | { ok: false; error: string };
