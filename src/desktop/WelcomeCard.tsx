@@ -61,7 +61,10 @@ function LinkedIn() {
   );
 }
 
-/** A business card on the desktop at every visit: the tutorial, a word from its creator, and three ways in. */
+/**
+ * A business card on the desktop at every visit: the tutorial, a word from its creator, and three ways in.
+ * It lies under the windows and stays there until its cross is pressed.
+ */
 export function WelcomeCard() {
   const open = useUi((s) => s.welcome);
   return open ? <Card /> : null;
@@ -69,22 +72,16 @@ export function WelcomeCard() {
 
 function Card() {
   const ref = useRef<HTMLElement>(null);
-  const close = () => useUi.setState({ welcome: false });
-  useEffect(() => {
-    ref.current?.focus({ preventScroll: true });
-    // Captured, so that one press closes either the launcher or a question above the card, not both.
-    const escape = (e: KeyboardEvent) => {
-      const { launcher, dialog } = useUi.getState();
-      if (e.key === 'Escape' && !launcher && !dialog) close();
-    };
-    document.addEventListener('keydown', escape, true);
-    return () => document.removeEventListener('keydown', escape, true);
-  }, []);
+  useEffect(() => ref.current?.focus({ preventScroll: true }), []);
   const video = { href: TUTORIAL, target: '_blank', rel: 'noopener noreferrer' };
   return (
     <div className="card-place">
-      <aside ref={ref} className="card" aria-label="Welcome" tabIndex={-1}>
-        <IconButton label="Close the welcome card" kind="quiet" onClick={close}>
+      <section ref={ref} className="card" aria-label="Welcome" tabIndex={-1}>
+        <IconButton
+          label="Close the welcome card"
+          kind="quiet"
+          onClick={() => useUi.setState({ welcome: false })}
+        >
           <X size={17} />
         </IconButton>
         <div className="card-sides">
@@ -130,14 +127,14 @@ function Card() {
                 Look beneath
               </Button>
               <Button onClick={() => openApp('guide')}>Start the guided labs</Button>
-              <Button kind="quiet" onClick={close}>
+              <Button kind="quiet" onClick={() => useUi.setState({ launcher: true })}>
                 Explore on my own
               </Button>
             </div>
             <small>Everything here is simulated. Nothing touches your real computer.</small>
           </section>
         </div>
-      </aside>
+      </section>
     </div>
   );
 }

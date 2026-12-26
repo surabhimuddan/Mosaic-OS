@@ -31,8 +31,16 @@
   font-size: 12.5px;
   margin-top: 18px;
 }
+.boot-log li {
+  animation: appear 0.2s backwards;
+}
 .boot-log .ok {
   color: #6cdeb6;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 @keyframes drop {
   from {
@@ -54,6 +62,7 @@
 }
 
 .os {
+  animation: appear 0.35s;
   --bar: 46px;
   position: relative;
   height: 100%;
@@ -119,8 +128,7 @@
 /* The welcome card is printed: it keeps its two colours in every theme. */
 .card-place {
   position: absolute;
-  inset: 0 0 var(--bar);
-  z-index: 30;
+  inset: 0;
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
@@ -702,9 +710,6 @@
 .os.xray:not(.compact) .stage {
   transform: scale(var(--lift));
   outline: 5px solid var(--border-strong);
-}
-.xray .card-place {
-  display: none;
 }
 .xr-side,
 .xr-room {

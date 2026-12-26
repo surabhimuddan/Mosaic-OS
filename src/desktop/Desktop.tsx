@@ -111,6 +111,7 @@ export function Desktop() {
             </button>
           ))}
         </nav>
+        <WelcomeCard />
         {windows.map((w) => (
           <WindowFrame
             key={w.id}
@@ -146,7 +147,6 @@ export function Desktop() {
           </Button>
         </div>
       )}
-      <WelcomeCard />
       <Taskbar compact={compact} />
       <Launcher />
       <NoticeCentre />
