@@ -183,7 +183,7 @@ export class FileManager {
           ...done(
             'read',
             op.path,
-            `${op.path} read (${node.size} bytes)`,
+            `${op.path} read (${plural(node.size, 'byte')})`,
             sequentialAccessBlocks(node.extent),
             false,
           ),

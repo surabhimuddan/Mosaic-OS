@@ -1,4 +1,4 @@
-import type { Command, CommandResult } from '../core/Commands';
+import { oversize, type Command, type CommandResult } from '../core/Commands';
 import type { LogEvent, SimEvent } from '../core/EventTypes';
 import { Kernel } from '../core/Kernel';
 import type { SystemConfig } from '../core/SystemConfig';
@@ -33,6 +33,9 @@ interface Snapshot {
 }
 
 const MAX_SNAPSHOTS = 24;
+/** Replaying a saved run repeats all of it, so there is a limit to what is worth saving. */
+export const MAX_RUN_STEPS = 5_000_000;
+export const MAX_JOURNAL = 50_000;
 
 /**
  * Wraps a kernel with what time travel needs: the initial configuration, a journal of external
@@ -66,6 +69,8 @@ export class Session {
   }
 
   dispatch(command: Command): CommandResult {
+    const error = oversize(command);
+    if (error) return { ok: false, error };
     this.journal.push({ step: this.kernel.s.step, time: this.kernel.s.now, command });
     return this.kernel.dispatch(command);
   }
@@ -145,6 +150,10 @@ export class Session {
   }
 
   save(name: string): SavedRun {
+    if (this.step > MAX_RUN_STEPS || this.journal.length > MAX_JOURNAL)
+      throw new Error(
+        `This run is too long to save: ${this.step} events and ${this.journal.length} commands. Reboot to start a new one.`,
+      );
     return {
       format: 'mosaic-run',
       version: 1,

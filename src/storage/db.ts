@@ -77,12 +77,21 @@ export const loadPrefs = (): Promise<Prefs> =>
   }, prefsSchema.parse({}));
 export const savePrefs = (p: Prefs) => write(() => db.kv.put({ key: 'prefs', value: p }));
 
-export const loadFiles = (): Promise<FsImage | null> =>
-  safely(async () => {
-    const r = fsImageSchema.safeParse((await db.kv.get('files'))?.value);
-    return r.success ? r.data : null;
-  }, null);
+/** `damaged` means something was stored but cannot be used; it is set aside before anything replaces it. */
+export const loadFiles = (): Promise<{ image: FsImage | null; damaged: boolean }> =>
+  safely(
+    async () => {
+      const value = (await db.kv.get('files'))?.value;
+      const r = fsImageSchema.safeParse(value);
+      if (r.success) return { image: r.data, damaged: false };
+      if (value !== undefined) await setAside(value);
+      return { image: null, damaged: value !== undefined };
+    },
+    { image: null, damaged: false },
+  );
 export const saveFiles = (image: FsImage) => write(() => db.kv.put({ key: 'files', value: image }));
+/** Keep one copy of files that could not be used, so that they are not lost for good. */
+export const setAside = (files: unknown) => write(() => db.kv.put({ key: 'files-set-aside', value: files }));
 
 export const listExperiments = (kind: Experiment['kind']) =>
   safely(() => db.experiments.where('kind').equals(kind).reverse().sortBy('createdAt'), []);
@@ -93,8 +102,11 @@ export const listProgress = () => safely(() => db.progress.toArray(), []);
 export const putProgress = (p: Progress) => write(() => db.progress.put(p));
 
 export const listRuns = () => safely(() => db.runs.orderBy('savedAt').reverse().toArray(), []);
-export const putRun = (run: SavedRun) =>
-  write(() => db.runs.put({ ...run, id: crypto.randomUUID(), savedAt: Date.now() }));
+/** Checked before it is stored, so that whatever is in the list can be replayed, exported and backed up. */
+export function putRun(run: SavedRun): Promise<boolean> {
+  const checked = savedRunSchema.parse(run);
+  return write(() => db.runs.put({ ...checked, id: crypto.randomUUID(), savedAt: Date.now() }));
+}
 export const deleteRun = (id: string) => write(() => db.runs.delete(id));
 
 export async function exportBackup(files: FsImage): Promise<Backup> {
@@ -106,7 +118,8 @@ export async function exportBackup(files: FsImage): Promise<Backup> {
     files,
     experiments: await db.experiments.toArray(),
     progress: await db.progress.toArray(),
-    runs: (await db.runs.toArray()).map((r) => savedRunSchema.parse(r)),
+    // One run that no longer fits the format must not make the backup of everything else impossible.
+    runs: (await db.runs.toArray()).flatMap((r) => savedRunSchema.safeParse(r).data ?? []).slice(-100),
   };
 }
 

@@ -219,6 +219,10 @@ a {
   flex: 1;
   min-width: 0;
 }
+/* A text field needs room to type in: it moves to a line of its own before it gets too small. */
+.field.grow {
+  flex-basis: 170px;
+}
 .cols {
   display: grid;
   gap: 14px;

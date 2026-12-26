@@ -1,6 +1,6 @@
 # Test report
 
-Run on 2026-12-25 in a Linux container: Node 22.24, Chromium through Playwright 1.66, Vitest 5.1. Only commands that were really executed are listed.
+Run on 2026-12-26 in a Linux container: Node 22.24, Chromium through Playwright 1.66, Vitest 5.1. Only commands that were really executed are listed.
 
 ## Final run
 
@@ -8,10 +8,10 @@ Run on 2026-12-25 in a Linux container: Node 22.24, Chromium through Playwright 
 | --- | --- |
 | `npm run lint` | No errors, no warnings |
 | `npm run typecheck` | No errors |
-| `npm test` | 18 files, **356 tests passed**, 0 failed, 0 skipped |
-| `npm run build` | Passes. Main script 612 KB (194 KB compressed), kernel worker 175 KB; apps load on demand |
-| `npm run test:e2e` | **14 of 14 passed** against the production build, under the security headers of the deployed site, and 42 of 42 with eight browsers at once on four processors |
-| `npm run experiments` | 15 experiments, 34,975 measurements |
+| `npm test` | 19 files, **378 tests passed**, 0 failed, 0 skipped |
+| `npm run build` | Passes. Main script 619 KB (197 KB compressed), kernel worker 177 KB; apps load on demand |
+| `npm run test:e2e` | **17 of 17 passed** against the production build, under the security headers of the deployed site |
+| `npm run experiments:smoke` | All 15 experiments completed. The full run (34,975 measurements) is from 2026-12-25 and was not repeated |
 | `npm run benchmark`, `npm run benchmark:browser` | See [EXPERIMENT_LOG.md](EXPERIMENT_LOG.md) |
 
 ## What the numbers stand for
@@ -43,7 +43,28 @@ One "test" often covers hundreds of cases:
 | **A restored backup could be overwritten by the old page** in the moment before the reload; deleted data could come back the same way | A browser test failed on a slower CI machine after the merge | Writing is blocked from the restore until the reload (`src/storage/db.ts`). A test in `tests/integration/storage.test.ts`, and the browser test now holds the reload open for 2.5 s: 3 of 3 failures before, 6 of 6 passes after |
 | Choosing the placeholder of an example menu raised an error (only possible by script) | Random clicking | Ignored now |
 
-Afterwards, one-off checks that are not part of the repository: 1,768 random clicks and inputs over all 18 apps without an error, and 120,000 random actions on the kernel host without a violated invariant.
+## Found by the second scan
+
+Every part was read again and attacked with random input, damaged data and random clicks. The main problems, all fixed:
+
+| Area | Problems |
+| --- | --- |
+| Your data | A damaged stored file, a bad setting or a full disk could lose files or stop the start. Rebooting with an open editor could overwrite its text. The disk accepted more files than could be loaded again. The read-only flag was lost at reboot and did not protect files inside a deleted folder. Runs were saved that could not be read again |
+| Windows | After many clicks windows covered the launcher (540 of 1,085 measured points were hidden, now 0). Windows stayed small after the browser window grew again. Dragging the top edge past the screen moved the bottom edge |
+| X-Ray | Slow clicks on a process were often lost, because the picture changed between press and release |
+| Labs | Switching the strategy after freeing a block could crash the Memory Lab. Extreme inputs could freeze the Scheduler Lab. A removed process kept its resources in the banker's algorithm. Impossible requests were accepted in the resource graph |
+| Everyday apps | Typing a digit after "=" continued the old number. The shell could redirect only `echo`, and `mv` could not move into a folder. Errors were shown as raw JSON in several places |
+| Small screens | Labels were cut in the memory pictures, and the search field of the Kernel Inspector shrank to 18 pixels |
+
+Regression tests: `tests/unit/scan.test.ts` and additions in `tests/integration`, `tests/ui` and `tests/e2e/system.spec.ts`. Run against the version before the fixes, 19 of the 30 tests in `scan.test.ts` and `tests/ui/desktop.test.tsx` fail (two of them because the tested function did not exist yet), and so do the three new browser tests.
+
+One-off checks on the fixed version, not part of the repository: 14,400 random shell commands, 27,500 generated exam problems, 30,000 calculator expressions, 91 views at six window sizes and in four themes, and one minute at the highest speed with a constant stream of new processes (about 64 frames per second, no memory growth, no errors).
+
+Known and accepted: storing a file takes 20 to 540 ms, so a reload within that moment can lose the last change.
+
+## After the first review
+
+One-off checks that are not part of the repository: 1,768 random clicks and inputs over all 18 apps without an error, and 120,000 random actions on the kernel host without a violated invariant.
 
 ## Not tested
 

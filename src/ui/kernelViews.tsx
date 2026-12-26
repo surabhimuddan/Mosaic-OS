@@ -1,5 +1,5 @@
 import { HelpCircle } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type MouseEvent, type PointerEvent } from 'react';
 import type { LogEvent } from '../kernel/core/EventTypes';
 import type { SystemConfig } from '../kernel/core/SystemConfig';
 import type { ProcessState } from '../kernel/core/types';
@@ -34,13 +34,20 @@ export function ProcChip({
   onClick?: () => void;
   dim?: boolean;
 }) {
+  // Chips move between queues many times a second. A click needs press and release on the same element,
+  // so many clicks were lost; the press alone already says which process is meant.
+  const pick = onClick && {
+    type: 'button' as const,
+    onPointerDown: (e: PointerEvent) => e.button === 0 && onClick(),
+    onClick: (e: MouseEvent) => e.detail === 0 && onClick(),
+  };
   const Tag = onClick ? 'button' : 'span';
   return (
     <Tag
       className="proc-chip"
       data-proc={pid}
       style={{ ['--proc' as string]: procColor(pid), opacity: dim ? 0.45 : 1 }}
-      onClick={onClick}
+      {...pick}
       title={detail ? `${name}: ${detail}` : name}
     >
       <i />
@@ -88,7 +95,7 @@ export function FrameGrid({
               height: size,
             }}
             title={`Frame ${f.id}: ${what}`}
-            onClick={() => f.pid !== null && onPick?.(f.pid)}
+            onPointerDown={(e) => e.button === 0 && f.pid !== null && onPick?.(f.pid)}
           >
             {f.kernel ? 'K' : f.pid === null ? '' : `${f.pid}·${f.page}`}
           </span>

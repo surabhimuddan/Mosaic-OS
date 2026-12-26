@@ -11,7 +11,7 @@ import { PixelIcon } from './PixelIcon';
 import { Taskbar } from './Taskbar';
 import { Wallpaper } from './Wallpaper';
 import { WindowFrame } from './WindowFrame';
-import { bootMachine, branchFrom, closeWindow, openApp } from './controller';
+import { branchFrom, closeWindow, openApp, reboot } from './controller';
 import { APPS } from './registry';
 import { useCompact } from './useCompact';
 
@@ -21,6 +21,11 @@ const LIFT = 0.56;
 export const togglePlay = () => {
   returnToLive();
   void call('play', { playing: !useKernel.getState().playing }).catch(() => undefined);
+};
+/** Stepping always moves the live machine, so stop looking at the past first. */
+export const step = (what: 'stepEvent' | 'stepInstruction') => {
+  returnToLive();
+  void call(what, {}).catch(() => undefined);
 };
 
 function useShortcuts() {
@@ -41,8 +46,8 @@ function useShortcuts() {
         KeyM: () => top && minimizeWindow(top.id),
         Backquote: cycleFocus,
         KeyP: togglePlay,
-        KeyS: () => void call('stepEvent', {}),
-        KeyI: () => void call('stepInstruction', {}),
+        KeyS: () => step('stepEvent'),
+        KeyI: () => step('stepInstruction'),
       };
       if (!run[e.code]) return;
       e.preventDefault();
@@ -127,7 +132,7 @@ export function Desktop() {
           <Button small kind="primary" onClick={returnToLive}>
             Return to live
           </Button>
-          <Button small onClick={() => void branchFrom(past.view.step)}>
+          <Button small onClick={() => branchFrom(past.view.step)}>
             Branch from here
           </Button>
         </div>
@@ -136,7 +141,7 @@ export function Desktop() {
         <div className="banner bad" role="alert">
           <strong>Kernel panic</strong>
           <span>{panic}</span>
-          <Button small onClick={() => void bootMachine()}>
+          <Button small onClick={reboot}>
             Reboot
           </Button>
         </div>

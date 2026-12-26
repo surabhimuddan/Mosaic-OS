@@ -56,7 +56,8 @@ export function Dialog() {
   const dialog = useUi((s) => s.dialog);
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (dialog) ref.current?.showModal?.();
+    // Calling it on a dialog that is already open is an error, and one question can replace another.
+    if (dialog && !ref.current?.open) ref.current?.showModal?.();
   }, [dialog]);
   if (!dialog) return null;
   const close = () => useUi.setState({ dialog: null });

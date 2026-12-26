@@ -1,15 +1,13 @@
-import { useState } from 'react';
 import { version } from '../../../package.json';
 import { appById, type AppProps } from '../../desktop/registry';
 import { usePrefs } from '../../stores/prefs';
 import { useWindows } from '../../stores/windows';
-import { Button, Panel } from '../../ui/controls';
+import { CopyButton, Panel } from '../../ui/controls';
 import { REPORT_FORM, describe, reportUrl } from './form';
 
 export default function ReportApp({ params }: AppProps) {
   const theme = usePrefs((s) => s.theme);
   const windows = useWindows((s) => s.windows);
-  const [copied, setCopied] = useState(false);
   const details = describe({
     version,
     browser: navigator.userAgent,
@@ -48,17 +46,9 @@ export default function ReportApp({ params }: AppProps) {
           {details}
         </pre>
         <div className="row">
-          <Button
-            small
-            onClick={() =>
-              void navigator.clipboard?.writeText(details).then(
-                () => setCopied(true),
-                () => undefined,
-              )
-            }
-          >
-            {copied ? 'Copied' : 'Copy the details'}
-          </Button>
+          <CopyButton key={details} text={details}>
+            Copy the details
+          </CopyButton>
         </div>
       </Panel>
     </div>
